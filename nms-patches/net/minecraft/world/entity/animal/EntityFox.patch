@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/entity/animal/EntityFox.java
 +++ b/net/minecraft/world/entity/animal/EntityFox.java
-@@ -94,6 +94,10 @@
- import net.minecraft.world.level.pathfinder.PathType;
+@@ -95,6 +95,10 @@
+ import net.minecraft.world.level.storage.ValueOutput;
  import net.minecraft.world.phys.Vec3D;
  
 +// CraftBukkit start
@@ -11,7 +11,7 @@
  public class EntityFox extends EntityAnimal {
  
      private static final DataWatcherObject<Integer> DATA_TYPE_ID = DataWatcher.<Integer>defineId(EntityFox.class, DataWatcherRegistry.INT);
-@@ -125,7 +129,7 @@
+@@ -126,7 +130,7 @@
      };
      private static final int MIN_TICKS_BEFORE_EAT = 600;
      private static final EntitySize BABY_DIMENSIONS = EntityTypes.FOX.getDimensions().scale(0.5F).withEyeHeight(0.2975F);
@@ -20,7 +20,7 @@
      private static final boolean DEFAULT_SLEEPING = false;
      private static final boolean DEFAULT_SITTING = false;
      private static final boolean DEFAULT_CROUCHING = false;
-@@ -171,7 +175,7 @@
+@@ -172,7 +176,7 @@
          this.goalSelector.addGoal(1, new EntityFox.b());
          this.goalSelector.addGoal(2, new EntityFox.n(2.2D));
          this.goalSelector.addGoal(3, new EntityFox.e(1.0D));
@@ -29,16 +29,16 @@
              return EntityFox.AVOID_PLAYERS.test(entityliving) && !this.trusts(entityliving) && !this.isDefending();
          }));
          this.goalSelector.addGoal(4, new PathfinderGoalAvoidTarget(this, EntityWolf.class, 8.0F, 1.6D, 1.4D, (entityliving) -> {
-@@ -425,7 +429,7 @@
-     public void readAdditionalSaveData(NBTTagCompound nbttagcompound) {
-         super.readAdditionalSaveData(nbttagcompound);
+@@ -426,7 +430,7 @@
+     protected void readAdditionalSaveData(ValueInput valueinput) {
+         super.readAdditionalSaveData(valueinput);
          this.clearTrusted();
--        ((List) nbttagcompound.read("Trusted", EntityFox.TRUSTED_LIST_CODEC).orElse(List.of())).forEach(this::addTrustedEntity);
-+        (nbttagcompound.read("Trusted", EntityFox.TRUSTED_LIST_CODEC).orElse(List.of())).forEach(this::addTrustedEntity); // CraftBukkit - decompile error
-         this.setSleeping(nbttagcompound.getBooleanOr("Sleeping", false));
-         this.setVariant((EntityFox.Type) nbttagcompound.read("Type", EntityFox.Type.CODEC).orElse(EntityFox.Type.DEFAULT));
-         this.setSitting(nbttagcompound.getBooleanOr("Sitting", false));
-@@ -520,7 +524,8 @@
+-        ((List) valueinput.read("Trusted", EntityFox.TRUSTED_LIST_CODEC).orElse(List.of())).forEach(this::addTrustedEntity);
++        (valueinput.read("Trusted", EntityFox.TRUSTED_LIST_CODEC).orElse(List.of())).forEach(this::addTrustedEntity); // CraftBukkit - decompile error
+         this.setSleeping(valueinput.getBooleanOr("Sleeping", false));
+         this.setVariant((EntityFox.Type) valueinput.read("Type", EntityFox.Type.CODEC).orElse(EntityFox.Type.DEFAULT));
+         this.setSitting(valueinput.getBooleanOr("Sitting", false));
+@@ -521,7 +525,8 @@
      protected void pickUpItem(WorldServer worldserver, EntityItem entityitem) {
          ItemStack itemstack = entityitem.getItem();
  
@@ -48,7 +48,7 @@
              int i = itemstack.getCount();
  
              if (i > 1) {
-@@ -532,7 +537,7 @@
+@@ -533,7 +538,7 @@
              this.setItemSlot(EnumItemSlot.MAINHAND, itemstack.split(1));
              this.setGuaranteedDrop(EnumItemSlot.MAINHAND);
              this.take(entityitem, itemstack.getCount());
@@ -57,7 +57,7 @@
              this.ticksSinceEaten = 0;
          }
  
-@@ -954,6 +959,16 @@
+@@ -951,6 +956,16 @@
                  if (entityplayer1 != null && entityplayer != entityplayer1) {
                      entityfox.addTrustedEntity(entityplayer1);
                  }
@@ -74,7 +74,7 @@
  
                  if (entityplayer2 != null) {
                      entityplayer2.awardStat(StatisticList.ANIMALS_BRED);
-@@ -964,12 +979,14 @@
+@@ -961,12 +976,14 @@
                  this.partner.setAge(6000);
                  this.animal.resetLove();
                  this.partner.resetLove();
@@ -93,7 +93,7 @@
                  }
  
              }
-@@ -1272,6 +1289,11 @@
+@@ -1269,6 +1286,11 @@
              int i = (Integer) iblockdata.getValue(BlockSweetBerryBush.AGE);
  
              iblockdata.setValue(BlockSweetBerryBush.AGE, 1);

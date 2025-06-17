@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/projectile/EntityProjectileThrowable.java
 +++ b/net/minecraft/world/entity/projectile/EntityProjectileThrowable.java
-@@ -37,6 +37,12 @@
+@@ -35,6 +35,12 @@
  
      protected abstract Item getDefaultItem();
  

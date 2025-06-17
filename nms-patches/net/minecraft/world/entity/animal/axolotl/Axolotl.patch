@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/animal/axolotl/Axolotl.java
 +++ b/net/minecraft/world/entity/animal/axolotl/Axolotl.java
-@@ -73,10 +73,17 @@
+@@ -75,10 +75,17 @@
  
  public class Axolotl extends EntityAnimal implements Bucketable {
  
@@ -19,7 +19,7 @@
      private static final DataWatcherObject<Integer> DATA_VARIANT = DataWatcher.<Integer>defineId(Axolotl.class, DataWatcherRegistry.INT);
      private static final DataWatcherObject<Boolean> DATA_PLAYING_DEAD = DataWatcher.<Boolean>defineId(Axolotl.class, DataWatcherRegistry.BOOLEAN);
      private static final DataWatcherObject<Boolean> FROM_BUCKET = DataWatcher.<Boolean>defineId(Axolotl.class, DataWatcherRegistry.BOOLEAN);
-@@ -223,7 +230,7 @@
+@@ -225,7 +232,7 @@
  
      @Override
      public int getMaxAirSupply() {
@@ -28,7 +28,7 @@
      }
  
      public Axolotl.Variant getVariant() {
-@@ -445,7 +452,7 @@
+@@ -447,7 +454,7 @@
              int i = mobeffect != null ? mobeffect.getDuration() : 0;
              int j = Math.min(2400, 100 + i);
  
@@ -37,7 +37,7 @@
          }
  
          entityhuman.removeEffect(MobEffects.MINING_FATIGUE);
-@@ -495,7 +502,7 @@
+@@ -497,7 +504,7 @@
  
      @Override
      public BehaviorController<Axolotl> getBrain() {
@@ -46,7 +46,7 @@
      }
  
      @Override
-@@ -598,8 +605,8 @@
+@@ -600,8 +607,8 @@
          }
  
          static {

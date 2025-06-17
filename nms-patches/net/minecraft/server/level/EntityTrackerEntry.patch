@@ -96,8 +96,8 @@
  
          Packet<PacketListenerPlayOut> packet = this.entity.getAddEntityPacket(this);
 @@ -311,6 +346,12 @@
-         if (this.entity instanceof EntityLiving) {
-             Collection<AttributeModifiable> collection = ((EntityLiving) this.entity).getAttributes().getSyncableAttributes();
+         if (entity instanceof EntityLiving entityliving) {
+             Collection<AttributeModifiable> collection = entityliving.getAttributes().getSyncableAttributes();
  
 +            // CraftBukkit start - If sending own attributes send scaled health instead of current maximum health
 +            if (this.entity.getId() == entityplayer.getId()) {
@@ -108,7 +108,7 @@
              if (!collection.isEmpty()) {
                  consumer.accept(new PacketPlayOutUpdateAttributes(this.entity.getId(), collection));
              }
-@@ -340,6 +381,7 @@
+@@ -331,6 +372,7 @@
              if (!list.isEmpty()) {
                  consumer.accept(new PacketPlayOutEntityEquipment(this.entity.getId(), list));
              }
@@ -116,7 +116,7 @@
          }
  
          if (!this.entity.getPassengers().isEmpty()) {
-@@ -392,6 +434,11 @@
+@@ -383,6 +425,11 @@
              Set<AttributeModifiable> set = ((EntityLiving) this.entity).getAttributes().getAttributesToSync();
  
              if (!set.isEmpty()) {
@@ -128,7 +128,7 @@
                  this.broadcastAndSend(new PacketPlayOutUpdateAttributes(this.entity.getId(), set));
              }
  
-@@ -407,4 +454,14 @@
+@@ -398,4 +445,14 @@
          }
  
      }

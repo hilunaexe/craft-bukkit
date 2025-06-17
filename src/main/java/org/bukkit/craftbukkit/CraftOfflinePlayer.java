@@ -1,6 +1,7 @@
 package org.bukkit.craftbukkit;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.serialization.Codec;
 import java.io.File;
 import java.time.Duration;
 import java.time.Instant;
@@ -8,16 +9,18 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.nbt.DynamicOpsNBT;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
 import net.minecraft.server.level.EntityPlayer;
 import net.minecraft.server.level.WorldServer;
 import net.minecraft.server.players.WhiteListEntry;
 import net.minecraft.stats.ServerStatisticManager;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.WorldNBTStorage;
+import net.minecraft.world.phys.Vec2F;
+import net.minecraft.world.phys.Vec3D;
 import org.bukkit.BanEntry;
 import org.bukkit.BanList;
 import org.bukkit.Bukkit;
@@ -68,12 +71,10 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
             return profile.getName();
         }
 
-        NBTTagCompound data = getBukkitData();
+        ValueInput data = getBukkitData();
 
         if (data != null) {
-            if (data.contains("lastKnownName")) {
-                return data.getStringOr("lastKnownName", "");
-            }
+            return data.getStringOr("lastKnownName", null);
         }
 
         return null;
@@ -201,18 +202,15 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
         return hash;
     }
 
-    private NBTTagCompound getData() {
-        return storage.load(profile.getName(), profile.getId().toString()).orElse(null);
+    private ValueInput getData() {
+        return storage.load(profile.getName(), profile.getId().toString(), ProblemReporter.DISCARDING, server.getServer().registryAccess()).orElse(null);
     }
 
-    private NBTTagCompound getBukkitData() {
-        NBTTagCompound result = getData();
+    private ValueInput getBukkitData() {
+        ValueInput result = getData();
 
         if (result != null) {
-            if (!result.contains("bukkit")) {
-                result.put("bukkit", new NBTTagCompound());
-            }
-            result = result.getCompoundOrEmpty("bukkit");
+            result = result.childOrEmpty("bukkit");
         }
 
         return result;
@@ -227,11 +225,12 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
         Player player = getPlayer();
         if (player != null) return player.getFirstPlayed();
 
-        NBTTagCompound data = getBukkitData();
+        ValueInput data = getBukkitData();
 
         if (data != null) {
-            if (data.contains("firstPlayed")) {
-                return data.getLongOr("firstPlayed", 0);
+            Optional<Long> firstPlayed = data.getLong("firstPlayed");
+            if (firstPlayed.isPresent()) {
+                return firstPlayed.get();
             } else {
                 File file = getDataFile();
                 return file.lastModified();
@@ -246,11 +245,12 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
         Player player = getPlayer();
         if (player != null) return player.getLastPlayed();
 
-        NBTTagCompound data = getBukkitData();
+        ValueInput data = getBukkitData();
 
         if (data != null) {
-            if (data.contains("lastPlayed")) {
-                return data.getLongOr("lastPlayed", 0);
+            Optional<Long> lastPlayed = data.getLong("lastPlayed");
+            if (lastPlayed.isPresent()) {
+                return lastPlayed.get();
             } else {
                 File file = getDataFile();
                 return file.lastModified();
@@ -267,32 +267,21 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
 
     @Override
     public Location getLastDeathLocation() {
-        if (getData().contains("LastDeathLocation")) {
-            return GlobalPos.CODEC.parse(DynamicOpsNBT.INSTANCE, getData().get("LastDeathLocation")).result().map(CraftMemoryMapper::fromNms).orElse(null);
-        }
-        return null;
+        return getData().read("LastDeathLocation", GlobalPos.CODEC).map(CraftMemoryMapper::fromNms).orElse(null);
     }
 
     @Override
     public Location getLocation() {
-        NBTTagCompound data = getData();
+        ValueInput data = getData();
         if (data == null) {
             return null;
         }
-
-        if (data.contains("Pos") && data.contains("Rotation")) {
-            NBTTagList position = (NBTTagList) data.get("Pos");
-            NBTTagList rotation = (NBTTagList) data.get("Rotation");
-
+        Vec3D position = data.read("Pos", Vec3D.CODEC).orElse(null);
+        Vec2F rotation = data.read("Rotation", Vec2F.CODEC).orElse(null);
+        if (position != null && rotation != null) {
             UUID uuid = new UUID(data.getLongOr("WorldUUIDMost", 0), data.getLongOr("WorldUUIDLeast", 0));
 
-            return new Location(server.getWorld(uuid),
-                position.getDoubleOr(0, 0),
-                position.getDoubleOr(1, 0),
-                position.getDoubleOr(2, 0),
-                rotation.getFloatOr(0, 0),
-                rotation.getFloatOr(1, 0)
-            );
+            return CraftLocation.toBukkit(position, server.getWorld(uuid), rotation.x, rotation.y);
         }
 
         return null;
@@ -305,7 +294,7 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
 
     @Override
     public Location getRespawnLocation() {
-        NBTTagCompound data = getData();
+        ValueInput data = getData();
         if (data == null) return null;
 
         EntityPlayer.RespawnConfig respawn = data.read("respawn", EntityPlayer.RespawnConfig.CODEC).orElse(null);
@@ -318,7 +307,7 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
             return CraftLocation.toBukkit(respawn.pos(), world.getWorld(), respawn.angle(), 0.0F);
         }
 
-        if (data.contains("SpawnX") && data.contains("SpawnY") && data.contains("SpawnZ")) {
+        if (data.read("SpawnX", Codec.INT).isPresent() && data.read("SpawnY", Codec.INT).isPresent() && data.read("SpawnZ", Codec.INT).isPresent()) {
             String spawnWorld = data.getStringOr("SpawnWorld", "");
             if (spawnWorld.equals("")) {
                 spawnWorld = server.getWorlds().get(0).getName();

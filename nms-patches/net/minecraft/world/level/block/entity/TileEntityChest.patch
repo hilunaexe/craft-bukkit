@@ -1,8 +1,8 @@
 --- a/net/minecraft/world/level/block/entity/TileEntityChest.java
 +++ b/net/minecraft/world/level/block/entity/TileEntityChest.java
 @@ -25,6 +25,12 @@
- import net.minecraft.world.level.block.state.IBlockData;
- import net.minecraft.world.level.block.state.properties.BlockPropertyChestType;
+ import net.minecraft.world.level.storage.ValueInput;
+ import net.minecraft.world.level.storage.ValueOutput;
  
 +// CraftBukkit start
 +import java.util.List;

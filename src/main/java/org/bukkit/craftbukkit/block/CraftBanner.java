@@ -91,7 +91,7 @@ public class CraftBanner extends CraftBlockEntityState<TileEntityBanner> impleme
     }
 
     @Override
-    public void applyTo(TileEntityBanner banner) {
+    protected void applyTo(TileEntityBanner banner) {
         super.applyTo(banner);
 
         banner.baseColor = EnumColor.byId(base.getWoolData());

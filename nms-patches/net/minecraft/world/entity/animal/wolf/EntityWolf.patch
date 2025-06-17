@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/entity/animal/wolf/EntityWolf.java
 +++ b/net/minecraft/world/entity/animal/wolf/EntityWolf.java
-@@ -89,6 +89,13 @@
- import net.minecraft.world.level.pathfinder.PathType;
+@@ -88,6 +88,13 @@
+ import net.minecraft.world.level.storage.ValueOutput;
  import net.minecraft.world.phys.Vec3D;
  
 +// CraftBukkit start
@@ -14,7 +14,7 @@
  public class EntityWolf extends EntityTameableAnimal implements IEntityAngerable {
  
      private static final DataWatcherObject<Boolean> DATA_INTERESTED_ID = DataWatcher.<Boolean>defineId(EntityWolf.class, DataWatcherRegistry.BOOLEAN);
-@@ -386,16 +393,27 @@
+@@ -385,16 +392,27 @@
          if (this.isInvulnerableTo(worldserver, damagesource)) {
              return false;
          } else {
@@ -45,7 +45,7 @@
              ItemStack itemstack = this.getBodyArmorItem();
              int i = itemstack.getDamageValue();
              int j = itemstack.getMaxDamage();
-@@ -407,6 +425,7 @@
+@@ -406,6 +424,7 @@
              }
  
          }
@@ -53,7 +53,7 @@
      }
  
      private boolean canArmorAbsorb(DamageSource damagesource) {
-@@ -417,7 +436,7 @@
+@@ -416,7 +435,7 @@
      protected void applyTamingSideEffects() {
          if (this.isTame()) {
              this.getAttribute(GenericAttributes.MAX_HEALTH).setBaseValue(40.0D);
@@ -62,7 +62,7 @@
          } else {
              this.getAttribute(GenericAttributes.MAX_HEALTH).setBaseValue(8.0D);
          }
-@@ -440,7 +459,7 @@
+@@ -444,7 +463,7 @@
                  FoodInfo foodinfo = (FoodInfo) itemstack.get(DataComponents.FOOD);
                  float f = foodinfo != null ? (float) foodinfo.nutrition() : 1.0F;
  
@@ -71,26 +71,16 @@
                  return EnumInteractionResult.SUCCESS;
              } else {
                  if (item instanceof ItemDye) {
-@@ -479,7 +498,7 @@
-                             this.setOrderedToSit(!this.isOrderedToSit());
-                             this.jumping = false;
-                             this.navigation.stop();
--                            this.setTarget((EntityLiving) null);
-+                            this.setTarget((EntityLiving) null, EntityTargetEvent.TargetReason.FORGOT_TARGET, true); // CraftBukkit - reason
-                             return EnumInteractionResult.SUCCESS.withoutItem();
-                         } else {
-                             return enuminteractionresult;
-@@ -496,7 +515,9 @@
-                     if (world instanceof WorldServer) {
-                         WorldServer worldserver = (WorldServer) world;
- 
-+                        this.forceDrops = true; // CraftBukkit
-                         this.spawnAtLocation(worldserver, itemstack2);
-+                        this.forceDrops = false; // CraftBukkit
-                     }
- 
-                     return EnumInteractionResult.SUCCESS;
-@@ -512,7 +533,8 @@
+@@ -482,7 +501,7 @@
+                         this.setOrderedToSit(!this.isOrderedToSit());
+                         this.jumping = false;
+                         this.navigation.stop();
+-                        this.setTarget((EntityLiving) null);
++                        this.setTarget((EntityLiving) null, EntityTargetEvent.TargetReason.FORGOT_TARGET, true); // CraftBukkit - reason
+                         return EnumInteractionResult.SUCCESS.withoutItem();
+                     } else {
+                         return enuminteractionresult;
+@@ -499,7 +518,8 @@
      }
  
      private void tryToTame(EntityHuman entityhuman) {

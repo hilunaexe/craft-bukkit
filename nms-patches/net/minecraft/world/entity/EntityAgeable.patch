@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/EntityAgeable.java
 +++ b/net/minecraft/world/entity/EntityAgeable.java
-@@ -23,6 +23,7 @@
+@@ -24,6 +24,7 @@
      protected int age = 0;
      protected int forcedAge = 0;
      protected int forcedAgeTimer;
@@ -8,23 +8,23 @@
  
      protected EntityAgeable(EntityTypes<? extends EntityAgeable> entitytypes, World world) {
          super(entitytypes, world);
-@@ -106,6 +107,7 @@
-         super.addAdditionalSaveData(nbttagcompound);
-         nbttagcompound.putInt("Age", this.getAge());
-         nbttagcompound.putInt("ForcedAge", this.forcedAge);
-+        nbttagcompound.putBoolean("AgeLocked", this.ageLocked); // CraftBukkit
+@@ -107,6 +108,7 @@
+         super.addAdditionalSaveData(valueoutput);
+         valueoutput.putInt("Age", this.getAge());
+         valueoutput.putInt("ForcedAge", this.forcedAge);
++        valueoutput.putBoolean("AgeLocked", this.ageLocked); // CraftBukkit
      }
  
      @Override
-@@ -113,6 +115,7 @@
-         super.readAdditionalSaveData(nbttagcompound);
-         this.setAge(nbttagcompound.getIntOr("Age", 0));
-         this.forcedAge = nbttagcompound.getIntOr("ForcedAge", 0);
-+        this.ageLocked = nbttagcompound.getBooleanOr("AgeLocked", this.ageLocked); // CraftBukkit
+@@ -114,6 +116,7 @@
+         super.readAdditionalSaveData(valueinput);
+         this.setAge(valueinput.getIntOr("Age", 0));
+         this.forcedAge = valueinput.getIntOr("ForcedAge", 0);
++        this.ageLocked = valueinput.getBooleanOr("AgeLocked", this.ageLocked); // CraftBukkit
      }
  
      @Override
-@@ -127,7 +130,7 @@
+@@ -128,7 +131,7 @@
      @Override
      public void aiStep() {
          super.aiStep();

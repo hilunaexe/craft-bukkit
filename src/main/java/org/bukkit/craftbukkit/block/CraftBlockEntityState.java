@@ -10,8 +10,12 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.PacketListenerPlayOut;
 import net.minecraft.network.protocol.game.PacketPlayOutTileEntityData;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.GeneratorAccess;
 import net.minecraft.world.level.block.entity.TileEntity;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.TileState;
@@ -72,16 +76,29 @@ public class CraftBlockEntityState<T extends TileEntity> extends CraftBlockState
         return snapshot.collectComponents();
     }
 
+    private ValueInput createInput(NBTTagCompound nbtTagCompound) {
+        return TagValueInput.create(ProblemReporter.DISCARDING, getRegistryAccess(), nbtTagCompound);
+    }
+
+    private TagValueOutput createOutput() {
+        return TagValueOutput.createWithContext(ProblemReporter.DISCARDING, getRegistryAccess());
+    }
+
     // Loads the specified data into the snapshot TileEntity.
     public void loadData(NBTTagCompound nbtTagCompound) {
-        snapshot.loadWithComponents(nbtTagCompound, getRegistryAccess());
+        loadData(createInput(nbtTagCompound));
+    }
+
+    // Loads the specified data into the snapshot TileEntity.
+    public void loadData(ValueInput input) {
+        snapshot.loadWithComponents(input);
         load(snapshot);
     }
 
     // copies the TileEntity-specific data, retains the position
     private void copyData(T from, T to) {
         NBTTagCompound nbtTagCompound = from.saveWithFullMetadata(getRegistryAccess());
-        to.loadWithComponents(nbtTagCompound, getRegistryAccess());
+        to.loadWithComponents(createInput(nbtTagCompound));
     }
 
     // gets the wrapped TileEntity
@@ -109,17 +126,22 @@ public class CraftBlockEntityState<T extends TileEntity> extends CraftBlockState
         return snapshot.saveWithFullMetadata(getRegistryAccess());
     }
 
-    public NBTTagCompound getItemNBT() {
+    public ValueInput getSnapshotInput() {
+        return createInput(getSnapshotNBT());
+    }
+
+    public TagValueOutput getItemNBT() {
         // update snapshot
         applyTo(snapshot);
 
         // See TileEntity#saveToItem
-        NBTTagCompound nbt = snapshot.saveCustomOnly(getRegistryAccess());
-        snapshot.removeComponentsFromTag(nbt);
-        return nbt;
+        TagValueOutput output = createOutput();
+        snapshot.saveCustomOnly(output);
+        snapshot.removeComponentsFromTag(output);
+        return output;
     }
 
-    public void addEntityType(NBTTagCompound nbt) {
+    public void addEntityType(TagValueOutput nbt) {
         TileEntity.addEntityType(nbt, snapshot.getType());
     }
 

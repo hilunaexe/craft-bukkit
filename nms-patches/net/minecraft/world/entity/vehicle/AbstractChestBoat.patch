@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/entity/vehicle/AbstractChestBoat.java
 +++ b/net/minecraft/world/entity/vehicle/AbstractChestBoat.java
-@@ -25,6 +25,15 @@
- import net.minecraft.world.level.gameevent.GameEvent;
+@@ -26,6 +26,15 @@
+ import net.minecraft.world.level.storage.ValueOutput;
  import net.minecraft.world.level.storage.loot.LootTable;
  
 +// CraftBukkit start
@@ -16,7 +16,7 @@
  public abstract class AbstractChestBoat extends AbstractBoat implements HasCustomInventoryScreen, ContainerEntity {
  
      private static final int CONTAINER_SIZE = 27;
-@@ -68,11 +77,18 @@
+@@ -69,11 +78,18 @@
  
      @Override
      public void remove(Entity.RemovalReason entity_removalreason) {
@@ -36,7 +36,7 @@
      }
  
      @Override
-@@ -210,4 +226,51 @@
+@@ -207,4 +223,51 @@
      public void stopOpen(EntityHuman entityhuman) {
          this.level().gameEvent(GameEvent.CONTAINER_CLOSE, this.position(), GameEvent.a.of((Entity) entityhuman));
      }

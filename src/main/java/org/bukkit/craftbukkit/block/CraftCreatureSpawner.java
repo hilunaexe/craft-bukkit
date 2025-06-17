@@ -46,8 +46,7 @@ public class CraftCreatureSpawner extends CraftBlockEntityState<TileEntityMobSpa
         if (spawnData == null) {
             return null;
         }
-
-        Optional<EntityTypes<?>> type = EntityTypes.by(spawnData.getEntityToSpawn());
+        Optional<EntityTypes<?>> type = spawnData.getEntityToSpawn().read("id", EntityTypes.CODEC);
         return type.map(CraftEntityType::minecraftToBukkit).orElse(null);
     }
 
@@ -177,7 +176,7 @@ public class CraftCreatureSpawner extends CraftBlockEntityState<TileEntityMobSpa
             return null;
         }
 
-        Optional<EntityTypes<?>> type = EntityTypes.by(spawnData.getEntityToSpawn());
+        Optional<EntityTypes<?>> type = spawnData.getEntityToSpawn().read("id", EntityTypes.CODEC);
         return type.map(CraftEntityType::minecraftToBukkit).map(CraftEntityType::bukkitToString).orElse(null);
     }
 

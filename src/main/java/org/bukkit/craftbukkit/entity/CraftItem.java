@@ -1,6 +1,8 @@
 package org.bukkit.craftbukkit.entity;
 
 import java.util.UUID;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.item.EntityItem;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
@@ -75,12 +77,13 @@ public class CraftItem extends CraftEntity implements Item {
 
     @Override
     public void setThrower(UUID uuid) {
-        getHandle().thrower = uuid;
+        getHandle().thrower = (uuid != null) ? new EntityReference<>(uuid) : null;
     }
 
     @Override
     public UUID getThrower() {
-        return getHandle().thrower;
+        EntityReference<Entity> thrower = getHandle().thrower;
+        return (thrower != null) ? thrower.getUUID() : null;
     }
 
     @Override

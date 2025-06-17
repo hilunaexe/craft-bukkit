@@ -12,7 +12,7 @@
  public class CommandTime {
  
      public CommandTime() {}
-@@ -48,8 +53,15 @@
+@@ -46,8 +51,15 @@
      }
  
      public static int setTime(CommandListenerWrapper commandlistenerwrapper, int i) {
@@ -30,7 +30,7 @@
          }
  
          commandlistenerwrapper.getServer().forceTimeSynchronization();
-@@ -60,8 +72,15 @@
+@@ -58,8 +70,15 @@
      }
  
      public static int addTime(CommandListenerWrapper commandlistenerwrapper, int i) {

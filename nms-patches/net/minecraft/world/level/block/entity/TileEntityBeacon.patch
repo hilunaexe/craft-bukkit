@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/level/block/entity/TileEntityBeacon.java
 +++ b/net/minecraft/world/level/block/entity/TileEntityBeacon.java
-@@ -50,6 +50,11 @@
- import net.minecraft.world.level.levelgen.HeightMap;
+@@ -51,6 +51,11 @@
+ import net.minecraft.world.level.storage.ValueOutput;
  import net.minecraft.world.phys.AxisAlignedBB;
  
 +// CraftBukkit start
@@ -12,7 +12,7 @@
  public class TileEntityBeacon extends TileEntity implements ITileInventory, INamableTileEntity, BeaconBeamOwner {
  
      private static final int MAX_LEVELS = 4;
-@@ -75,6 +80,15 @@
+@@ -76,6 +81,15 @@
      public IChatBaseComponent name;
      public ChestLock lockKey;
      private final IContainerProperties dataAccess;
@@ -28,7 +28,7 @@
  
      @Nullable
      static Holder<MobEffectList> filterEffect(@Nullable Holder<MobEffectList> holder) {
-@@ -251,32 +265,72 @@
+@@ -252,32 +266,72 @@
          super.setRemoved();
      }
  
@@ -108,7 +108,7 @@
      public static void playSound(World world, BlockPosition blockposition, SoundEffect soundeffect) {
          world.playSound((Entity) null, blockposition, soundeffect, SoundCategory.BLOCKS, 1.0F, 1.0F);
      }
-@@ -311,7 +365,7 @@
+@@ -312,7 +366,7 @@
          Set set = TileEntityBeacon.VALID_EFFECTS;
  
          Objects.requireNonNull(set);
@@ -117,11 +117,11 @@
      }
  
      @Override
-@@ -319,6 +373,7 @@
-         super.loadAdditional(nbttagcompound, holderlookup_a);
-         this.primaryPower = loadEffect(nbttagcompound, "primary_effect");
-         this.secondaryPower = loadEffect(nbttagcompound, "secondary_effect");
-+        this.levels = nbttagcompound.getIntOr("Levels", this.levels); // CraftBukkit - SPIGOT-5053, use where available
-         this.name = parseCustomNameSafe(nbttagcompound.get("CustomName"), holderlookup_a);
-         this.lockKey = ChestLock.fromTag(nbttagcompound, holderlookup_a);
+@@ -320,6 +374,7 @@
+         super.loadAdditional(valueinput);
+         this.primaryPower = loadEffect(valueinput, "primary_effect");
+         this.secondaryPower = loadEffect(valueinput, "secondary_effect");
++        this.levels = valueinput.getIntOr("Levels", this.levels); // CraftBukkit - SPIGOT-5053, use where available
+         this.name = parseCustomNameSafe(valueinput, "CustomName");
+         this.lockKey = ChestLock.fromTag(valueinput);
      }

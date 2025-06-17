@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/monster/EntitySkeleton.java
 +++ b/net/minecraft/world/entity/monster/EntitySkeleton.java
-@@ -98,12 +98,17 @@
+@@ -99,12 +99,17 @@
      }
  
      protected void doFreezeConversion() {

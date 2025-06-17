@@ -6,10 +6,13 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.WorldServer;
 import net.minecraft.sounds.SoundEffect;
 import net.minecraft.sounds.SoundEffects;
@@ -47,9 +50,13 @@ import net.minecraft.world.entity.projectile.ThrownSplashPotion;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.phys.Vec3D;
+import net.minecraft.world.waypoints.Waypoint;
+import net.minecraft.world.waypoints.WaypointStyleAssets;
+import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -63,6 +70,7 @@ import org.bukkit.craftbukkit.entity.memory.CraftMemoryMapper;
 import org.bukkit.craftbukkit.inventory.CraftEntityEquipment;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.potion.CraftPotionEffectType;
+import org.bukkit.craftbukkit.util.CraftNamespacedKey;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.AbstractWindCharge;
 import org.bukkit.entity.Arrow;
@@ -841,5 +849,34 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     public void setInvisible(boolean invisible) {
         getHandle().persistentInvisibility = invisible;
         getHandle().setSharedFlag(5, invisible);
+    }
+
+    @Override
+    public Color getWaypointColor() {
+        return getHandle().waypointIcon().color.map(Color::fromRGB).orElse(null);
+    }
+
+    @Override
+    public void setWaypointColor(Color color) {
+        mutateIcon((icon) -> icon.color = Optional.ofNullable(color).map(Color::asRGB));
+    }
+
+    @Override
+    public NamespacedKey getWaypointStyle() {
+        return CraftNamespacedKey.fromMinecraft(getHandle().waypointIcon().style.location());
+    }
+
+    @Override
+    public void setWaypointStyle(NamespacedKey key) {
+        mutateIcon((icon) -> icon.style = Optional.ofNullable(key).map((k) -> ResourceKey.create(WaypointStyleAssets.ROOT_ID, CraftNamespacedKey.toMinecraft(k))).orElse(WaypointStyleAssets.DEFAULT));
+    }
+
+    private void mutateIcon(Consumer<Waypoint.a> consumer) {
+        EntityLiving handle = getHandle();
+        WorldServer worldserver = (WorldServer) handle.level();
+
+        worldserver.getWaypointManager().untrackWaypoint(handle);
+        consumer.accept(handle.waypointIcon());
+        worldserver.getWaypointManager().trackWaypoint(handle);
     }
 }

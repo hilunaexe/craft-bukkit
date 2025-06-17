@@ -3,8 +3,12 @@ package org.bukkit.craftbukkit.entity;
 import com.google.common.base.Preconditions;
 import java.util.function.Function;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.craftbukkit.CraftWorld;
@@ -56,7 +60,8 @@ public class CraftEntitySnapshot implements EntitySnapshot {
         }
 
         Preconditions.checkArgument(internal != null, "Error creating new entity."); // This should only fail if the stored NBTTagCompound is malformed.
-        internal.load(data);
+        ValueInput val = TagValueInput.create(ProblemReporter.DISCARDING, nms.registryAccess(), data);
+        internal.load(val);
 
         return internal;
     }
@@ -66,12 +71,12 @@ public class CraftEntitySnapshot implements EntitySnapshot {
     }
 
     public static CraftEntitySnapshot create(CraftEntity entity) {
-        NBTTagCompound tag = new NBTTagCompound();
+        TagValueOutput tag = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.getHandle().registryAccess());
         if (!entity.getHandle().saveAsPassenger(tag, false)) {
             return null;
         }
 
-        return new CraftEntitySnapshot(tag, entity.getType());
+        return new CraftEntitySnapshot(tag.buildResult(), entity.getType());
     }
 
     public static CraftEntitySnapshot create(NBTTagCompound tag, EntityType type) {
@@ -83,7 +88,7 @@ public class CraftEntitySnapshot implements EntitySnapshot {
     }
 
     public static CraftEntitySnapshot create(NBTTagCompound tag) {
-        EntityType type = EntityTypes.by(tag).map(CraftEntityType::minecraftToBukkit).orElse(null);
+        EntityType type = tag.read("id", EntityTypes.CODEC).map(CraftEntityType::minecraftToBukkit).orElse(null);
         return create(tag, type);
     }
 }

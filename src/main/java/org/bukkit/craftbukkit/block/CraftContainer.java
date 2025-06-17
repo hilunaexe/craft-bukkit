@@ -70,7 +70,7 @@ public abstract class CraftContainer<T extends TileEntityContainer> extends Craf
     }
 
     @Override
-    public void applyTo(T container) {
+    protected void applyTo(T container) {
         super.applyTo(container);
 
         if (this.getSnapshot().name == null) {

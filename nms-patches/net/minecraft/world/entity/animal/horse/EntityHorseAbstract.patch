@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/animal/horse/EntityHorseAbstract.java
 +++ b/net/minecraft/world/entity/animal/horse/EntityHorseAbstract.java
-@@ -74,6 +74,12 @@
+@@ -76,6 +76,12 @@
  import net.minecraft.world.phys.Vec2F;
  import net.minecraft.world.phys.Vec3D;
  
@@ -13,7 +13,7 @@
  public abstract class EntityHorseAbstract extends EntityAnimal implements HasCustomInventoryScreen, OwnableEntity, IJumpable {
  
      public static final int CHEST_SLOT_OFFSET = 499;
-@@ -144,6 +150,7 @@
+@@ -145,6 +151,7 @@
      protected int gallopSoundCounter;
      @Nullable
      public EntityReference<EntityLiving> owner;
@@ -21,7 +21,7 @@
  
      protected EntityHorseAbstract(EntityTypes<? extends EntityHorseAbstract> entitytypes, World world) {
          super(entitytypes, world);
-@@ -323,7 +330,7 @@
+@@ -326,7 +333,7 @@
      public void createInventory() {
          InventorySubcontainer inventorysubcontainer = this.inventory;
  
@@ -30,7 +30,7 @@
          if (inventorysubcontainer != null) {
              int i = Math.min(inventorysubcontainer.getContainerSize(), this.inventory.getContainerSize());
  
-@@ -412,7 +419,7 @@
+@@ -415,7 +422,7 @@
      }
  
      public int getMaxTemper() {
@@ -39,7 +39,7 @@
      }
  
      @Override
-@@ -483,7 +490,7 @@
+@@ -490,7 +497,7 @@
          }
  
          if (this.getHealth() < this.getMaxHealth() && f > 0.0F) {
@@ -48,7 +48,7 @@
              flag = true;
          }
  
-@@ -560,7 +567,7 @@
+@@ -567,7 +574,7 @@
          if (world instanceof WorldServer worldserver) {
              if (this.isAlive()) {
                  if (this.random.nextInt(900) == 0 && this.deathTime == 0) {
@@ -57,25 +57,25 @@
                  }
  
                  if (this.canEatGrass()) {
-@@ -825,6 +832,7 @@
-         if (this.owner != null) {
-             this.owner.store(nbttagcompound, "Owner");
-         }
-+        nbttagcompound.putInt("Bukkit.MaxDomestication", this.maxDomestication); // CraftBukkit
- 
+@@ -829,6 +836,7 @@
+         valueoutput.putInt("Temper", this.getTemper());
+         valueoutput.putBoolean("Tame", this.isTamed());
+         EntityReference.store(this.owner, valueoutput, "Owner");
++        valueoutput.putInt("Bukkit.MaxDomestication", this.maxDomestication); // CraftBukkit
      }
  
-@@ -836,6 +844,9 @@
-         this.setTemper(nbttagcompound.getIntOr("Temper", 0));
-         this.setTamed(nbttagcompound.getBooleanOr("Tame", false));
-         this.owner = EntityReference.<EntityLiving>readWithOldOwnerConversion(nbttagcompound, "Owner", this.level());
+     @Override
+@@ -839,6 +847,9 @@
+         this.setTemper(valueinput.getIntOr("Temper", 0));
+         this.setTamed(valueinput.getBooleanOr("Tame", false));
+         this.owner = EntityReference.<EntityLiving>readWithOldOwnerConversion(valueinput, "Owner", this.level());
 +        // CraftBukkit start
-+        this.maxDomestication = nbttagcompound.getIntOr("Bukkit.MaxDomestication", this.maxDomestication);
++        this.maxDomestication = valueinput.getIntOr("Bukkit.MaxDomestication", this.maxDomestication);
 +        // CraftBukkit end
      }
  
      @Override
-@@ -929,6 +940,17 @@
+@@ -932,6 +943,17 @@
  
      @Override
      public void handleStartJump(int i) {

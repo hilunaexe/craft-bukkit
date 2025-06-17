@@ -19,14 +19,14 @@
      private void validateListener(ProtocolInfo<?> protocolinfo, PacketListener packetlistener) {
 @@ -331,7 +332,7 @@
              this.flushQueue();
-             this.sendPacket(packet, packetsendlistener, flag);
+             this.sendPacket(packet, channelfuturelistener, flag);
          } else {
 -            this.pendingActions.add((Consumer) (networkmanager) -> {
 +            this.pendingActions.add((networkmanager) -> { // CraftBukkit - decompile error
-                 networkmanager.sendPacket(packet, packetsendlistener, flag);
+                 networkmanager.sendPacket(packet, channelfuturelistener, flag);
              });
          }
-@@ -467,7 +468,7 @@
+@@ -457,7 +458,7 @@
          }
  
          if (this.isConnected()) {

@@ -2,7 +2,12 @@ package org.bukkit.craftbukkit.util;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableMap.Builder;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,11 +16,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.annotation.Nullable;
 import net.minecraft.EnumChatFormat;
 import net.minecraft.SystemUtils;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.ChatClickable;
 import net.minecraft.network.chat.ChatHexColor;
 import net.minecraft.network.chat.ChatModifier;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.IChatBaseComponent;
 import net.minecraft.network.chat.IChatMutableComponent;
 import net.minecraft.network.chat.contents.LiteralContents;
@@ -203,7 +211,7 @@ public final class CraftChatMessage {
     }
 
     public static String toJSON(IChatBaseComponent component) {
-        return IChatBaseComponent.ChatSerializer.toJson(component, MinecraftServer.getDefaultRegistryAccess());
+        return ChatSerializer.toJson(component, MinecraftServer.getDefaultRegistryAccess());
     }
 
     public static String toJSONOrNull(IChatBaseComponent component) {
@@ -214,7 +222,7 @@ public final class CraftChatMessage {
     public static IChatBaseComponent fromJSON(String jsonMessage) throws JsonParseException {
         // Note: This also parses plain Strings to text components.
         // Note: An empty message (empty, or only consisting of whitespace) results in null rather than a parse exception.
-        return IChatBaseComponent.ChatSerializer.fromJson(jsonMessage, MinecraftServer.getDefaultRegistryAccess());
+        return ChatSerializer.fromJson(jsonMessage, MinecraftServer.getDefaultRegistryAccess());
     }
 
     public static IChatBaseComponent fromJSONOrNull(String jsonMessage) {
@@ -396,5 +404,32 @@ public final class CraftChatMessage {
     }
 
     private CraftChatMessage() {
+    }
+
+    public static class ChatSerializer {
+
+        private static final Gson GSON = (new GsonBuilder()).disableHtmlEscaping().create();
+
+        private ChatSerializer() {
+        }
+
+        private static IChatMutableComponent deserialize(JsonElement jsonelement, HolderLookup.a holderlookup_a) {
+            return (IChatMutableComponent) ComponentSerialization.CODEC.parse(holderlookup_a.createSerializationContext(JsonOps.INSTANCE), jsonelement).getOrThrow(JsonParseException::new);
+        }
+
+        private static JsonElement serialize(IChatBaseComponent ichatbasecomponent, HolderLookup.a holderlookup_a) {
+            return ComponentSerialization.CODEC.encodeStart(holderlookup_a.createSerializationContext(JsonOps.INSTANCE), ichatbasecomponent).getOrThrow(JsonParseException::new);
+        }
+
+        public static String toJson(IChatBaseComponent ichatbasecomponent, HolderLookup.a holderlookup_a) {
+            return GSON.toJson(serialize(ichatbasecomponent, holderlookup_a));
+        }
+
+        @Nullable
+        public static IChatMutableComponent fromJson(String s, HolderLookup.a holderlookup_a) {
+            JsonElement jsonelement = JsonParser.parseString(s);
+
+            return jsonelement == null ? null : deserialize(jsonelement, holderlookup_a);
+        }
     }
 }

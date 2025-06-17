@@ -122,7 +122,7 @@ public class CraftAreaEffectCloud extends CraftEntity implements AreaEffectCloud
 
     @Override
     public <T> void setParticle(Particle particle, T data) {
-        getHandle().setParticle(CraftParticle.createParticleParam(particle, data));
+        getHandle().setCustomParticle(CraftParticle.createParticleParam(particle, data));
     }
 
     @Override
@@ -145,7 +145,7 @@ public class CraftAreaEffectCloud extends CraftEntity implements AreaEffectCloud
             removeCustomEffect(effect.getType());
         }
         getHandle().addEffect(CraftPotionUtil.fromBukkit(effect));
-        getHandle().updateColor();
+        getHandle().updateParticle();
         return true;
     }
 
@@ -153,7 +153,7 @@ public class CraftAreaEffectCloud extends CraftEntity implements AreaEffectCloud
     public void clearCustomEffects() {
         PotionContents old = getHandle().potionContents;
         getHandle().setPotionContents(new PotionContents(old.potion(), old.customColor(), List.of(), old.customName()));
-        getHandle().updateColor();
+        getHandle().updateParticle();
     }
 
     @Override

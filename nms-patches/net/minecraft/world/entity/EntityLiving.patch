@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/EntityLiving.java
 +++ b/net/minecraft/world/entity/EntityLiving.java
-@@ -134,6 +134,36 @@
+@@ -137,6 +137,36 @@
  import org.jetbrains.annotations.Contract;
  import org.slf4j.Logger;
  
@@ -34,15 +34,13 @@
 +import org.bukkit.event.player.PlayerItemConsumeEvent;
 +// CraftBukkit end
 +
- public abstract class EntityLiving extends Entity implements Attackable {
+ public abstract class EntityLiving extends Entity implements Attackable, WaypointTransmitter {
  
      private static final Logger LOGGER = LogUtils.getLogger();
-@@ -245,7 +275,20 @@
-     protected BehaviorController<?> brain;
-     protected boolean skipDropExperience;
+@@ -259,6 +289,19 @@
      private final EnumMap<EnumItemSlot, Reference2ObjectMap<Enchantment, Set<EnchantmentLocationBasedEffect>>> activeLocationDependentEnchantments;
--    protected final EntityEquipment equipment;
-+    public final EntityEquipment equipment;
+     public final EntityEquipment equipment;
+     private Waypoint.a locatorBarIcon;
 +    // CraftBukkit start
 +    public int expToDrop;
 +    public ArrayList<org.bukkit.inventory.ItemStack> drops = new ArrayList<org.bukkit.inventory.ItemStack>();
@@ -59,9 +57,9 @@
  
      protected EntityLiving(EntityTypes<? extends EntityLiving> entitytypes, World world) {
          super(entitytypes, world);
-@@ -253,7 +296,9 @@
-         this.lastClimbablePos = Optional.empty();
+@@ -267,7 +310,9 @@
          this.activeLocationDependentEnchantments = new EnumMap(EnumItemSlot.class);
+         this.locatorBarIcon = new Waypoint.a();
          this.attributes = new AttributeMapBase(AttributeDefaults.getSupplier(entitytypes));
 -        this.setHealth(this.getMaxHealth());
 +        this.craftAttributes = new CraftAttributeMap(attributes); // CraftBukkit
@@ -70,7 +68,7 @@
          this.equipment = this.createEquipment();
          this.blocksBuilding = true;
          this.reapplyPosition();
-@@ -336,7 +381,13 @@
+@@ -348,7 +393,13 @@
                      double d8 = Math.min((double) 0.2F + d1 / 15.0D, 2.5D);
                      int i = (int) (150.0D * d8);
  
@@ -85,7 +83,7 @@
                  }
              }
          }
-@@ -367,7 +418,7 @@
+@@ -379,7 +430,7 @@
              this.getSleepingPos().ifPresent(this::setPosToBed);
          }
  
@@ -94,7 +92,7 @@
  
          if (worldserver instanceof WorldServer worldserver1) {
              EnchantmentManager.tickEffects(worldserver1, this);
-@@ -541,7 +592,7 @@
+@@ -553,7 +604,7 @@
          ++this.deathTime;
          if (this.deathTime >= 20 && !this.level().isClientSide() && !this.isRemoved()) {
              this.level().broadcastEntityEvent(this, (byte) 60);
@@ -103,7 +101,7 @@
          }
  
      }
-@@ -660,11 +711,17 @@
+@@ -672,11 +723,17 @@
      }
  
      public void onEquipItem(EnumItemSlot enumitemslot, ItemStack itemstack, ItemStack itemstack1) {
@@ -122,7 +120,7 @@
                      this.level().playSeededSound((Entity) null, this.getX(), this.getY(), this.getZ(), this.getEquipSound(enumitemslot, itemstack1, equippable), this.getSoundSource(), 1.0F, 1.0F, this.random.nextLong());
                  }
  
-@@ -682,6 +739,13 @@
+@@ -694,6 +751,13 @@
  
      @Override
      public void remove(Entity.RemovalReason entity_removalreason) {
@@ -136,7 +134,7 @@
          if (entity_removalreason == Entity.RemovalReason.KILLED || entity_removalreason == Entity.RemovalReason.DISCARDED) {
              World world = this.level();
  
-@@ -692,7 +756,7 @@
+@@ -704,7 +768,7 @@
              }
          }
  
@@ -145,7 +143,7 @@
          this.brain.clearMemories();
      }
  
-@@ -701,6 +765,7 @@
+@@ -724,6 +788,7 @@
              mobeffect.onMobRemoved(worldserver, this, entity_removalreason);
          }
  
@@ -153,7 +151,7 @@
          this.activeEffects.clear();
      }
  
-@@ -747,6 +812,13 @@
+@@ -774,6 +839,13 @@
  
      @Nullable
      public EntityItem drop(ItemStack itemstack, boolean flag, boolean flag1) {
@@ -167,7 +165,7 @@
          if (itemstack.isEmpty()) {
              return null;
          } else if (this.level().isClientSide) {
-@@ -756,6 +828,31 @@
+@@ -783,6 +855,31 @@
              EntityItem entityitem = this.createItemStackToDrop(itemstack, flag, flag1);
  
              if (entityitem != null) {
@@ -199,35 +197,31 @@
                  this.level().addFreshEntity(entityitem);
              }
  
-@@ -767,7 +864,7 @@
-     public void readAdditionalSaveData(NBTTagCompound nbttagcompound) {
-         this.internalSetAbsorptionAmount(nbttagcompound.getFloatOr("AbsorptionAmount", 0.0F));
+@@ -794,7 +891,7 @@
+     protected void readAdditionalSaveData(ValueInput valueinput) {
+         this.internalSetAbsorptionAmount(valueinput.getFloatOr("AbsorptionAmount", 0.0F));
          if (this.level() != null && !this.level().isClientSide) {
--            Optional optional = nbttagcompound.getList("attributes");
-+            Optional<NBTTagList> optional = nbttagcompound.getList("attributes"); // CraftBukkit - decompile error
+-            Optional optional = valueinput.read("attributes", AttributeModifiable.a.LIST_CODEC);
++            Optional<List<AttributeModifiable.a>> optional = valueinput.read("attributes", AttributeModifiable.a.LIST_CODEC); // CraftBukkit - decompile error
              AttributeMapBase attributemapbase = this.getAttributes();
  
              java.util.Objects.requireNonNull(attributemapbase);
-@@ -783,6 +880,17 @@
+@@ -809,6 +906,13 @@
              this.activeEffects.put(mobeffect.getEffect(), mobeffect);
          }
  
 +        // CraftBukkit start
-+        if (nbttagcompound.contains("Bukkit.MaxHealth")) {
-+            NBTBase nbtbase = nbttagcompound.get("Bukkit.MaxHealth");
-+            if (nbtbase.getId() == 5) {
-+                this.getAttribute(GenericAttributes.MAX_HEALTH).setBaseValue(((NBTTagFloat) nbtbase).doubleValue());
-+            } else if (nbtbase.getId() == 3) {
-+                this.getAttribute(GenericAttributes.MAX_HEALTH).setBaseValue(((NBTTagInt) nbtbase).doubleValue());
-+            }
++        float maxHealth = valueinput.getFloatOr("Bukkit.MaxHealth", -1);
++        if (maxHealth > 0) {
++            this.getAttribute(GenericAttributes.MAX_HEALTH).setBaseValue(maxHealth);
 +        }
 +        // CraftBukkit end
 +
-         this.setHealth(nbttagcompound.getFloatOr("Health", this.getMaxHealth()));
-         this.hurtTime = nbttagcompound.getShortOr("HurtTime", (short) 0);
-         this.deathTime = nbttagcompound.getShortOr("DeathTime", (short) 0);
-@@ -816,12 +924,35 @@
-         this.equipment.setAll((EntityEquipment) nbttagcompound.read("equipment", EntityEquipment.CODEC, registryops).orElseGet(EntityEquipment::new));
+         this.setHealth(valueinput.getFloatOr("Health", this.getMaxHealth()));
+         this.hurtTime = valueinput.getShortOr("HurtTime", (short) 0);
+         this.deathTime = valueinput.getShortOr("DeathTime", (short) 0);
+@@ -843,12 +947,35 @@
+         this.locatorBarIcon = (Waypoint.a) valueinput.read("locator_bar_icon", Waypoint.a.CODEC).orElseGet(Waypoint.a::new);
      }
  
 +    // CraftBukkit start
@@ -262,7 +256,7 @@
              try {
                  while (iterator.hasNext()) {
                      Holder<MobEffectList> holder = (Holder) iterator.next();
-@@ -830,6 +961,12 @@
+@@ -857,6 +984,12 @@
                      if (!mobeffect.tickServer(worldserver, this, () -> {
                          this.onEffectUpdated(mobeffect, true, (Entity) null);
                      })) {
@@ -275,7 +269,7 @@
                          iterator.remove();
                          this.onEffectsRemoved(List.of(mobeffect));
                      } else if (mobeffect.getDuration() % 600 == 0) {
-@@ -839,6 +976,17 @@
+@@ -866,6 +999,17 @@
              } catch (ConcurrentModificationException concurrentmodificationexception) {
                  ;
              }
@@ -293,7 +287,7 @@
  
              if (this.effectsDirty) {
                  this.updateInvisibilityStatus();
-@@ -946,17 +1094,36 @@
+@@ -973,17 +1117,36 @@
          this.entityData.set(EntityLiving.DATA_EFFECT_PARTICLES, List.of());
      }
  
@@ -334,7 +328,7 @@
          }
      }
  
-@@ -987,20 +1154,50 @@
+@@ -1014,20 +1177,50 @@
          return this.addEffect(mobeffect, (Entity) null);
      }
  
@@ -386,7 +380,7 @@
                  flag = true;
              }
  
-@@ -1031,13 +1228,39 @@
+@@ -1058,13 +1251,39 @@
          return this.getType().is(TagsEntity.INVERTED_HEALING_AND_HARM);
      }
  
@@ -427,7 +421,7 @@
  
          if (mobeffect != null) {
              this.onEffectsRemoved(List.of(mobeffect));
-@@ -1129,20 +1352,55 @@
+@@ -1169,20 +1388,55 @@
  
      }
  
@@ -484,7 +478,7 @@
          this.entityData.set(EntityLiving.DATA_HEALTH_ID, MathHelper.clamp(f, 0.0F, this.getMaxHealth()));
      }
  
-@@ -1154,7 +1412,7 @@
+@@ -1194,7 +1448,7 @@
      public boolean hurtServer(WorldServer worldserver, DamageSource damagesource, float f) {
          if (this.isInvulnerableTo(worldserver, damagesource)) {
              return false;
@@ -493,7 +487,7 @@
              return false;
          } else if (damagesource.is(DamageTypeTags.IS_FIRE) && this.hasEffect(MobEffects.FIRE_RESISTANCE)) {
              return false;
-@@ -1169,38 +1427,64 @@
+@@ -1209,38 +1463,64 @@
              }
  
              float f1 = f;
@@ -564,7 +558,7 @@
                  this.hurtDuration = 10;
                  this.hurtTime = this.hurtDuration;
              }
-@@ -1216,7 +1500,7 @@
+@@ -1256,7 +1536,7 @@
                      worldserver.broadcastDamageEvent(this, damagesource);
                  }
  
@@ -573,7 +567,7 @@
                      this.markHurt();
                  }
  
-@@ -1236,7 +1520,7 @@
+@@ -1276,7 +1556,7 @@
                          d1 = damagesource.getSourcePosition().z() - this.getZ();
                      }
  
@@ -582,7 +576,7 @@
                      if (!flag) {
                          this.indicateDamage(d0, d1);
                      }
-@@ -1257,13 +1541,13 @@
+@@ -1297,13 +1577,13 @@
                  this.playSecondaryHurtSound(damagesource);
              }
  
@@ -598,7 +592,7 @@
                      mobeffect.onMobHurt(worldserver, this, damagesource, f);
                  }
              }
-@@ -1290,6 +1574,12 @@
+@@ -1330,6 +1610,12 @@
      }
  
      public float applyItemBlocking(WorldServer worldserver, DamageSource damagesource, float f) {
@@ -611,7 +605,7 @@
          if (f <= 0.0F) {
              return 0.0F;
          } else {
-@@ -1301,7 +1591,7 @@
+@@ -1341,7 +1627,7 @@
                  BlocksAttacks blocksattacks = (BlocksAttacks) itemstack.get(DataComponents.BLOCKS_ATTACKS);
  
                  if (blocksattacks != null) {
@@ -620,7 +614,7 @@
  
                      java.util.Objects.requireNonNull(damagesource);
                      if (!(Boolean) optional.map(damagesource::is).orElse(false)) {
-@@ -1330,6 +1620,26 @@
+@@ -1370,6 +1656,26 @@
  
                          float f1 = blocksattacks.resolveBlockedDamage(damagesource, f, d0);
  
@@ -647,7 +641,7 @@
                          blocksattacks.hurtBlockingItem(this.level(), itemstack, this, this.getUsedItemHand(), f1);
                          if (!damagesource.is(DamageTypeTags.IS_PROJECTILE)) {
                              Entity entity1 = damagesource.getDirectEntity();
-@@ -1395,7 +1705,7 @@
+@@ -1435,7 +1741,7 @@
      }
  
      protected void blockedByItem(EntityLiving entityliving) {
@@ -656,7 +650,7 @@
      }
  
      private boolean checkTotemDeathProtection(DamageSource damagesource) {
-@@ -1405,19 +1715,32 @@
+@@ -1445,19 +1751,32 @@
              ItemStack itemstack = null;
              DeathProtection deathprotection = null;
  
@@ -693,7 +687,7 @@
                      EntityPlayer entityplayer = (EntityPlayer) this;
  
                      entityplayer.awardStat(StatisticList.ITEM_USED.get(itemstack.getItem()));
-@@ -1516,14 +1839,22 @@
+@@ -1556,14 +1875,22 @@
                      IBlockData iblockdata = Blocks.WITHER_ROSE.defaultBlockState();
  
                      if (this.level().getBlockState(blockposition).isAir() && iblockdata.canSurvive(this.level(), blockposition)) {
@@ -718,7 +712,7 @@
                      this.level().addFreshEntity(entityitem);
                  }
              }
-@@ -1534,22 +1865,37 @@
+@@ -1574,22 +1901,37 @@
      protected void dropAllDeathLoot(WorldServer worldserver, DamageSource damagesource) {
          boolean flag = this.lastHurtByPlayerMemoryTime > 0;
  
@@ -759,7 +753,7 @@
      }
  
      protected void dropCustomDeathLoot(WorldServer worldserver, DamageSource damagesource, boolean flag) {}
-@@ -1617,9 +1963,14 @@
+@@ -1657,9 +1999,14 @@
      }
  
      public void knockback(double d0, double d1, double d2) {
@@ -776,7 +770,7 @@
  
              Vec3D vec3d;
  
-@@ -1629,7 +1980,14 @@
+@@ -1669,7 +2016,14 @@
  
              Vec3D vec3d1 = (new Vec3D(d1, 0.0D, d2)).normalize().scale(d0);
  
@@ -792,7 +786,7 @@
          }
      }
  
-@@ -1684,6 +2042,20 @@
+@@ -1724,6 +2078,20 @@
          return new EntityLiving.a(SoundEffects.GENERIC_SMALL_FALL, SoundEffects.GENERIC_BIG_FALL);
      }
  
@@ -813,7 +807,7 @@
      public Optional<BlockPosition> getLastClimbablePos() {
          return this.lastClimbablePos;
      }
-@@ -1755,9 +2127,14 @@
+@@ -1795,9 +2163,14 @@
          int i = this.calculateFallDamage(d0, f);
  
          if (i > 0) {
@@ -829,7 +823,7 @@
              return true;
          } else {
              return flag;
-@@ -1826,7 +2203,7 @@
+@@ -1866,7 +2239,7 @@
  
      protected float getDamageAfterArmorAbsorb(DamageSource damagesource, float f) {
          if (!damagesource.is(DamageTypeTags.BYPASSES_ARMOR)) {
@@ -838,7 +832,7 @@
              f = CombatMath.getDamageAfterAbsorb(this, f, damagesource, (float) this.getArmorValue(), (float) this.getAttributeValue(GenericAttributes.ARMOR_TOUGHNESS));
          }
  
-@@ -1837,7 +2214,8 @@
+@@ -1877,7 +2250,8 @@
          if (damagesource.is(DamageTypeTags.BYPASSES_EFFECTS)) {
              return f;
          } else {
@@ -848,7 +842,7 @@
                  int i = (this.getEffect(MobEffects.RESISTANCE).getAmplifier() + 1) * 5;
                  int j = 25 - i;
                  float f1 = f * (float) j;
-@@ -1880,15 +2258,136 @@
+@@ -1920,15 +2294,136 @@
          }
      }
  
@@ -992,7 +986,7 @@
  
              if (f2 > 0.0F && f2 < 3.4028235E37F) {
                  Entity entity = damagesource.getEntity();
-@@ -1900,13 +2399,48 @@
+@@ -1940,13 +2435,48 @@
                  }
              }
  
@@ -1043,7 +1037,7 @@
      }
  
      public CombatTracker getCombatTracker() {
-@@ -1931,9 +2465,19 @@
+@@ -1971,9 +2501,19 @@
      }
  
      public final void setArrowCount(int i) {
@@ -1064,7 +1058,7 @@
      public final int getStingerCount() {
          return (Integer) this.entityData.get(EntityLiving.DATA_STINGER_COUNT_ID);
      }
-@@ -2191,7 +2735,13 @@
+@@ -2231,7 +2771,13 @@
      }
  
      public void setItemSlot(EnumItemSlot enumitemslot, ItemStack itemstack) {
@@ -1079,7 +1073,7 @@
      }
  
      public float getArmorCoverPercentage() {
-@@ -2455,6 +3005,11 @@
+@@ -2516,6 +3062,11 @@
      }
  
      public void stopFallFlying() {
@@ -1091,7 +1085,7 @@
          this.setSharedFlag(7, true);
          this.setSharedFlag(7, false);
      }
-@@ -2640,7 +3195,7 @@
+@@ -2701,7 +3252,7 @@
                  }
              }
  
@@ -1100,7 +1094,7 @@
              if (this.tickCount % 20 == 0) {
                  this.getCombatTracker().recheckStatus();
              }
-@@ -2728,7 +3283,7 @@
+@@ -2789,7 +3340,7 @@
          this.elytraAnimationState.tick();
      }
  
@@ -1109,15 +1103,15 @@
          Map<EnumItemSlot, ItemStack> map = this.collectEquipmentChanges();
  
          if (map != null) {
-@@ -3009,6 +3564,7 @@
-         this.checkSlowFallDistance();
+@@ -3074,6 +3625,7 @@
+         this.checkFallDistanceAccumulation();
          if (!this.level().isClientSide) {
              if (!this.canGlide()) {
 +                if (this.getSharedFlag(7) != false && !CraftEventFactory.callToggleGlideEvent(this, false).isCancelled()) // CraftBukkit
                  this.setSharedFlag(7, false);
                  return;
              }
-@@ -3196,14 +3752,21 @@
+@@ -3261,13 +3813,20 @@
  
      @Override
      public boolean isPickable() {
@@ -1129,19 +1123,18 @@
      public boolean isPushable() {
 -        return this.isAlive() && !this.isSpectator() && !this.onClimbable();
 +        return this.isAlive() && !this.isSpectator() && !this.onClimbable() && this.collides; // CraftBukkit
-     }
- 
++    }
++
 +    // CraftBukkit start - collidable API
 +    @Override
 +    public boolean canCollideWithBukkit(Entity entity) {
 +        return isPushable() && this.collides != this.collidableExemptions.contains(entity.getUUID());
-+    }
+     }
 +    // CraftBukkit end
-+
+ 
      @Override
      public float getYHeadRot() {
-         return this.yHeadRot;
-@@ -3408,7 +3971,30 @@
+@@ -3473,7 +4032,30 @@
                  this.releaseUsingItem();
              } else {
                  if (!this.useItem.isEmpty() && this.isUsingItem()) {
@@ -1173,7 +1166,7 @@
  
                      if (itemstack != this.useItem) {
                          this.setItemInHand(enumhand, itemstack);
-@@ -3504,6 +4090,12 @@
+@@ -3569,6 +4151,12 @@
      }
  
      public boolean randomTeleport(double d0, double d1, double d2, boolean flag) {
@@ -1186,7 +1179,7 @@
          double d3 = this.getX();
          double d4 = this.getY();
          double d5 = this.getZ();
-@@ -3528,16 +4120,41 @@
+@@ -3593,16 +4181,41 @@
              }
  
              if (flag2) {
@@ -1231,7 +1224,7 @@
          } else {
              if (flag) {
                  world.broadcastEntityEvent(this, (byte) 46);
-@@ -3549,7 +4166,7 @@
+@@ -3614,7 +4227,7 @@
                  entitycreature.getNavigation().stop();
              }
  
@@ -1240,7 +1233,7 @@
          }
      }
  
-@@ -3642,7 +4259,7 @@
+@@ -3707,7 +4320,7 @@
      }
  
      public void stopSleeping() {
@@ -1249,7 +1242,7 @@
          World world = this.level();
  
          java.util.Objects.requireNonNull(world);
-@@ -3676,7 +4293,7 @@
+@@ -3741,7 +4354,7 @@
  
      @Nullable
      public EnumDirection getBedOrientation() {

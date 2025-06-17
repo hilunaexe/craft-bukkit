@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/boss/enderdragon/EntityEnderDragon.java
 +++ b/net/minecraft/world/entity/boss/enderdragon/EntityEnderDragon.java
-@@ -51,6 +51,22 @@
+@@ -52,6 +52,22 @@
  import net.minecraft.world.phys.Vec3D;
  import org.slf4j.Logger;
  
@@ -23,7 +23,7 @@
  public class EntityEnderDragon extends EntityInsentient implements IMonster {
  
      private static final Logger LOGGER = LogUtils.getLogger();
-@@ -88,6 +104,7 @@
+@@ -89,6 +105,7 @@
      private final PathPoint[] nodes;
      private final int[] nodeAdjacency;
      private final Path openSet;
@@ -31,7 +31,7 @@
  
      public EntityEnderDragon(EntityTypes<? extends EntityEnderDragon> entitytypes, World world) {
          super(EntityTypes.ENDER_DRAGON, world);
-@@ -108,6 +125,7 @@
+@@ -109,6 +126,7 @@
          this.setHealth(this.getMaxHealth());
          this.noPhysics = true;
          this.phaseManager = new DragonControllerManager(this);
@@ -39,7 +39,7 @@
      }
  
      public void setDragonFight(EnderDragonBattle enderdragonbattle) {
-@@ -212,7 +230,7 @@
+@@ -213,7 +231,7 @@
  
                      Vec3D vec3d1 = idragoncontroller.getFlyTargetLocation();
  
@@ -48,7 +48,7 @@
                          double d0 = vec3d1.x - this.getX();
                          double d1 = vec3d1.y - this.getY();
                          double d2 = vec3d1.z - this.getZ();
-@@ -369,7 +387,14 @@
+@@ -370,7 +388,14 @@
              if (this.nearestCrystal.isRemoved()) {
                  this.nearestCrystal = null;
              } else if (this.tickCount % 10 == 0 && this.getHealth() < this.getMaxHealth()) {
@@ -64,7 +64,7 @@
              }
          }
  
-@@ -439,6 +464,9 @@
+@@ -440,6 +465,9 @@
          int j1 = MathHelper.floor(axisalignedbb.maxZ);
          boolean flag = false;
          boolean flag1 = false;
@@ -74,7 +74,7 @@
  
          for (int k1 = i; k1 <= l; ++k1) {
              for (int l1 = j; l1 <= i1; ++l1) {
-@@ -448,7 +476,11 @@
+@@ -449,7 +477,11 @@
  
                      if (!iblockdata.isAir() && !iblockdata.is(TagsBlock.DRAGON_TRANSPARENT)) {
                          if (worldserver.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && !iblockdata.is(TagsBlock.DRAGON_IMMUNE)) {
@@ -87,7 +87,7 @@
                          } else {
                              flag = true;
                          }
-@@ -457,6 +489,49 @@
+@@ -458,6 +490,49 @@
              }
          }
  
@@ -137,7 +137,7 @@
          if (flag1) {
              BlockPosition blockposition1 = new BlockPosition(i + this.random.nextInt(l - i + 1), j + this.random.nextInt(i1 - j + 1), k + this.random.nextInt(j1 - k + 1));
  
-@@ -512,7 +587,7 @@
+@@ -513,7 +588,7 @@
  
      @Override
      public void kill(WorldServer worldserver) {
@@ -146,7 +146,7 @@
          this.gameEvent(GameEvent.ENTITY_DIE);
          if (this.dragonFight != null) {
              this.dragonFight.updateDragon(this);
-@@ -521,6 +596,21 @@
+@@ -522,6 +597,21 @@
  
      }
  
@@ -168,7 +168,7 @@
      @Override
      protected void tickDeath() {
          if (this.dragonFight != null) {
-@@ -536,16 +626,21 @@
+@@ -537,16 +627,21 @@
              this.level().addParticle(Particles.EXPLOSION_EMITTER, this.getX() + (double) f, this.getY() + 2.0D + (double) f1, this.getZ() + (double) f2, 0.0D, 0.0D, 0.0D);
          }
  
@@ -191,7 +191,7 @@
                  EntityExperienceOrb.award(worldserver, this.position(), MathHelper.floor((float) i * 0.08F));
              }
  
-@@ -569,7 +664,7 @@
+@@ -570,7 +665,7 @@
              if (world1 instanceof WorldServer) {
                  WorldServer worldserver1 = (WorldServer) world1;
  
@@ -200,7 +200,7 @@
                      EntityExperienceOrb.award(worldserver1, this.position(), MathHelper.floor((float) i * 0.2F));
                  }
  
-@@ -577,7 +672,7 @@
+@@ -578,7 +673,7 @@
                      this.dragonFight.setDragonKilled(this);
                  }
  
@@ -209,19 +209,19 @@
                  this.gameEvent(GameEvent.ENTITY_DIE);
              }
          }
-@@ -774,6 +869,7 @@
-         super.addAdditionalSaveData(nbttagcompound);
-         nbttagcompound.putInt("DragonPhase", this.phaseManager.getCurrentPhase().getPhase().getId());
-         nbttagcompound.putInt("DragonDeathTime", this.dragonDeathTime);
-+        nbttagcompound.putInt("Bukkit.expToDrop", expToDrop); // CraftBukkit - SPIGOT-2420: The ender dragon drops xp over time which can also happen between server starts
+@@ -775,6 +870,7 @@
+         super.addAdditionalSaveData(valueoutput);
+         valueoutput.putInt("DragonPhase", this.phaseManager.getCurrentPhase().getPhase().getId());
+         valueoutput.putInt("DragonDeathTime", this.dragonDeathTime);
++        valueoutput.putInt("Bukkit.expToDrop", expToDrop); // CraftBukkit - SPIGOT-2420: The ender dragon drops xp over time which can also happen between server starts
      }
  
      @Override
-@@ -783,6 +879,7 @@
+@@ -784,6 +880,7 @@
              this.phaseManager.setPhase(DragonControllerPhase.getById(integer));
          });
-         this.dragonDeathTime = nbttagcompound.getIntOr("DragonDeathTime", 0);
-+        this.expToDrop = nbttagcompound.getIntOr("Bukkit.expToDrop", this.expToDrop); // CraftBukkit - SPIGOT-2420: The ender dragon drops xp over time which can also happen between server starts
+         this.dragonDeathTime = valueinput.getIntOr("DragonDeathTime", 0);
++        this.expToDrop = valueinput.getIntOr("Bukkit.expToDrop", this.expToDrop); // CraftBukkit - SPIGOT-2420: The ender dragon drops xp over time which can also happen between server starts
      }
  
      @Override

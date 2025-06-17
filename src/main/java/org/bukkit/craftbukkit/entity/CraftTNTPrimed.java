@@ -1,6 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
 import net.minecraft.world.entity.EntityLiving;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.item.EntityTNTPrimed;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.Entity;
@@ -63,7 +64,7 @@ public class CraftTNTPrimed extends CraftEntity implements TNTPrimed {
     @Override
     public void setSource(Entity source) {
         if (source instanceof LivingEntity) {
-            getHandle().owner = ((CraftLivingEntity) source).getHandle();
+            getHandle().owner = new EntityReference<>(((CraftLivingEntity) source).getHandle());
         } else {
             getHandle().owner = null;
         }

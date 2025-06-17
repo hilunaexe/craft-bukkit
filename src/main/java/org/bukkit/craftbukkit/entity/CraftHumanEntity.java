@@ -16,8 +16,6 @@ import net.minecraft.resources.MinecraftKey;
 import net.minecraft.server.level.EntityPlayer;
 import net.minecraft.world.ITileInventory;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EnumMainHand;
 import net.minecraft.world.entity.player.EntityHuman;
 import net.minecraft.world.entity.projectile.EntityFireworks;
@@ -594,9 +592,9 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
     @Override
     public org.bukkit.entity.Entity getShoulderEntityLeft() {
         if (!getHandle().getShoulderEntityLeft().isEmpty()) {
-            Optional<Entity> shoulder = EntityTypes.create(getHandle().getShoulderEntityLeft(), getHandle().level(), EntitySpawnReason.LOAD);
+            Entity shoulder = getHandle().getEntityOnShoulder(getHandle().getShoulderEntityLeft());
 
-            return (!shoulder.isPresent()) ? null : shoulder.get().getBukkitEntity();
+            return (shoulder == null) ? null : shoulder.getBukkitEntity();
         }
 
         return null;
@@ -613,9 +611,9 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
     @Override
     public org.bukkit.entity.Entity getShoulderEntityRight() {
         if (!getHandle().getShoulderEntityRight().isEmpty()) {
-            Optional<Entity> shoulder = EntityTypes.create(getHandle().getShoulderEntityRight(), getHandle().level(), EntitySpawnReason.LOAD);
+            Entity shoulder = getHandle().getEntityOnShoulder(getHandle().getShoulderEntityRight());
 
-            return (!shoulder.isPresent()) ? null : shoulder.get().getBukkitEntity();
+            return (shoulder == null) ? null : shoulder.getBukkitEntity();
         }
 
         return null;

@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/animal/horse/EntityLlama.java
 +++ b/net/minecraft/world/entity/animal/horse/EntityLlama.java
-@@ -88,6 +88,11 @@
+@@ -89,6 +89,11 @@
          return false;
      }
  
@@ -12,7 +12,7 @@
      private void setStrength(int i) {
          this.entityData.set(EntityLlama.DATA_STRENGTH_ID, Math.max(1, Math.min(5, i)));
      }
-@@ -479,8 +484,8 @@
+@@ -485,8 +490,8 @@
          }
  
          static {

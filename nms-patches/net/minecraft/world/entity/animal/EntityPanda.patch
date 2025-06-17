@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/animal/EntityPanda.java
 +++ b/net/minecraft/world/entity/animal/EntityPanda.java
-@@ -69,6 +69,12 @@
+@@ -70,6 +70,12 @@
  import net.minecraft.world.level.storage.loot.LootTables;
  import net.minecraft.world.phys.Vec3D;
  
@@ -13,7 +13,7 @@
  public class EntityPanda extends EntityAnimal {
  
      private static final DataWatcherObject<Integer> UNHAPPY_COUNTER = DataWatcher.<Integer>defineId(EntityPanda.class, DataWatcherRegistry.INT);
-@@ -537,14 +543,14 @@
+@@ -538,14 +544,14 @@
  
      @Override
      protected void pickUpItem(WorldServer worldserver, EntityItem entityitem) {
@@ -30,7 +30,7 @@
          }
  
      }
-@@ -965,10 +971,10 @@
+@@ -966,10 +972,10 @@
          private final EntityPanda panda;
  
          public c(EntityPanda entitypanda, Class<T> oclass, float f, double d0, double d1) {
@@ -44,7 +44,7 @@
              this.panda = entitypanda;
          }
  
-@@ -1089,7 +1095,7 @@
+@@ -1090,7 +1096,7 @@
          @Override
          protected void alertOther(EntityInsentient entityinsentient, EntityLiving entityliving) {
              if (entityinsentient instanceof EntityPanda && entityinsentient.isAggressive()) {

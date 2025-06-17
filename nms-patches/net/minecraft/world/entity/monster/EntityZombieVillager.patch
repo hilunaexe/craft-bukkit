@@ -1,8 +1,8 @@
 --- a/net/minecraft/world/entity/monster/EntityZombieVillager.java
 +++ b/net/minecraft/world/entity/monster/EntityZombieVillager.java
-@@ -51,6 +51,14 @@
- import net.minecraft.world.level.block.Blocks;
- import net.minecraft.world.level.block.state.IBlockData;
+@@ -53,6 +53,14 @@
+ import net.minecraft.world.level.storage.ValueInput;
+ import net.minecraft.world.level.storage.ValueOutput;
  
 +// CraftBukkit start
 +import net.minecraft.server.MinecraftServer;
@@ -15,7 +15,7 @@
  public class EntityZombieVillager extends EntityZombie implements VillagerDataHolder {
  
      public static final DataWatcherObject<Boolean> DATA_CONVERTING_ID = DataWatcher.<Boolean>defineId(EntityZombieVillager.class, DataWatcherRegistry.BOOLEAN);
-@@ -69,6 +77,7 @@
+@@ -71,6 +79,7 @@
      @Nullable
      private MerchantRecipeList tradeOffers;
      private int villagerXp = 0;
@@ -23,23 +23,23 @@
  
      public EntityZombieVillager(EntityTypes<? extends EntityZombieVillager> entitytypes, World world) {
          super(entitytypes, world);
-@@ -99,12 +108,12 @@
-     public void readAdditionalSaveData(NBTTagCompound nbttagcompound) {
-         super.readAdditionalSaveData(nbttagcompound);
-         this.entityData.set(EntityZombieVillager.DATA_VILLAGER_DATA, (VillagerData) nbttagcompound.read("VillagerData", VillagerData.CODEC).orElseGet(EntityVillager::createDefaultVillagerData));
--        this.tradeOffers = (MerchantRecipeList) nbttagcompound.read("Offers", MerchantRecipeList.CODEC, this.registryAccess().createSerializationContext(DynamicOpsNBT.INSTANCE)).orElse((Object) null);
--        this.gossips = (Reputation) nbttagcompound.read("Gossips", Reputation.CODEC).orElse((Object) null);
-+        this.tradeOffers = (MerchantRecipeList) nbttagcompound.read("Offers", MerchantRecipeList.CODEC, this.registryAccess().createSerializationContext(DynamicOpsNBT.INSTANCE)).orElse(null); // CraftBukkit - decompile error
-+        this.gossips = (Reputation) nbttagcompound.read("Gossips", Reputation.CODEC).orElse(null); // CraftBukkit - decompile error
-         int i = nbttagcompound.getIntOr("ConversionTime", -1);
+@@ -98,12 +107,12 @@
+     protected void readAdditionalSaveData(ValueInput valueinput) {
+         super.readAdditionalSaveData(valueinput);
+         this.entityData.set(EntityZombieVillager.DATA_VILLAGER_DATA, (VillagerData) valueinput.read("VillagerData", VillagerData.CODEC).orElseGet(EntityVillager::createDefaultVillagerData));
+-        this.tradeOffers = (MerchantRecipeList) valueinput.read("Offers", MerchantRecipeList.CODEC).orElse((Object) null);
+-        this.gossips = (Reputation) valueinput.read("Gossips", Reputation.CODEC).orElse((Object) null);
++        this.tradeOffers = (MerchantRecipeList) valueinput.read("Offers", MerchantRecipeList.CODEC).orElse(null); // CraftBukkit - decompile error
++        this.gossips = (Reputation) valueinput.read("Gossips", Reputation.CODEC).orElse(null); // CraftBukkit - decompile error
+         int i = valueinput.getIntOr("ConversionTime", -1);
  
          if (i != -1) {
--            UUID uuid = (UUID) nbttagcompound.read("ConversionPlayer", UUIDUtil.CODEC).orElse((Object) null);
-+            UUID uuid = (UUID) nbttagcompound.read("ConversionPlayer", UUIDUtil.CODEC).orElse(null); // CraftBukkit - decompile error
+-            UUID uuid = (UUID) valueinput.read("ConversionPlayer", UUIDUtil.CODEC).orElse((Object) null);
++            UUID uuid = (UUID) valueinput.read("ConversionPlayer", UUIDUtil.CODEC).orElse(null); // CraftBukkit - decompile error
  
              this.startConverting(uuid, i);
          } else {
-@@ -119,6 +128,10 @@
+@@ -118,6 +127,10 @@
      public void tick() {
          if (!this.level().isClientSide && this.isAlive() && this.isConverting()) {
              int i = this.getConversionProgress();
@@ -50,7 +50,7 @@
  
              this.villagerConversionTime -= i;
              if (this.villagerConversionTime <= 0) {
-@@ -127,6 +140,7 @@
+@@ -126,6 +139,7 @@
          }
  
          super.tick();
@@ -58,7 +58,7 @@
      }
  
      @Override
-@@ -167,8 +181,10 @@
+@@ -166,8 +180,10 @@
          this.conversionStarter = uuid;
          this.villagerConversionTime = i;
          this.getEntityData().set(EntityZombieVillager.DATA_CONVERTING_ID, true);
@@ -71,7 +71,7 @@
          this.level().broadcastEntityEvent(this, (byte) 16);
      }
  
-@@ -185,7 +201,8 @@
+@@ -184,7 +200,8 @@
      }
  
      private void finishConversion(WorldServer worldserver) {
@@ -81,7 +81,7 @@
              for (EnumItemSlot enumitemslot : this.dropPreservedEquipment(worldserver, (itemstack) -> {
                  return !EnchantmentManager.has(itemstack, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE);
              })) {
-@@ -215,12 +232,16 @@
+@@ -214,12 +231,16 @@
                  }
              }
  

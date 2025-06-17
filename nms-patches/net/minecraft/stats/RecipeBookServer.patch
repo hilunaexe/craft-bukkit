@@ -1,6 +1,6 @@
 --- a/net/minecraft/stats/RecipeBookServer.java
 +++ b/net/minecraft/stats/RecipeBookServer.java
-@@ -26,6 +26,8 @@
+@@ -25,6 +25,8 @@
  import net.minecraft.world.item.crafting.display.RecipeDisplayId;
  import org.slf4j.Logger;
  
@@ -9,7 +9,7 @@
  public class RecipeBookServer extends RecipeBook {
  
      public static final String RECIPE_BOOK_TAG = "recipeBook";
-@@ -68,7 +70,7 @@
+@@ -66,7 +68,7 @@
          for (RecipeHolder<?> recipeholder : collection) {
              ResourceKey<IRecipe<?>> resourcekey = recipeholder.id();
  
@@ -18,7 +18,7 @@
                  this.add(resourcekey);
                  this.addHighlight(resourcekey);
                  this.displayResolver.displaysForRecipe(resourcekey, (recipedisplayentry) -> {
-@@ -78,7 +80,7 @@
+@@ -76,7 +78,7 @@
              }
          }
  
@@ -27,7 +27,7 @@
              entityplayer.connection.send(new ClientboundRecipeBookAddPacket(list, false));
          }
  
-@@ -99,7 +101,7 @@
+@@ -97,7 +99,7 @@
              }
          }
  

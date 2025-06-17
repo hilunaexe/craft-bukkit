@@ -55,7 +55,7 @@
 +        // CraftBukkit end
          int i = getVersion(nbttagcompound);
  
-         if (i == SharedConstants.getCurrentVersion().getDataVersion().getVersion()) {
+         if (i == SharedConstants.getCurrentVersion().dataVersion().version()) {
              return nbttagcompound;
          } else {
              try {

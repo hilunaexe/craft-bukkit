@@ -85,7 +85,7 @@
 +        GameProfilerFiller gameprofilerfiller = Profiler.get();
 +
 +        gameprofilerfiller.push("purge");
-+        this.ticketStorage.purgeStaleTickets();
++        this.ticketStorage.purgeStaleTickets(this.chunkMap);
 +        this.runDistanceManagerUpdates();
 +        gameprofilerfiller.popPush("unload");
 +        this.chunkMap.tick(() -> true);
@@ -115,7 +115,7 @@
          } else {
              list = List.of();
          }
-@@ -554,8 +594,14 @@
+@@ -557,8 +597,14 @@
  
      @Override
      public void setSpawnSettings(boolean flag) {
@@ -131,7 +131,7 @@
      }
  
      public String getChunkDebugData(ChunkCoordIntPair chunkcoordintpair) {
-@@ -631,13 +677,19 @@
+@@ -634,13 +680,19 @@
          }
  
          @Override

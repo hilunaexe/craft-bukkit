@@ -9,6 +9,10 @@ import java.util.Objects;
 import java.util.Set;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.bukkit.NamespacedKey;
 import org.bukkit.craftbukkit.util.CraftNBTTagConfigSerializer;
 import org.bukkit.persistence.PersistentDataAdapterContext;
@@ -145,6 +149,12 @@ public class CraftPersistentDataContainer implements PersistentDataContainer {
         return tag;
     }
 
+    public void store(ValueOutput output) {
+        Preconditions.checkArgument(output instanceof TagValueOutput, "Must be an NBT output");
+
+        ((TagValueOutput) output).buildResult().merge(toTagCompound());
+    }
+
     public void put(String key, NBTBase base) {
         this.customDataTags.put(key, base);
     }
@@ -157,6 +167,12 @@ public class CraftPersistentDataContainer implements PersistentDataContainer {
         for (String key : compound.keySet()) {
             this.customDataTags.put(key, compound.get(key));
         }
+    }
+
+    public void putAll(ValueInput input) {
+        Preconditions.checkArgument(input instanceof TagValueInput, "Must be an NBT input");
+
+        putAll(((TagValueInput) input).input);
     }
 
     public Map<String, NBTBase> getRaw() {

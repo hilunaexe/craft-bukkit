@@ -23,8 +23,8 @@ public class CraftTrialSpawner extends CraftBlockEntityState<TrialSpawnerBlockEn
 
     public CraftTrialSpawner(World world, TrialSpawnerBlockEntity tileEntity) {
         super(world, tileEntity);
-        this.normalConfig = new CraftTrialSpawnerConfiguration(tileEntity.getTrialSpawner().getNormalConfig(), getSnapshot());
-        this.ominousConfig = new CraftTrialSpawnerConfiguration(tileEntity.getTrialSpawner().getOminousConfig(), getSnapshot());
+        this.normalConfig = new CraftTrialSpawnerConfiguration(tileEntity.getTrialSpawner().normalConfig(), getSnapshot(), getWorldHandle().registryAccess());
+        this.ominousConfig = new CraftTrialSpawnerConfiguration(tileEntity.getTrialSpawner().ominousConfig(), getSnapshot(), getWorldHandle().registryAccess());
     }
 
     protected CraftTrialSpawner(CraftTrialSpawner state, Location location) {
@@ -40,7 +40,8 @@ public class CraftTrialSpawner extends CraftBlockEntityState<TrialSpawnerBlockEn
 
     @Override
     public void setCooldownLength(int ticks) {
-        getSnapshot().trialSpawner.targetCooldownLength = ticks;
+        net.minecraft.world.level.block.entity.trialspawner.TrialSpawner.b oldConfig = getSnapshot().trialSpawner.config;
+        getSnapshot().trialSpawner.config = new net.minecraft.world.level.block.entity.trialspawner.TrialSpawner.b(oldConfig.normal(), oldConfig.ominous(), ticks, oldConfig.requiredPlayerRange());
     }
 
     @Override
@@ -50,7 +51,8 @@ public class CraftTrialSpawner extends CraftBlockEntityState<TrialSpawnerBlockEn
 
     @Override
     public void setRequiredPlayerRange(int requiredPlayerRange) {
-        getSnapshot().trialSpawner.requiredPlayerRange = requiredPlayerRange;
+        net.minecraft.world.level.block.entity.trialspawner.TrialSpawner.b oldConfig = getSnapshot().trialSpawner.config;
+        getSnapshot().trialSpawner.config = new net.minecraft.world.level.block.entity.trialspawner.TrialSpawner.b(oldConfig.normal(), oldConfig.ominous(), oldConfig.targetCooldownLength(), requiredPlayerRange);
     }
 
     @Override
@@ -152,12 +154,11 @@ public class CraftTrialSpawner extends CraftBlockEntityState<TrialSpawnerBlockEn
     protected void applyTo(TrialSpawnerBlockEntity tileEntity) {
         super.applyTo(tileEntity);
 
-        tileEntity.trialSpawner.normalConfig = Holder.direct(normalConfig.toMinecraft());
-        tileEntity.trialSpawner.ominousConfig = Holder.direct(ominousConfig.toMinecraft());
+        tileEntity.trialSpawner.config = new net.minecraft.world.level.block.entity.trialspawner.TrialSpawner.b(Holder.direct(normalConfig.toMinecraft()), Holder.direct(ominousConfig.toMinecraft()), getCooldownLength(), getRequiredPlayerRange());
     }
 
     private TrialSpawnerData getTrialData() {
-        return getSnapshot().getTrialSpawner().getData();
+        return getSnapshot().getTrialSpawner().getStateData();
     }
 
     @Override

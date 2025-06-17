@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/entity/EntityInsentient.java
 +++ b/net/minecraft/world/entity/EntityInsentient.java
-@@ -83,6 +83,23 @@
- import net.minecraft.world.phys.AxisAlignedBB;
+@@ -82,6 +82,23 @@
+ import net.minecraft.world.phys.Vec3D;
  import net.minecraft.world.ticks.ContainerSingleItem;
  
 +// CraftBukkit start
@@ -24,16 +24,16 @@
  public abstract class EntityInsentient extends EntityLiving implements EquipmentUser, Leashable, Targeting {
  
      private static final DataWatcherObject<Byte> DATA_MOB_FLAGS_ID = DataWatcher.<Byte>defineId(EntityInsentient.class, DataWatcherRegistry.BYTE);
-@@ -126,6 +143,8 @@
-     private BlockPosition restrictCenter;
-     private float restrictRadius;
+@@ -129,6 +146,8 @@
+     private BlockPosition homePosition;
+     private int homeRadius;
  
 +    public boolean aware = true; // CraftBukkit
 +
      protected EntityInsentient(EntityTypes<? extends EntityInsentient> entitytypes, World world) {
          super(entitytypes, world);
          this.dropChances = DropChances.DEFAULT;
-@@ -149,6 +168,12 @@
+@@ -152,6 +171,12 @@
  
      }
  
@@ -46,7 +46,7 @@
      protected void registerGoals() {}
  
      public static AttributeProvider.Builder createMobAttributes() {
-@@ -253,11 +278,42 @@
+@@ -256,11 +281,42 @@
  
      @Nullable
      protected final EntityLiving getTargetFromBrain() {
@@ -90,7 +90,7 @@
      }
  
      @Override
-@@ -379,6 +435,12 @@
+@@ -382,6 +438,12 @@
          return null;
      }
  
@@ -101,47 +101,45 @@
 +    // CraftBukkit end
 +
      @Override
-     public void addAdditionalSaveData(NBTTagCompound nbttagcompound) {
-         super.addAdditionalSaveData(nbttagcompound);
-@@ -403,13 +465,25 @@
-             nbttagcompound.putBoolean("NoAI", this.isNoAi());
+     protected void addAdditionalSaveData(ValueOutput valueoutput) {
+         super.addAdditionalSaveData(valueoutput);
+@@ -409,13 +471,23 @@
+             valueoutput.putBoolean("NoAI", this.isNoAi());
          }
  
-+        nbttagcompound.putBoolean("Bukkit.Aware", this.aware); // CraftBukkit
++        valueoutput.putBoolean("Bukkit.Aware", this.aware); // CraftBukkit
      }
  
      @Override
-     public void readAdditionalSaveData(NBTTagCompound nbttagcompound) {
-         super.readAdditionalSaveData(nbttagcompound);
--        this.setCanPickUpLoot(nbttagcompound.getBooleanOr("CanPickUpLoot", false));
--        this.persistenceRequired = nbttagcompound.getBooleanOr("PersistenceRequired", false);
+     protected void readAdditionalSaveData(ValueInput valueinput) {
+         super.readAdditionalSaveData(valueinput);
+-        this.setCanPickUpLoot(valueinput.getBooleanOr("CanPickUpLoot", false));
+-        this.persistenceRequired = valueinput.getBooleanOr("PersistenceRequired", false);
 +        // CraftBukkit start - If looting or persistence is false only use it if it was set after we started using it
-+        if (nbttagcompound.contains("CanPickUpLoot")) {
-+            boolean data = nbttagcompound.getBooleanOr("CanPickUpLoot", false);
-+            if (isLevelAtLeast(nbttagcompound, 1) || data) {
-+                this.setCanPickUpLoot(data);
-+            }
++        boolean canPickUpLoot = valueinput.getBooleanOr("CanPickUpLoot", false);
++        if (isLevelAtLeast(valueinput, 1) || canPickUpLoot) {
++            this.setCanPickUpLoot(canPickUpLoot);
 +        }
 +
-+        boolean data = nbttagcompound.getBooleanOr("PersistenceRequired", false);
-+        if (isLevelAtLeast(nbttagcompound, 1) || data) {
-+            this.persistenceRequired = data;
++        boolean persistenceRequired = valueinput.getBooleanOr("PersistenceRequired", false);
++        if (isLevelAtLeast(valueinput, 1) || persistenceRequired) {
++            this.persistenceRequired = persistenceRequired;
 +        }
 +        // CraftBukkit end
-         RegistryOps<NBTBase> registryops = this.registryAccess().<NBTBase>createSerializationContext(DynamicOpsNBT.INSTANCE);
- 
-         this.dropChances = (DropChances) nbttagcompound.read("drop_chances", DropChances.CODEC, registryops).orElse(DropChances.DEFAULT);
-@@ -418,6 +492,9 @@
-         this.lootTable = nbttagcompound.read("DeathLootTable", LootTable.KEY_CODEC);
-         this.lootTableSeed = nbttagcompound.getLongOr("DeathLootTableSeed", 0L);
-         this.setNoAi(nbttagcompound.getBooleanOr("NoAI", false));
+         this.dropChances = (DropChances) valueinput.read("drop_chances", DropChances.CODEC).orElse(DropChances.DEFAULT);
+         this.readLeashData(valueinput);
+         this.homeRadius = valueinput.getIntOr("home_radius", -1);
+@@ -427,6 +499,9 @@
+         this.lootTable = valueinput.<ResourceKey<LootTable>>read("DeathLootTable", LootTable.KEY_CODEC);
+         this.lootTableSeed = valueinput.getLongOr("DeathLootTableSeed", 0L);
+         this.setNoAi(valueinput.getBooleanOr("NoAI", false));
 +        // CraftBukkit start
-+        this.aware = nbttagcompound.getBooleanOr("Bukkit.Aware", this.aware);
++        this.aware = valueinput.getBooleanOr("Bukkit.Aware", this.aware);
 +        // CraftBukkit end
      }
  
      @Override
-@@ -490,20 +567,26 @@
+@@ -501,20 +576,26 @@
  
      protected void pickUpItem(WorldServer worldserver, EntityItem entityitem) {
          ItemStack itemstack = entityitem.getItem();
@@ -170,7 +168,7 @@
          EnumItemSlot enumitemslot = this.getEquipmentSlotForItem(itemstack);
  
          if (!this.isEquippableInSlot(itemstack, enumitemslot)) {
-@@ -518,11 +601,19 @@
+@@ -529,11 +610,19 @@
                  flag = itemstack1.isEmpty();
              }
  
@@ -191,7 +189,7 @@
                  }
  
                  ItemStack itemstack2 = enumitemslot.limit(itemstack);
-@@ -630,7 +721,7 @@
+@@ -645,7 +734,7 @@
      @Override
      public void checkDespawn() {
          if (this.level().getDifficulty() == EnumDifficulty.PEACEFUL && this.shouldDespawnInPeaceful()) {
@@ -200,7 +198,7 @@
          } else if (!this.isPersistenceRequired() && !this.requiresCustomPersistence()) {
              Entity entity = this.level().getNearestPlayer(this, -1.0D);
  
-@@ -640,14 +731,14 @@
+@@ -655,14 +744,14 @@
                  int j = i * i;
  
                  if (d0 > (double) j && this.removeWhenFarAway(d0)) {
@@ -217,7 +215,7 @@
                  } else if (d0 < (double) l) {
                      this.noActionTime = 0;
                  }
-@@ -661,6 +752,7 @@
+@@ -676,6 +765,7 @@
      @Override
      protected final void serverAiStep() {
          ++this.noActionTime;
@@ -225,7 +223,7 @@
          GameProfilerFiller gameprofilerfiller = Profiler.get();
  
          gameprofilerfiller.push("sensing");
-@@ -841,6 +933,51 @@
+@@ -860,6 +950,51 @@
              public boolean stillValid(EntityHuman entityhuman) {
                  return entityhuman.getVehicle() == EntityInsentient.this || entityhuman.canInteractWithEntity((Entity) EntityInsentient.this, 4.0D);
              }
@@ -277,7 +275,7 @@
          };
      }
  
-@@ -1132,7 +1269,7 @@
+@@ -1151,7 +1286,7 @@
          if (itemstack.getItem() instanceof ItemMonsterEgg) {
              if (this.level() instanceof WorldServer) {
                  ItemMonsterEgg itemmonsteregg = (ItemMonsterEgg) itemstack.getItem();
@@ -286,7 +284,7 @@
  
                  optional.ifPresent((entityinsentient) -> {
                      this.onOffspringSpawnedFromEgg(entityhuman, entityinsentient);
-@@ -1185,6 +1322,13 @@
+@@ -1208,6 +1343,13 @@
  
      @Nullable
      public <T extends EntityInsentient> T convertTo(EntityTypes<T> entitytypes, ConversionParams conversionparams, EntitySpawnReason entityspawnreason, ConversionParams.a<T> conversionparams_a) {
@@ -300,7 +298,7 @@
          if (this.isRemoved()) {
              return null;
          } else {
-@@ -1197,14 +1341,26 @@
+@@ -1220,14 +1362,26 @@
                  conversionparams_a.finalizeConversion(t0);
                  World world = this.level();
  
@@ -329,7 +327,7 @@
                  }
  
                  return t0;
-@@ -1214,7 +1370,14 @@
+@@ -1237,7 +1391,14 @@
  
      @Nullable
      public <T extends EntityInsentient> T convertTo(EntityTypes<T> entitytypes, ConversionParams conversionparams, ConversionParams.a<T> conversionparams_a) {
@@ -345,7 +343,7 @@
      }
  
      @Nullable
-@@ -1252,6 +1415,7 @@
+@@ -1282,6 +1443,7 @@
          boolean flag1 = super.startRiding(entity, flag);
  
          if (flag1 && this.isLeashed()) {
@@ -353,7 +351,7 @@
              this.dropLeash();
          }
  
-@@ -1341,7 +1505,7 @@
+@@ -1366,7 +1528,7 @@
              if (f1 > 0.0F && entity instanceof EntityLiving) {
                  EntityLiving entityliving = (EntityLiving) entity;
  

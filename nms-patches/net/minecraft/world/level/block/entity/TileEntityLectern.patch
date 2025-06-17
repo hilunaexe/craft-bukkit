@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/entity/TileEntityLectern.java
 +++ b/net/minecraft/world/level/block/entity/TileEntityLectern.java
-@@ -33,13 +33,72 @@
+@@ -30,13 +30,72 @@
  import net.minecraft.world.phys.Vec2F;
  import net.minecraft.world.phys.Vec3D;
  
@@ -74,7 +74,7 @@
          @Override
          public int getContainerSize() {
              return 1;
-@@ -84,11 +143,20 @@
+@@ -81,11 +140,20 @@
          }
  
          @Override
@@ -97,7 +97,7 @@
          }
  
          @Override
-@@ -168,7 +236,7 @@
+@@ -165,7 +233,7 @@
          if (j != this.page) {
              this.page = j;
              this.setChanged();
@@ -106,7 +106,7 @@
          }
  
      }
-@@ -193,6 +261,35 @@
+@@ -190,6 +258,35 @@
          return itemstack;
      }
  
@@ -142,7 +142,7 @@
      private CommandListenerWrapper createCommandSourceStack(@Nullable EntityHuman entityhuman, WorldServer worldserver) {
          String s;
          IChatBaseComponent ichatbasecomponent;
-@@ -207,7 +304,8 @@
+@@ -204,7 +301,8 @@
  
          Vec3D vec3d = Vec3D.atCenterOf(this.worldPosition);
  
@@ -152,7 +152,7 @@
      }
  
      @Override
-@@ -244,6 +342,7 @@
+@@ -237,6 +335,7 @@
          if ((Boolean) iblockdata.getValue(BlockLectern.HAS_BOOK) && this.level != null) {
              EnumDirection enumdirection = (EnumDirection) iblockdata.getValue(BlockLectern.FACING);
              ItemStack itemstack = this.getBook().copy();
@@ -160,7 +160,7 @@
              float f = 0.25F * (float) enumdirection.getStepX();
              float f1 = 0.25F * (float) enumdirection.getStepZ();
              EntityItem entityitem = new EntityItem(this.level, (double) blockposition.getX() + 0.5D + (double) f, (double) (blockposition.getY() + 1), (double) blockposition.getZ() + 0.5D + (double) f1, itemstack);
-@@ -256,7 +355,7 @@
+@@ -249,7 +348,7 @@
  
      @Override
      public Container createMenu(int i, PlayerInventory playerinventory, EntityHuman entityhuman) {

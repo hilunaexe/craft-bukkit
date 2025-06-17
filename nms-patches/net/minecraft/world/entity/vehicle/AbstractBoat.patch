@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/vehicle/AbstractBoat.java
 +++ b/net/minecraft/world/entity/vehicle/AbstractBoat.java
-@@ -50,6 +50,15 @@
+@@ -51,6 +51,15 @@
  import net.minecraft.world.phys.shapes.VoxelShape;
  import net.minecraft.world.phys.shapes.VoxelShapes;
  
@@ -16,7 +16,7 @@
  public abstract class AbstractBoat extends VehicleEntity implements Leashable {
  
      private static final DataWatcherObject<Boolean> DATA_ID_PADDLE_LEFT = DataWatcher.<Boolean>defineId(AbstractBoat.class, DataWatcherRegistry.BOOLEAN);
-@@ -83,6 +92,14 @@
+@@ -84,6 +93,14 @@
      private Leashable.a leashData;
      private final Supplier<Item> dropItem;
  
@@ -31,7 +31,7 @@
      public AbstractBoat(EntityTypes<? extends AbstractBoat> entitytypes, World world, Supplier<Item> supplier) {
          super(entitytypes, world);
          this.dropItem = supplier;
-@@ -178,9 +195,29 @@
+@@ -179,9 +196,29 @@
      public void push(Entity entity) {
          if (entity instanceof AbstractBoat) {
              if (entity.getBoundingBox().minY < this.getBoundingBox().maxY) {
@@ -61,7 +61,7 @@
              super.push(entity);
          }
  
-@@ -208,6 +245,7 @@
+@@ -209,6 +246,7 @@
          return this.getDirection().getClockWise();
      }
  
@@ -69,7 +69,7 @@
      @Override
      public void tick() {
          this.oldStatus = this.status;
-@@ -248,6 +286,21 @@
+@@ -249,6 +287,21 @@
              this.setDeltaMovement(Vec3D.ZERO);
          }
  
@@ -91,7 +91,7 @@
          this.applyEffectsFromBlocks();
          this.applyEffectsFromBlocks();
          this.tickBubbleColumn();
-@@ -729,11 +782,18 @@
+@@ -731,11 +784,18 @@
  
      @Override
      public void remove(Entity.RemovalReason entity_removalreason) {

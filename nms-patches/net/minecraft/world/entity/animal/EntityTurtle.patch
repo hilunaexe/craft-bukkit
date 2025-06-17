@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/animal/EntityTurtle.java
 +++ b/net/minecraft/world/entity/animal/EntityTurtle.java
-@@ -265,7 +265,9 @@
+@@ -266,7 +266,9 @@
                  WorldServer worldserver = (WorldServer) world;
  
                  if (worldserver.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
@@ -10,7 +10,7 @@
                  }
              }
          }
-@@ -294,7 +296,7 @@
+@@ -295,7 +297,7 @@
  
      @Override
      public void thunderHit(WorldServer worldserver, EntityLightning entitylightning) {
@@ -19,7 +19,7 @@
      }
  
      @Override
-@@ -544,12 +546,14 @@
+@@ -545,12 +547,14 @@
                  } else if (this.turtle.layEggCounter > this.adjustedTickDelay(200)) {
                      World world = this.turtle.level();
  

@@ -183,7 +183,7 @@ public class CraftSkull extends CraftBlockEntityState<TileEntitySkull> implement
     }
 
     @Override
-    public void applyTo(TileEntitySkull skull) {
+    protected void applyTo(TileEntitySkull skull) {
         super.applyTo(skull);
 
         if (getSkullType() == SkullType.PLAYER) {

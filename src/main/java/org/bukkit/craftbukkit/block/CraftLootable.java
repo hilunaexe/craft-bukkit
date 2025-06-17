@@ -19,7 +19,7 @@ public abstract class CraftLootable<T extends TileEntityLootable> extends CraftC
     }
 
     @Override
-    public void applyTo(T lootable) {
+    protected void applyTo(T lootable) {
         super.applyTo(lootable);
 
         if (this.getSnapshot().lootTable == null) {

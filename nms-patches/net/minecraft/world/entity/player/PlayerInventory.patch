@@ -1,8 +1,8 @@
 --- a/net/minecraft/world/entity/player/PlayerInventory.java
 +++ b/net/minecraft/world/entity/player/PlayerInventory.java
-@@ -25,6 +25,14 @@
- import net.minecraft.world.item.Item;
- import net.minecraft.world.item.ItemStack;
+@@ -26,6 +26,14 @@
+ import net.minecraft.world.level.storage.ValueInput;
+ import net.minecraft.world.level.storage.ValueOutput;
  
 +// CraftBukkit start
 +import java.util.ArrayList;
@@ -15,7 +15,7 @@
  public class PlayerInventory implements IInventory, INamableTileEntity {
  
      public static final int POP_TIME_DURATION = 5;
-@@ -39,6 +47,65 @@
+@@ -42,6 +50,65 @@
      private final EntityEquipment equipment;
      private int timesChanged;
  
@@ -81,7 +81,7 @@
      public PlayerInventory(EntityHuman entityhuman, EntityEquipment entityequipment) {
          this.items = NonNullList.<ItemStack>withSize(36, ItemStack.EMPTY);
          this.player = entityhuman;
-@@ -77,6 +144,28 @@
+@@ -80,6 +147,28 @@
          return !itemstack.isEmpty() && ItemStack.isSameItemSameComponents(itemstack, itemstack1) && itemstack.isStackable() && itemstack.getCount() < this.getMaxStackSize(itemstack);
      }
  

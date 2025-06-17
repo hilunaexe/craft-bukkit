@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/entity/EntityTameableAnimal.java
 +++ b/net/minecraft/world/entity/EntityTameableAnimal.java
-@@ -26,6 +26,12 @@
- import net.minecraft.world.level.pathfinder.PathfinderNormal;
+@@ -27,6 +27,12 @@
+ import net.minecraft.world.level.storage.ValueOutput;
  import net.minecraft.world.scores.ScoreboardTeam;
  
 +// CraftBukkit start
@@ -13,7 +13,7 @@
  public abstract class EntityTameableAnimal extends EntityAnimal implements OwnableEntity {
  
      public static final int TELEPORT_WHEN_DISTANCE_IS_SQ = 144;
-@@ -299,7 +305,14 @@
+@@ -284,7 +290,14 @@
          if (!this.canTeleportTo(new BlockPosition(i, j, k))) {
              return false;
          } else {

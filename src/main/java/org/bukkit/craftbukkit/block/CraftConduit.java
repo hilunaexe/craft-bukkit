@@ -3,7 +3,9 @@ package org.bukkit.craftbukkit.block;
 import java.util.ArrayList;
 import java.util.Collection;
 import net.minecraft.core.BlockPosition;
+import net.minecraft.server.level.WorldServer;
 import net.minecraft.world.entity.EntityLiving;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.level.block.entity.TileEntityConduit;
 import net.minecraft.world.phys.AxisAlignedBB;
 import org.bukkit.Location;
@@ -84,7 +86,7 @@ public class CraftConduit extends CraftBlockEntityState<TileEntityConduit> imple
             return false;
         }
 
-        EntityLiving currentTarget = conduit.destroyTarget;
+        EntityReference<EntityLiving> currentTarget = conduit.destroyTarget;
 
         if (target == null) {
             if (currentTarget == null) {
@@ -92,17 +94,16 @@ public class CraftConduit extends CraftBlockEntityState<TileEntityConduit> imple
             }
 
             conduit.destroyTarget = null;
-            conduit.destroyTargetUUID = null;
         } else {
-            if (currentTarget != null && target.getUniqueId().equals(currentTarget.getUUID())) {
+            EntityLiving newTarget = ((CraftLivingEntity) target).getHandle();
+            if (currentTarget != null && currentTarget.matches(newTarget)) {
                 return false;
             }
 
-            conduit.destroyTarget = ((CraftLivingEntity) target).getHandle();
-            conduit.destroyTargetUUID = target.getUniqueId();
+            conduit.destroyTarget = new EntityReference<>(newTarget);
         }
 
-        TileEntityConduit.updateDestroyTarget(conduit.getLevel(), getPosition(), data, conduit.effectBlocks, conduit, false);
+        TileEntityConduit.updateAndAttackTarget((WorldServer) conduit.getLevel(), getPosition(), data, conduit, conduit.effectBlocks.size() >= 42, false);
         return true;
     }
 
@@ -113,14 +114,15 @@ public class CraftConduit extends CraftBlockEntityState<TileEntityConduit> imple
             return null;
         }
 
-        EntityLiving nmsEntity = conduit.destroyTarget;
+        EntityLiving nmsEntity = EntityReference.get(conduit.destroyTarget, conduit.getLevel(), EntityLiving.class);
         return (nmsEntity != null) ? (LivingEntity) nmsEntity.getBukkitEntity() : null;
     }
 
     @Override
     public boolean hasTarget() {
         TileEntityConduit conduit = (TileEntityConduit) getTileEntityFromWorld();
-        return conduit != null && conduit.destroyTarget != null && conduit.destroyTarget.isAlive();
+        EntityLiving destroyTarget = (conduit != null) ? EntityReference.get(conduit.destroyTarget, conduit.getLevel(), EntityLiving.class) : null;
+        return destroyTarget != null && destroyTarget.isAlive();
     }
 
     @Override

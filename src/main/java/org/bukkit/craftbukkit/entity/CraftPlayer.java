@@ -40,11 +40,11 @@ import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.core.BlockPosition;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPosition;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.EnumProtocol;
 import net.minecraft.network.chat.IChatBaseComponent;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ClientboundClearDialogPacket;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ClientboundResourcePackPopPacket;
 import net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket;
@@ -94,6 +94,7 @@ import net.minecraft.server.level.WorldServer;
 import net.minecraft.server.network.PlayerConnection;
 import net.minecraft.server.players.WhiteListEntry;
 import net.minecraft.sounds.SoundEffect;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityLiving;
 import net.minecraft.world.entity.EnumItemSlot;
@@ -112,6 +113,8 @@ import net.minecraft.world.level.border.IWorldBorderListener;
 import net.minecraft.world.level.saveddata.maps.MapIcon;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.WorldMap;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.bukkit.BanEntry;
 import org.bukkit.BanList;
 import org.bukkit.Bukkit;
@@ -1121,7 +1124,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
 
     @Override
     public void loadData() {
-        server.getHandle().playerIo.load(getHandle());
+        server.getHandle().playerIo.load(getHandle(), ProblemReporter.DISCARDING);
     }
 
     @Override
@@ -1763,33 +1766,23 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
         this.firstPlayed = firstPlayed;
     }
 
-    public void readExtraData(NBTTagCompound nbttagcompound) {
+    public void readExtraData(ValueInput valueinput) {
         hasPlayedBefore = true;
-        if (nbttagcompound.contains("bukkit")) {
-            NBTTagCompound data = nbttagcompound.getCompoundOrEmpty("bukkit");
+        valueinput.child("bukkit").ifPresent((data) -> {
+            firstPlayed = data.getLongOr("firstPlayed", firstPlayed);
+            lastPlayed = data.getLongOr("lastPlayed", lastPlayed);
 
-            if (data.contains("firstPlayed")) {
-                firstPlayed = data.getLongOr("firstPlayed", firstPlayed);
-                lastPlayed = data.getLongOr("lastPlayed", lastPlayed);
-            }
-
-            if (data.contains("newExp")) {
-                EntityPlayer handle = getHandle();
-                handle.newExp = data.getIntOr("newExp", handle.newExp);
-                handle.newTotalExp = data.getIntOr("newTotalExp", handle.newTotalExp);
-                handle.newLevel = data.getIntOr("newLevel", handle.newLevel);
-                handle.expToDrop = data.getIntOr("expToDrop", handle.expToDrop);
-                handle.keepLevel = data.getBooleanOr("keepLevel", handle.keepLevel);
-            }
-        }
+            EntityPlayer handle = getHandle();
+            handle.newExp = data.getIntOr("newExp", handle.newExp);
+            handle.newTotalExp = data.getIntOr("newTotalExp", handle.newTotalExp);
+            handle.newLevel = data.getIntOr("newLevel", handle.newLevel);
+            handle.expToDrop = data.getIntOr("expToDrop", handle.expToDrop);
+            handle.keepLevel = data.getBooleanOr("keepLevel", handle.keepLevel);
+        });
     }
 
-    public void setExtraData(NBTTagCompound nbttagcompound) {
-        if (!nbttagcompound.contains("bukkit")) {
-            nbttagcompound.put("bukkit", new NBTTagCompound());
-        }
-
-        NBTTagCompound data = nbttagcompound.getCompoundOrEmpty("bukkit");
+    public void setExtraData(ValueOutput valueoutput) {
+        ValueOutput data = valueoutput.child("bukkit");
         EntityPlayer handle = getHandle();
         data.putInt("newExp", handle.newExp);
         data.putInt("newTotalExp", handle.newTotalExp);
@@ -2346,5 +2339,12 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
     @Override
     public boolean isAllowingServerListings() {
         return getHandle().allowsListing();
+    }
+
+    @Override
+    public void clearDialog() {
+        if (getHandle().connection == null) return;
+
+        getHandle().connection.send(ClientboundClearDialogPacket.INSTANCE);
     }
 }

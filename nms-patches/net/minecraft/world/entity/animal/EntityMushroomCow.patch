@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/entity/animal/EntityMushroomCow.java
 +++ b/net/minecraft/world/entity/animal/EntityMushroomCow.java
-@@ -49,6 +49,13 @@
- import net.minecraft.world.level.gameevent.GameEvent;
+@@ -50,6 +50,13 @@
+ import net.minecraft.world.level.storage.ValueOutput;
  import net.minecraft.world.level.storage.loot.LootTables;
  
 +// CraftBukkit start
@@ -14,7 +14,7 @@
  public class EntityMushroomCow extends AbstractCow implements IShearable {
  
      private static final DataWatcherObject<Integer> DATA_TYPE = DataWatcher.<Integer>defineId(EntityMushroomCow.class, DataWatcherRegistry.INT);
-@@ -126,6 +133,11 @@
+@@ -127,6 +134,11 @@
              if (world instanceof WorldServer) {
                  WorldServer worldserver = (WorldServer) world;
  
@@ -26,7 +26,7 @@
                  this.shear(worldserver, SoundCategory.PLAYERS, itemstack);
                  this.gameEvent(GameEvent.SHEAR, entityhuman);
                  itemstack.hurtAndBreak(1, entityhuman, getSlotForHand(enumhand));
-@@ -167,11 +179,19 @@
+@@ -168,11 +180,19 @@
              worldserver.sendParticles(Particles.EXPLOSION, this.getX(), this.getY(0.5D), this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
              this.dropFromShearingLootTable(worldserver, LootTables.SHEAR_MOOSHROOM, itemstack, (worldserver1, itemstack1) -> {
                  for (int i = 0; i < itemstack1.getCount(); ++i) {
@@ -48,12 +48,12 @@
      }
  
      @Override
-@@ -190,7 +210,7 @@
-     public void readAdditionalSaveData(NBTTagCompound nbttagcompound) {
-         super.readAdditionalSaveData(nbttagcompound);
-         this.setVariant((EntityMushroomCow.Type) nbttagcompound.read("Type", EntityMushroomCow.Type.CODEC).orElse(EntityMushroomCow.Type.DEFAULT));
--        this.stewEffects = (SuspiciousStewEffects) nbttagcompound.read("stew_effects", SuspiciousStewEffects.CODEC).orElse((Object) null);
-+        this.stewEffects = (SuspiciousStewEffects) nbttagcompound.read("stew_effects", SuspiciousStewEffects.CODEC).orElse(null); // CraftBukkit - decompile error
+@@ -191,7 +211,7 @@
+     protected void readAdditionalSaveData(ValueInput valueinput) {
+         super.readAdditionalSaveData(valueinput);
+         this.setVariant((EntityMushroomCow.Type) valueinput.read("Type", EntityMushroomCow.Type.CODEC).orElse(EntityMushroomCow.Type.DEFAULT));
+-        this.stewEffects = (SuspiciousStewEffects) valueinput.read("stew_effects", SuspiciousStewEffects.CODEC).orElse((Object) null);
++        this.stewEffects = (SuspiciousStewEffects) valueinput.read("stew_effects", SuspiciousStewEffects.CODEC).orElse(null); // CraftBukkit - decompile error
      }
  
      private Optional<SuspiciousStewEffects> getEffectsFromItemStack(ItemStack itemstack) {

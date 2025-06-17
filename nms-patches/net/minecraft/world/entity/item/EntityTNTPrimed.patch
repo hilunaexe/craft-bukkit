@@ -1,8 +1,8 @@
 --- a/net/minecraft/world/entity/item/EntityTNTPrimed.java
 +++ b/net/minecraft/world/entity/item/EntityTNTPrimed.java
-@@ -29,6 +29,12 @@
- import net.minecraft.world.level.material.Fluid;
- import net.minecraft.world.level.portal.TeleportTransition;
+@@ -28,6 +28,12 @@
+ import net.minecraft.world.level.storage.ValueInput;
+ import net.minecraft.world.level.storage.ValueOutput;
  
 +// CraftBukkit start;
 +import org.bukkit.craftbukkit.event.CraftEventFactory;
@@ -13,15 +13,15 @@
  public class EntityTNTPrimed extends Entity implements TraceableEntity {
  
      private static final DataWatcherObject<Integer> DATA_FUSE_ID = DataWatcher.<Integer>defineId(EntityTNTPrimed.class, DataWatcherRegistry.INT);
-@@ -54,6 +60,7 @@
-     public EntityLiving owner;
+@@ -53,6 +59,7 @@
+     public EntityReference<EntityLiving> owner;
      private boolean usedPortal;
      public float explosionPower;
 +    public boolean isIncendiary = false; // CraftBukkit - add field
  
      public EntityTNTPrimed(EntityTypes<? extends EntityTNTPrimed> entitytypes, World world) {
          super(entitytypes, world);
-@@ -110,10 +117,13 @@
+@@ -109,10 +116,13 @@
  
          this.setFuse(i);
          if (i <= 0) {
@@ -36,7 +36,7 @@
          } else {
              this.updateInWaterStateAndDoFluidPushing();
              if (this.level().isClientSide) {
-@@ -128,7 +138,13 @@
+@@ -127,7 +137,13 @@
  
          if (world instanceof WorldServer worldserver) {
              if (worldserver.getGameRules().getBoolean(GameRules.RULE_TNT_EXPLODES)) {

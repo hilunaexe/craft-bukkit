@@ -45,6 +45,7 @@ public enum CraftStatistic {
     MINECART_ONE_CM(StatisticList.MINECART_ONE_CM),
     BOAT_ONE_CM(StatisticList.BOAT_ONE_CM),
     PIG_ONE_CM(StatisticList.PIG_ONE_CM),
+    HAPPY_GHAST_ONE_CM(StatisticList.HAPPY_GHAST_ONE_CM),
     HORSE_ONE_CM(StatisticList.HORSE_ONE_CM),
     SPRINT_ONE_CM(StatisticList.SPRINT_ONE_CM),
     CROUCH_ONE_CM(StatisticList.CROUCH_ONE_CM),

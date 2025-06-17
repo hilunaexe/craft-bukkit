@@ -29,7 +29,7 @@ final class CraftMinecartMobSpawner extends CraftMinecart implements SpawnerMine
             return null;
         }
 
-        Optional<EntityTypes<?>> type = EntityTypes.by(spawnData.getEntityToSpawn());
+        Optional<EntityTypes<?>> type = spawnData.getEntityToSpawn().read("id", EntityTypes.CODEC);
         return type.map(CraftEntityType::minecraftToBukkit).orElse(null);
     }
 

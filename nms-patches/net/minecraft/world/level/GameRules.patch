@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/GameRules.java
 +++ b/net/minecraft/world/level/GameRules.java
-@@ -60,7 +60,7 @@
+@@ -62,7 +62,7 @@
      public static final GameRules.GameRuleKey<GameRules.GameRuleBoolean> RULE_REDUCEDDEBUGINFO = register("reducedDebugInfo", GameRules.GameRuleCategory.MISC, GameRules.GameRuleBoolean.create(false, (minecraftserver, gamerules_gameruleboolean) -> {
          byte b0 = (byte) (gamerules_gameruleboolean.get() ? 22 : 23);
  
@@ -9,7 +9,7 @@
              entityplayer.connection.send(new PacketPlayOutEntityStatus(entityplayer, b0));
          }
  
-@@ -72,7 +72,7 @@
+@@ -74,7 +74,7 @@
      public static final GameRules.GameRuleKey<GameRules.GameRuleInt> RULE_MAX_ENTITY_CRAMMING = register("maxEntityCramming", GameRules.GameRuleCategory.MOBS, GameRules.GameRuleInt.create(24));
      public static final GameRules.GameRuleKey<GameRules.GameRuleBoolean> RULE_WEATHER_CYCLE = register("doWeatherCycle", GameRules.GameRuleCategory.UPDATES, GameRules.GameRuleBoolean.create(true));
      public static final GameRules.GameRuleKey<GameRules.GameRuleBoolean> RULE_LIMITED_CRAFTING = register("doLimitedCrafting", GameRules.GameRuleCategory.PLAYER, GameRules.GameRuleBoolean.create(false, (minecraftserver, gamerules_gameruleboolean) -> {
@@ -18,7 +18,7 @@
              entityplayer.connection.send(new PacketPlayOutGameStateChange(PacketPlayOutGameStateChange.LIMITED_CRAFTING, gamerules_gameruleboolean.get() ? 1.0F : 0.0F));
          }
  
-@@ -84,7 +84,7 @@
+@@ -86,7 +86,7 @@
      public static final GameRules.GameRuleKey<GameRules.GameRuleBoolean> RULE_DISABLE_RAIDS = register("disableRaids", GameRules.GameRuleCategory.MOBS, GameRules.GameRuleBoolean.create(false));
      public static final GameRules.GameRuleKey<GameRules.GameRuleBoolean> RULE_DOINSOMNIA = register("doInsomnia", GameRules.GameRuleCategory.SPAWNING, GameRules.GameRuleBoolean.create(true));
      public static final GameRules.GameRuleKey<GameRules.GameRuleBoolean> RULE_DO_IMMEDIATE_RESPAWN = register("doImmediateRespawn", GameRules.GameRuleCategory.PLAYER, GameRules.GameRuleBoolean.create(false, (minecraftserver, gamerules_gameruleboolean) -> {
@@ -27,7 +27,7 @@
              entityplayer.connection.send(new PacketPlayOutGameStateChange(PacketPlayOutGameStateChange.IMMEDIATE_RESPAWN, gamerules_gameruleboolean.get() ? 1.0F : 0.0F));
          }
  
-@@ -113,7 +113,7 @@
+@@ -115,17 +115,18 @@
      public static final GameRules.GameRuleKey<GameRules.GameRuleInt> RULE_MINECART_MAX_SPEED = register("minecartMaxSpeed", GameRules.GameRuleCategory.MISC, GameRules.GameRuleInt.create(8, 1, 1000, FeatureFlagSet.of(FeatureFlags.MINECART_IMPROVEMENTS), (minecraftserver, gamerules_gameruleint) -> {
      }));
      public static final GameRules.GameRuleKey<GameRules.GameRuleInt> RULE_SPAWN_CHUNK_RADIUS = register("spawnChunkRadius", GameRules.GameRuleCategory.MISC, GameRules.GameRuleInt.create(2, 0, 32, FeatureFlagSet.of(), (minecraftserver, gamerules_gameruleint) -> {
@@ -36,7 +36,31 @@
  
          worldserver.setDefaultSpawnPos(worldserver.getSharedSpawnPos(), worldserver.getSharedSpawnAngle());
      }));
-@@ -127,12 +127,12 @@
+     public static final GameRules.GameRuleKey<GameRules.GameRuleBoolean> RULE_TNT_EXPLODES = register("tntExplodes", GameRules.GameRuleCategory.MISC, GameRules.GameRuleBoolean.create(true));
+-    public static final GameRules.GameRuleKey<GameRules.GameRuleBoolean> RULE_LOCATOR_BAR = register("locatorBar", GameRules.GameRuleCategory.PLAYER, GameRules.GameRuleBoolean.create(true, (minecraftserver, gamerules_gameruleboolean) -> {
+-        minecraftserver.getAllLevels().forEach((worldserver) -> {
++    // CraftBukkit start - per-world
++    public static final GameRules.GameRuleKey<GameRules.GameRuleBoolean> RULE_LOCATOR_BAR = register("locatorBar", GameRules.GameRuleCategory.PLAYER, GameRules.GameRuleBoolean.create(true, (worldserver, gamerules_gameruleboolean) -> {
++        // minecraftserver.getAllLevels().forEach((worldserver) -> {
+             ServerWaypointManager serverwaypointmanager = worldserver.getWaypointManager();
+ 
+             if (gamerules_gameruleboolean.get()) {
+-                List list = worldserver.players();
++                List<EntityPlayer> list = worldserver.players(); // CraftBukkit - decompile error
+ 
+                 Objects.requireNonNull(serverwaypointmanager);
+                 list.forEach(serverwaypointmanager::updatePlayer);
+@@ -133,7 +134,8 @@
+                 serverwaypointmanager.breakAllConnections();
+             }
+ 
+-        });
++        // });
++        // CraftBukkit end
+     }));
+     private final Map<GameRules.GameRuleKey<?>, GameRules.GameRuleValue<?>> rules;
+     private final FeatureFlagSet enabledFeatures;
+@@ -144,12 +146,12 @@
  
      public static <T extends GameRules.GameRuleValue<T>> Codec<GameRules.GameRuleKey<T>> keyCodec(Class<T> oclass) {
          return Codec.STRING.comapFlatMap((s) -> {
@@ -51,7 +75,7 @@
              }).findFirst().map(DataResult::success).orElseGet(() -> {
                  return DataResult.error(() -> {
                      return "Invalid game rule ID for type: " + s;
-@@ -195,7 +195,7 @@
+@@ -212,7 +214,7 @@
  
      private void loadFromTag(DynamicLike<?> dynamiclike) {
          this.rules.forEach((gamerules_gamerulekey, gamerules_gamerulevalue) -> {
@@ -60,7 +84,7 @@
  
              Objects.requireNonNull(gamerules_gamerulevalue);
              dataresult.ifSuccess(gamerules_gamerulevalue::deserialize);
-@@ -216,19 +216,19 @@
+@@ -233,19 +235,19 @@
  
      private <T extends GameRules.GameRuleValue<T>> void callVisitorCap(GameRules.GameRuleVisitor gamerules_gamerulevisitor, GameRules.GameRuleKey<?> gamerules_gamerulekey, GameRules.GameRuleDefinition<?> gamerules_gameruledefinition) {
          if (gamerules_gameruledefinition.requiredFeatures.isSubsetOf(this.enabledFeatures)) {
@@ -84,7 +108,7 @@
          T t0 = gamerules.getRule(gamerules_gamerulekey);
  
          this.getRule(gamerules_gamerulekey).setFrom(t0, minecraftserver);
-@@ -305,12 +305,12 @@
+@@ -322,12 +324,12 @@
  
          final Supplier<ArgumentType<?>> argument;
          private final Function<GameRules.GameRuleDefinition<T>, T> constructor;
@@ -99,7 +123,7 @@
              this.argument = supplier;
              this.constructor = function;
              this.callback = biconsumer;
-@@ -348,17 +348,17 @@
+@@ -365,17 +367,17 @@
  
          public void setFromArgument(CommandContext<CommandListenerWrapper> commandcontext, String s) {
              this.updateFromArgument(commandcontext, s);
@@ -120,7 +144,7 @@
  
          public abstract String serialize();
  
-@@ -372,20 +372,20 @@
+@@ -389,20 +391,20 @@
  
          protected abstract T copy();
  
@@ -144,7 +168,7 @@
              return new GameRules.GameRuleDefinition<GameRules.GameRuleInt>(() -> {
                  return IntegerArgumentType.integer(j, k);
              }, (gamerules_gameruledefinition) -> {
-@@ -412,7 +412,7 @@
+@@ -429,7 +431,7 @@
              return this.value;
          }
  
@@ -153,7 +177,7 @@
              this.value = i;
              this.onChanged(minecraftserver);
          }
-@@ -423,7 +423,7 @@
+@@ -440,7 +442,7 @@
          }
  
          @Override
@@ -162,7 +186,7 @@
              this.value = safeParse(s);
          }
  
-@@ -465,7 +465,7 @@
+@@ -482,7 +484,7 @@
              return new GameRules.GameRuleInt(this.type, this.value);
          }
  
@@ -171,16 +195,23 @@
              this.value = gamerules_gameruleint.value;
              this.onChanged(minecraftserver);
          }
-@@ -475,7 +475,7 @@
+@@ -492,13 +494,13 @@
  
          private boolean value;
+ 
+-        private static GameRules.GameRuleDefinition<GameRules.GameRuleBoolean> create(boolean flag, BiConsumer<MinecraftServer, GameRules.GameRuleBoolean> biconsumer, FeatureFlagSet featureflagset) {
++        private static GameRules.GameRuleDefinition<GameRules.GameRuleBoolean> create(boolean flag, BiConsumer<WorldServer, GameRules.GameRuleBoolean> biconsumer, FeatureFlagSet featureflagset) { // CraftBukkit - per-world
+             return new GameRules.GameRuleDefinition<GameRules.GameRuleBoolean>(BoolArgumentType::bool, (gamerules_gameruledefinition) -> {
+                 return new GameRules.GameRuleBoolean(gamerules_gameruledefinition, flag);
+             }, biconsumer, GameRules.GameRuleVisitor::visitBoolean, GameRules.GameRuleBoolean.class, featureflagset);
+         }
  
 -        static GameRules.GameRuleDefinition<GameRules.GameRuleBoolean> create(boolean flag, BiConsumer<MinecraftServer, GameRules.GameRuleBoolean> biconsumer) {
 +        static GameRules.GameRuleDefinition<GameRules.GameRuleBoolean> create(boolean flag, BiConsumer<WorldServer, GameRules.GameRuleBoolean> biconsumer) { // CraftBukkit - per-world
              return new GameRules.GameRuleDefinition<GameRules.GameRuleBoolean>(BoolArgumentType::bool, (gamerules_gameruledefinition) -> {
                  return new GameRules.GameRuleBoolean(gamerules_gameruledefinition, flag);
              }, biconsumer, GameRules.GameRuleVisitor::visitBoolean, GameRules.GameRuleBoolean.class, FeatureFlagSet.of());
-@@ -500,7 +500,7 @@
+@@ -523,7 +525,7 @@
              return this.value;
          }
  
@@ -189,7 +220,7 @@
              this.value = flag;
              this.onChanged(minecraftserver);
          }
-@@ -511,7 +511,7 @@
+@@ -534,7 +536,7 @@
          }
  
          @Override
@@ -198,7 +229,7 @@
              this.value = Boolean.parseBoolean(s);
          }
  
-@@ -530,7 +530,7 @@
+@@ -553,7 +555,7 @@
              return new GameRules.GameRuleBoolean(this.type, this.value);
          }
  

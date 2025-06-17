@@ -307,7 +307,7 @@
          if (this.levelData.isRaining()) {
              this.rainLevel = 1.0F;
              if (this.levelData.isThundering()) {
-@@ -915,7 +1122,7 @@
+@@ -919,7 +1126,7 @@
  
      public static enum a implements INamable {
  

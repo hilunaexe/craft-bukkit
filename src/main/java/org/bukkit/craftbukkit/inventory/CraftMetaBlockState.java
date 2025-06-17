@@ -15,9 +15,11 @@ import net.minecraft.core.component.PatchedDataComponentMap;
 import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.EnumColor;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.entity.TileEntity;
+import net.minecraft.world.level.storage.TagValueOutput;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.bukkit.block.BlockState;
@@ -128,7 +130,7 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
     void applyToItem(CraftMetaItem.Applicator tag) {
         super.applyToItem(tag);
 
-        NBTTagCompound nbt = null;
+        TagValueOutput nbt = null;
         if (blockEntityTag != null) {
             nbt = blockEntityTag.getItemNBT();
 
@@ -139,7 +141,7 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
 
         if (position != null) {
             if (nbt == null) {
-                nbt = new NBTTagCompound();
+                nbt = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
             }
 
             nbt.putInt("x", position.getBlockX());
@@ -152,7 +154,7 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
             // See ItemBlock#setBlockEntityData
             tile.addEntityType(nbt);
 
-            tag.put(BLOCK_ENTITY_TAG, CustomData.of(nbt));
+            tag.put(BLOCK_ENTITY_TAG, CustomData.of(nbt.buildResult()));
         }
     }
 

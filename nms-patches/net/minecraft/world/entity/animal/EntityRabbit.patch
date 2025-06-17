@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/entity/animal/EntityRabbit.java
 +++ b/net/minecraft/world/entity/animal/EntityRabbit.java
-@@ -74,6 +74,10 @@
- import net.minecraft.world.level.pathfinder.PathEntity;
+@@ -75,6 +75,10 @@
+ import net.minecraft.world.level.storage.ValueOutput;
  import net.minecraft.world.phys.Vec3D;
  
 +// CraftBukkit start
@@ -11,7 +11,7 @@
  public class EntityRabbit extends EntityAnimal {
  
      public static final double STROLL_SPEED_MOD = 0.6D;
-@@ -99,7 +103,6 @@
+@@ -100,7 +104,6 @@
          super(entitytypes, world);
          this.jumpControl = new EntityRabbit.ControllerJumpRabbit(this);
          this.moveControl = new EntityRabbit.ControllerMoveRabbit(this);
@@ -19,7 +19,7 @@
      }
  
      @Override
-@@ -498,8 +501,8 @@
+@@ -499,8 +502,8 @@
          }
  
          static {
@@ -30,7 +30,7 @@
  
              Objects.requireNonNull(intfunction);
              LEGACY_CODEC = primitivecodec.xmap(intfunction::apply, EntityRabbit.Variant::id);
-@@ -643,9 +646,19 @@
+@@ -644,9 +647,19 @@
                      int i = (Integer) iblockdata.getValue(BlockCarrots.AGE);
  
                      if (i == 0) {

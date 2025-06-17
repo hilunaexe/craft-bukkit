@@ -2,6 +2,8 @@ package org.bukkit.craftbukkit.entity;
 
 import com.google.common.base.Preconditions;
 import java.util.UUID;
+import net.minecraft.server.level.EntityPlayer;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.animal.EntityAnimal;
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftServer;
@@ -27,12 +29,13 @@ public class CraftAnimals extends CraftAgeable implements Animals {
 
     @Override
     public UUID getBreedCause() {
-        return getHandle().loveCause;
+        EntityReference<EntityPlayer> loveCause = getHandle().loveCause;
+        return (loveCause != null) ? loveCause.getUUID() : null;
     }
 
     @Override
     public void setBreedCause(UUID uuid) {
-        getHandle().loveCause = uuid;
+        getHandle().loveCause = (uuid != null) ? new EntityReference<>(uuid) : null;
     }
 
     @Override

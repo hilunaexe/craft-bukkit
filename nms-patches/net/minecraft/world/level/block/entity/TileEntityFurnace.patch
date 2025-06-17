@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/level/block/entity/TileEntityFurnace.java
 +++ b/net/minecraft/world/level/block/entity/TileEntityFurnace.java
 @@ -42,6 +42,21 @@
- import net.minecraft.world.level.block.state.IBlockData;
+ import net.minecraft.world.level.storage.ValueOutput;
  import net.minecraft.world.phys.Vec3D;
  
 +// CraftBukkit start
@@ -179,9 +179,9 @@
      public void awardUsedRecipes(EntityHuman entityhuman, List<ItemStack> list) {}
  
 -    public void awardUsedRecipesAndPopExperience(EntityPlayer entityplayer) {
--        List<RecipeHolder<?>> list = this.getRecipesToAwardAndPopExperience(entityplayer.serverLevel(), entityplayer.position());
+-        List<RecipeHolder<?>> list = this.getRecipesToAwardAndPopExperience(entityplayer.level(), entityplayer.position());
 +    public void awardUsedRecipesAndPopExperience(EntityPlayer entityplayer, ItemStack itemstack, int amount) { // CraftBukkit
-+        List<RecipeHolder<?>> list = this.getRecipesToAwardAndPopExperience(entityplayer.serverLevel(), entityplayer.position(), this.worldPosition, entityplayer, itemstack, amount); // CraftBukkit
++        List<RecipeHolder<?>> list = this.getRecipesToAwardAndPopExperience(entityplayer.level(), entityplayer.position(), this.worldPosition, entityplayer, itemstack, amount); // CraftBukkit
  
          entityplayer.awardRecipes(list);
  

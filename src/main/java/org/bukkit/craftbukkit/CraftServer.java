@@ -300,6 +300,7 @@ public final class CraftServer implements Server {
     public CraftDataPackManager dataPackManager;
     private CraftServerTickManager serverTickManager;
     private CraftServerLinks serverLinks;
+    private final CraftEntityFactory entityFactory;
     public boolean playerCommandState;
     private boolean printSaveWarning;
     private CraftIconCache icon;
@@ -313,7 +314,6 @@ public final class CraftServer implements Server {
         ConfigurationSerialization.registerClass(CraftOfflinePlayer.class);
         ConfigurationSerialization.registerClass(CraftPlayerProfile.class);
         CraftItemFactory.instance();
-        CraftEntityFactory.instance();
     }
 
     public CraftServer(DedicatedServer console, PlayerList playerList) {
@@ -330,6 +330,7 @@ public final class CraftServer implements Server {
         this.dataPackManager = new CraftDataPackManager(this.getServer().getPackRepository());
         this.serverTickManager = new CraftServerTickManager(console.tickRateManager());
         this.serverLinks = new CraftServerLinks(console);
+        this.entityFactory = new CraftEntityFactory(console.registryAccess());
 
         Bukkit.setServer(this);
 
@@ -2233,7 +2234,7 @@ public final class CraftServer implements Server {
 
     @Override
     public CraftEntityFactory getEntityFactory() {
-        return CraftEntityFactory.instance();
+        return entityFactory;
     }
 
     @Override

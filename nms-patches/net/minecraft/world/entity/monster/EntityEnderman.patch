@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/monster/EntityEnderman.java
 +++ b/net/minecraft/world/entity/monster/EntityEnderman.java
-@@ -67,6 +67,11 @@
+@@ -65,6 +65,11 @@
  import net.minecraft.world.phys.MovingObjectPositionBlock;
  import net.minecraft.world.phys.Vec3D;
  
@@ -12,7 +12,7 @@
  public class EntityEnderman extends EntityMonster implements IEntityAngerable {
  
      private static final MinecraftKey SPEED_MODIFIER_ATTACKING_ID = MinecraftKey.withDefaultNamespace("attacking");
-@@ -110,7 +115,17 @@
+@@ -108,7 +113,17 @@
  
      @Override
      public void setTarget(@Nullable EntityLiving entityliving) {
@@ -31,7 +31,7 @@
          AttributeModifiable attributemodifiable = this.getAttribute(GenericAttributes.MOVEMENT_SPEED);
  
          if (entityliving == null) {
-@@ -125,6 +140,7 @@
+@@ -123,6 +138,7 @@
                  attributemodifiable.addTransientModifier(EntityEnderman.SPEED_MODIFIER_ATTACKING);
              }
          }
@@ -39,16 +39,16 @@
  
      }
  
-@@ -202,7 +218,7 @@
- 
-         this.setCarriedBlock((IBlockData) nbttagcompound.read("carriedBlockState", IBlockData.CODEC, registryops).filter((iblockdata) -> {
+@@ -196,7 +212,7 @@
+         super.readAdditionalSaveData(valueinput);
+         this.setCarriedBlock((IBlockData) valueinput.read("carriedBlockState", IBlockData.CODEC).filter((iblockdata) -> {
              return !iblockdata.isAir();
 -        }).orElse((Object) null));
 +        }).orElse(null)); // CraftBukkit - decompile error
-         this.readPersistentAngerSaveData(this.level(), nbttagcompound);
+         this.readPersistentAngerSaveData(this.level(), valueinput);
      }
  
-@@ -563,9 +579,11 @@
+@@ -557,9 +573,11 @@
              if (iblockdata2 != null) {
                  iblockdata2 = Block.updateFromNeighbourShapes(iblockdata2, this.enderman.level(), blockposition);
                  if (this.canPlaceBlock(world, blockposition, iblockdata2, iblockdata, iblockdata1, blockposition1)) {
@@ -60,7 +60,7 @@
                  }
  
              }
-@@ -604,9 +622,11 @@
+@@ -598,9 +616,11 @@
              boolean flag = movingobjectpositionblock.getBlockPos().equals(blockposition);
  
              if (iblockdata.is(TagsBlock.ENDERMAN_HOLDABLE) && flag) {

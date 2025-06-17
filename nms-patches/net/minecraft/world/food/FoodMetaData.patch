@@ -1,8 +1,8 @@
 --- a/net/minecraft/world/food/FoodMetaData.java
 +++ b/net/minecraft/world/food/FoodMetaData.java
-@@ -7,6 +7,11 @@
- import net.minecraft.world.EnumDifficulty;
- import net.minecraft.world.level.GameRules;
+@@ -8,6 +8,11 @@
+ import net.minecraft.world.level.storage.ValueInput;
+ import net.minecraft.world.level.storage.ValueOutput;
  
 +// CraftBukkit start
 +import net.minecraft.network.protocol.game.PacketPlayOutUpdateHealth;
@@ -12,7 +12,7 @@
  public class FoodMetaData {
  
      private static final int DEFAULT_TICK_TIMER = 0;
-@@ -15,6 +20,11 @@
+@@ -16,6 +21,11 @@
      public float saturationLevel = 5.0F;
      public float exhaustionLevel;
      private int tickTimer;
@@ -24,7 +24,7 @@
  
      public FoodMetaData() {}
  
-@@ -31,6 +41,20 @@
+@@ -32,6 +42,20 @@
          this.add(foodinfo.nutrition(), foodinfo.saturation());
      }
  
@@ -43,9 +43,9 @@
 +    // CraftBukkit end
 +
      public void tick(EntityPlayer entityplayer) {
-         WorldServer worldserver = entityplayer.serverLevel();
+         WorldServer worldserver = entityplayer.level();
          EnumDifficulty enumdifficulty = worldserver.getDifficulty();
-@@ -40,7 +64,15 @@
+@@ -41,7 +65,15 @@
              if (this.saturationLevel > 0.0F) {
                  this.saturationLevel = Math.max(this.saturationLevel - 1.0F, 0.0F);
              } else if (enumdifficulty != EnumDifficulty.PEACEFUL) {
@@ -62,7 +62,7 @@
              }
          }
  
-@@ -48,23 +80,25 @@
+@@ -49,23 +81,25 @@
  
          if (flag && this.saturationLevel > 0.0F && entityplayer.isHurt() && this.foodLevel >= 20) {
              ++this.tickTimer;

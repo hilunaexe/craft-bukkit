@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/TicketStorage.java
 +++ b/net/minecraft/world/level/TicketStorage.java
-@@ -28,6 +28,10 @@
+@@ -30,6 +30,10 @@
  import net.minecraft.world.level.saveddata.SavedDataType;
  import org.slf4j.Logger;
  
@@ -11,7 +11,7 @@
  public class TicketStorage extends PersistentBase {
  
      private static final int INITIAL_TICKET_LIST_CAPACITY = 4;
-@@ -95,7 +99,7 @@
+@@ -97,7 +101,7 @@
              Long2ObjectMap.Entry<List<Ticket>> long2objectmap_entry = (Entry) objectiterator.next();
              ChunkCoordIntPair chunkcoordintpair = new ChunkCoordIntPair(long2objectmap_entry.getLongKey());
  
@@ -20,7 +20,7 @@
                  biconsumer.accept(chunkcoordintpair, ticket);
              }
          }
-@@ -108,7 +112,7 @@
+@@ -110,7 +114,7 @@
          while (objectiterator.hasNext()) {
              Long2ObjectMap.Entry<List<Ticket>> long2objectmap_entry = (Entry) objectiterator.next();
  
@@ -29,7 +29,7 @@
                  this.addTicket(long2objectmap_entry.getLongKey(), ticket);
              }
          }
-@@ -180,7 +184,7 @@
+@@ -182,7 +186,7 @@
      }
  
      private static boolean isTicketSameTypeAndLevel(Ticket ticket, Ticket ticket1) {
@@ -38,7 +38,7 @@
      }
  
      public int getTicketLevelAt(long i, boolean flag) {
-@@ -361,7 +365,7 @@
+@@ -371,7 +375,7 @@
          while (objectiterator.hasNext()) {
              Long2ObjectMap.Entry<List<Ticket>> long2objectmap_entry = (Entry) objectiterator.next();
  
@@ -47,7 +47,7 @@
                  if (ticket.getType() == tickettype) {
                      list.add(Pair.of(ticket, long2objectmap_entry.getLongKey()));
                  }
-@@ -397,7 +401,7 @@
+@@ -407,7 +411,7 @@
          while (objectiterator.hasNext()) {
              Long2ObjectMap.Entry<List<Ticket>> long2objectmap_entry = (Entry) objectiterator.next();
  

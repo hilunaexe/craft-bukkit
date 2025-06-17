@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/projectile/EntityLargeFireball.java
 +++ b/net/minecraft/world/entity/projectile/EntityLargeFireball.java
-@@ -13,6 +13,11 @@
+@@ -14,6 +14,11 @@
  import net.minecraft.world.phys.MovingObjectPositionEntity;
  import net.minecraft.world.phys.Vec3D;
  
@@ -12,7 +12,7 @@
  public class EntityLargeFireball extends EntityFireballFireball {
  
      private static final byte DEFAULT_EXPLOSION_POWER = 1;
-@@ -20,11 +25,13 @@
+@@ -21,11 +26,13 @@
  
      public EntityLargeFireball(EntityTypes<? extends EntityLargeFireball> entitytypes, World world) {
          super(entitytypes, world);
@@ -26,7 +26,7 @@
      }
  
      @Override
-@@ -35,8 +42,16 @@
+@@ -36,8 +43,16 @@
          if (world instanceof WorldServer worldserver) {
              boolean flag = worldserver.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
  
@@ -45,12 +45,12 @@
          }
  
      }
-@@ -65,6 +80,7 @@
+@@ -66,6 +81,7 @@
      @Override
-     public void readAdditionalSaveData(NBTTagCompound nbttagcompound) {
-         super.readAdditionalSaveData(nbttagcompound);
--        this.explosionPower = nbttagcompound.getByteOr("ExplosionPower", (byte) 1);
+     protected void readAdditionalSaveData(ValueInput valueinput) {
+         super.readAdditionalSaveData(valueinput);
+-        this.explosionPower = valueinput.getByteOr("ExplosionPower", (byte) 1);
 +        // CraftBukkit - set bukkitYield when setting explosionpower
-+        bukkitYield = this.explosionPower = nbttagcompound.getByteOr("ExplosionPower", (byte) 1);
++        bukkitYield = this.explosionPower = valueinput.getByteOr("ExplosionPower", (byte) 1);
      }
  }

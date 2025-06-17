@@ -1,15 +1,15 @@
 --- a/net/minecraft/world/entity/monster/EntityPhantom.java
 +++ b/net/minecraft/world/entity/monster/EntityPhantom.java
-@@ -155,7 +155,7 @@
+@@ -169,7 +169,7 @@
      @Override
-     public void readAdditionalSaveData(NBTTagCompound nbttagcompound) {
-         super.readAdditionalSaveData(nbttagcompound);
--        this.anchorPoint = (BlockPosition) nbttagcompound.read("anchor_pos", BlockPosition.CODEC).orElse((Object) null);
-+        this.anchorPoint = (BlockPosition) nbttagcompound.read("anchor_pos", BlockPosition.CODEC).orElse(null); // CraftBukkit - decompile error
-         this.setPhantomSize(nbttagcompound.getIntOr("size", 0));
+     protected void readAdditionalSaveData(ValueInput valueinput) {
+         super.readAdditionalSaveData(valueinput);
+-        this.anchorPoint = (BlockPosition) valueinput.read("anchor_pos", BlockPosition.CODEC).orElse((Object) null);
++        this.anchorPoint = (BlockPosition) valueinput.read("anchor_pos", BlockPosition.CODEC).orElse(null); // CraftBukkit - decompile error
+         this.setPhantomSize(valueinput.getIntOr("size", 0));
      }
  
-@@ -525,11 +525,11 @@
+@@ -539,11 +539,11 @@
                  List<EntityHuman> list = worldserver.getNearbyPlayers(this.attackTargeting, EntityPhantom.this, EntityPhantom.this.getBoundingBox().inflate(16.0D, 64.0D, 16.0D));
  
                  if (!list.isEmpty()) {

@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/commands/CommandGive.java
 +++ b/net/minecraft/server/commands/CommandGive.java
-@@ -55,7 +55,7 @@
+@@ -53,7 +53,7 @@
                      boolean flag = entityplayer.getInventory().add(itemstack1);
  
                      if (flag && itemstack1.isEmpty()) {

@@ -30,7 +30,7 @@ public class CraftBrushableBlock extends CraftBlockEntityState<BrushableBlockEnt
     }
 
     @Override
-    public void applyTo(BrushableBlockEntity lootable) {
+    protected void applyTo(BrushableBlockEntity lootable) {
         super.applyTo(lootable);
 
         if (this.getSnapshot().lootTable == null) {

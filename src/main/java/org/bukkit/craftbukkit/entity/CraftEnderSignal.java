@@ -27,13 +27,13 @@ public class CraftEnderSignal extends CraftEntity implements EnderSignal {
 
     @Override
     public Location getTargetLocation() {
-        return new Location(getWorld(), getHandle().tx, getHandle().ty, getHandle().tz, getHandle().getYRot(), getHandle().getXRot());
+        return CraftLocation.toBukkit(getHandle().target, getWorld(), getHandle().getYRot(), getHandle().getXRot());
     }
 
     @Override
     public void setTargetLocation(Location location) {
         Preconditions.checkArgument(getWorld().equals(location.getWorld()), "Cannot target EnderSignal across worlds");
-        getHandle().signalTo(CraftLocation.toBlockPosition(location));
+        getHandle().signalTo(CraftLocation.toVec3D(location));
     }
 
     @Override

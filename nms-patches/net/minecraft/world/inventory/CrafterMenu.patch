@@ -49,7 +49,7 @@
          EntityHuman entityhuman = this.player;
  
          if (entityhuman instanceof EntityPlayer entityplayer) {
-             WorldServer worldserver = entityplayer.serverLevel();
+             WorldServer worldserver = entityplayer.level();
              CraftingInput craftinginput = this.container.asCraftInput();
 -            ItemStack itemstack = (ItemStack) CrafterBlock.getPotentialResults(worldserver, craftinginput).map((recipeholder) -> {
 +            // CraftBukkit start

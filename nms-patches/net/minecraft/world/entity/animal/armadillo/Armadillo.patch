@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/entity/animal/armadillo/Armadillo.java
 +++ b/net/minecraft/world/entity/animal/armadillo/Armadillo.java
-@@ -49,6 +49,10 @@
- import net.minecraft.world.level.gameevent.GameEvent;
+@@ -50,6 +50,10 @@
+ import net.minecraft.world.level.storage.ValueOutput;
  import net.minecraft.world.level.storage.loot.LootTables;
  
 +// CraftBukkit start
@@ -11,7 +11,7 @@
  public class Armadillo extends EntityAnimal {
  
      public static final float BABY_SCALE = 0.6F;
-@@ -136,16 +140,18 @@
+@@ -137,16 +141,18 @@
          GameProfilerFiller gameprofilerfiller = Profiler.get();
  
          gameprofilerfiller.push("armadilloBrain");
@@ -31,7 +31,7 @@
  
              this.scuteTime = this.pickNextScuteDropTime();
          }
-@@ -291,8 +297,13 @@
+@@ -292,8 +298,13 @@
      }
  
      @Override
@@ -47,7 +47,7 @@
          if (!this.isNoAi() && !this.isDeadOrDying()) {
              if (damagesource.getEntity() instanceof EntityLiving) {
                  this.getBrain().setMemoryWithExpiry(MemoryModuleType.DANGER_DETECTED_RECENTLY, true, 80L);
-@@ -304,6 +315,7 @@
+@@ -305,6 +316,7 @@
              }
  
          }
@@ -55,7 +55,7 @@
      }
  
      @Override
-@@ -327,7 +339,9 @@
+@@ -328,7 +340,9 @@
              if (world instanceof WorldServer) {
                  WorldServer worldserver = (WorldServer) world;
  

@@ -128,7 +128,7 @@ public class CraftSign<T extends TileEntitySign> extends CraftBlockEntityState<T
     }
 
     @Override
-    public void applyTo(T sign) {
+    protected void applyTo(T sign) {
         getSnapshot().setText(front.applyLegacyStringToSignSide(), true);
         getSnapshot().setText(back.applyLegacyStringToSignSide(), false);
 

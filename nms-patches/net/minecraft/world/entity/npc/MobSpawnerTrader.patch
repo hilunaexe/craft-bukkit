@@ -16,7 +16,7 @@
 -                    entityvillagertrader.setDespawnDelay(48000);
 +                    // entityvillagertrader.setDespawnDelay(48000); // CraftBukkit - moved to EntityVillagerTrader constructor. This lets the value be modified by plugins on CreatureSpawnEvent
                      entityvillagertrader.setWanderTarget(blockposition1);
-                     entityvillagertrader.restrictTo(blockposition1, 16);
+                     entityvillagertrader.setHomeTo(blockposition1, 16);
                      return true;
 @@ -124,7 +124,7 @@
          BlockPosition blockposition = this.findSpawnPositionNear(worldserver, entityvillagertrader.blockPosition(), i);

@@ -8,13 +8,13 @@ import com.google.common.collect.Lists;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.chat.IChatBaseComponent;
 import net.minecraft.server.level.EntityPlayer;
 import net.minecraft.server.level.PlayerChunkMap;
 import net.minecraft.server.level.WorldServer;
 import net.minecraft.server.network.ServerPlayerConnection;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
@@ -23,6 +23,9 @@ import net.minecraft.world.entity.boss.enderdragon.EntityEnderDragon;
 import net.minecraft.world.entity.player.EntityHuman;
 import net.minecraft.world.entity.projectile.EntityArrow;
 import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AxisAlignedBB;
 import net.minecraft.world.phys.Vec3D;
 import org.bukkit.EntityEffect;
@@ -785,12 +788,12 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
 
     @Override
     public String getAsString() {
-        NBTTagCompound tag = new NBTTagCompound();
+        TagValueOutput tag = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, getHandle().registryAccess());
         if (!getHandle().saveAsPassenger(tag, false)) {
             return null;
         }
 
-        return tag.toString();
+        return tag.buildResult().toString();
     }
 
     @Override
@@ -818,32 +821,29 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
     }
 
     private Entity copy(net.minecraft.world.level.World level) {
-        NBTTagCompound compoundTag = new NBTTagCompound();
+        TagValueOutput compoundTag = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, getHandle().registryAccess());
         getHandle().saveAsPassenger(compoundTag, false);
 
-        return EntityTypes.loadEntityRecursive(compoundTag, level, EntitySpawnReason.LOAD, java.util.function.Function.identity());
+        return EntityTypes.loadEntityRecursive(compoundTag.buildResult(), level, EntitySpawnReason.LOAD, java.util.function.Function.identity());
     }
 
-    public void storeBukkitValues(NBTTagCompound c) {
+    public void storeBukkitValues(ValueOutput output) {
         if (!this.persistentDataContainer.isEmpty()) {
-            c.put("BukkitValues", this.persistentDataContainer.toTagCompound());
+            this.persistentDataContainer.store(output.child("BukkitValues"));
         }
     }
 
-    public void readBukkitValues(NBTTagCompound c) {
-        NBTBase base = c.get("BukkitValues");
-        if (base instanceof NBTTagCompound) {
-            this.persistentDataContainer.putAll((NBTTagCompound) base);
-        }
+    public void readBukkitValues(ValueInput input) {
+        input.child("BukkitValues").ifPresent((base) -> this.persistentDataContainer.putAll(base));
     }
 
     protected NBTTagCompound save() {
-        NBTTagCompound nbttagcompound = new NBTTagCompound();
+        TagValueOutput nbttagcompound = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, getHandle().registryAccess());
 
         nbttagcompound.putString("id", getHandle().getEncodeId());
         getHandle().saveWithoutId(nbttagcompound);
 
-        return nbttagcompound;
+        return nbttagcompound.buildResult();
     }
 
     // re-sends the spawn entity packet to updated values which cannot be updated otherwise

@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/animal/EntityParrot.java
 +++ b/net/minecraft/world/entity/animal/EntityParrot.java
-@@ -254,7 +254,7 @@
+@@ -256,7 +256,7 @@
              }
  
              if (!this.level().isClientSide) {
@@ -9,7 +9,7 @@
                      this.tame(entityhuman);
                      this.level().broadcastEntityEvent(this, (byte) 7);
                  } else {
-@@ -275,7 +275,7 @@
+@@ -277,7 +277,7 @@
              }
          } else {
              this.usePlayerItem(entityhuman, enumhand, itemstack);
@@ -18,7 +18,7 @@
              if (entityhuman.isCreative() || !this.isInvulnerable()) {
                  this.hurt(this.damageSources().playerAttack(entityhuman), Float.MAX_VALUE);
              }
-@@ -369,7 +369,7 @@
+@@ -371,7 +371,7 @@
  
      @Override
      public boolean isPushable() {
@@ -27,7 +27,7 @@
      }
  
      @Override
-@@ -384,8 +384,14 @@
+@@ -386,8 +386,14 @@
          if (this.isInvulnerableTo(worldserver, damagesource)) {
              return false;
          } else {
@@ -43,7 +43,7 @@
          }
      }
  
-@@ -485,8 +491,8 @@
+@@ -487,8 +493,8 @@
          }
  
          static {

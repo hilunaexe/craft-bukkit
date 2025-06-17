@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/monster/EntitySlime.java
 +++ b/net/minecraft/world/entity/monster/EntitySlime.java
-@@ -47,6 +47,15 @@
+@@ -48,6 +48,15 @@
  import net.minecraft.world.phys.Vec3D;
  import net.minecraft.world.scores.ScoreboardTeam;
  
@@ -16,7 +16,7 @@
  public class EntitySlime extends EntityInsentient implements IMonster {
  
      private static final DataWatcherObject<Integer> ID_SIZE = DataWatcher.<Integer>defineId(EntitySlime.class, DataWatcherRegistry.INT);
-@@ -198,11 +207,18 @@
+@@ -199,11 +208,18 @@
  
      @Override
      public EntityTypes<? extends EntitySlime> getType() {
@@ -36,7 +36,7 @@
          int i = this.getSize();
  
          if (!this.level().isClientSide && i > 1 && this.isDeadOrDying()) {
-@@ -212,18 +228,45 @@
+@@ -213,18 +229,45 @@
              int k = 2 + this.random.nextInt(3);
              ScoreboardTeam scoreboardteam = this.getTeam();
  

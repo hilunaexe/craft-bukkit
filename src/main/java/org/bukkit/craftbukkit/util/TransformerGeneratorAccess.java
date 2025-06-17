@@ -72,7 +72,7 @@ public class TransformerGeneratorAccess extends DelegatedGeneratorAccess {
         }
         TileEntity tileEntity = getBlockEntity(position);
         if (tileEntity != null && craftBlockState instanceof CraftBlockEntityState<?> craftEntityState) {
-            tileEntity.loadWithComponents(craftEntityState.getSnapshotNBT(), this.registryAccess());
+            tileEntity.loadWithComponents(craftEntityState.getSnapshotInput());
         }
         return result;
     }

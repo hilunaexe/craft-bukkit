@@ -5,7 +5,7 @@
  package net.minecraft.stats;
  
  import com.google.common.collect.Sets;
-@@ -53,11 +54,11 @@
+@@ -51,11 +52,11 @@
      private final File file;
      private final Set<Statistic<?>> dirty = Sets.newHashSet();
  

@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.IRegistryCustom;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.resources.ResourceKey;
@@ -15,6 +16,7 @@ import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.MobSpawnerData;
 import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
+import net.minecraft.world.level.block.entity.trialspawner.TrialSpawner;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerConfig;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerData;
 import org.bukkit.block.spawner.SpawnRule;
@@ -29,6 +31,7 @@ import org.bukkit.spawner.TrialSpawnerConfiguration;
 
 public class CraftTrialSpawnerConfiguration implements TrialSpawnerConfiguration {
     private final TrialSpawnerBlockEntity snapshot;
+    private final IRegistryCustom registry;
 
     private int spawnRange;
     private float totalMobs;
@@ -40,8 +43,9 @@ public class CraftTrialSpawnerConfiguration implements TrialSpawnerConfiguration
     private WeightedList<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> lootTablesToEject;
     private ResourceKey<net.minecraft.world.level.storage.loot.LootTable> itemsToDropWhenOminous;
 
-    public CraftTrialSpawnerConfiguration(TrialSpawnerConfig minecraft, TrialSpawnerBlockEntity snapshot) {
+    public CraftTrialSpawnerConfiguration(TrialSpawnerConfig minecraft, TrialSpawnerBlockEntity snapshot, IRegistryCustom registry) {
         this.snapshot = snapshot;
+        this.registry = registry;
 
         this.spawnRange = minecraft.spawnRange();
         this.totalMobs = minecraft.totalMobs();
@@ -56,12 +60,12 @@ public class CraftTrialSpawnerConfiguration implements TrialSpawnerConfiguration
 
     @Override
     public EntityType getSpawnedType() {
-       if (spawnPotentialsDefinition.isEmpty()) {
-           return null;
-       }
+        if (spawnPotentialsDefinition.isEmpty()) {
+            return null;
+        }
 
-       Optional<EntityTypes<?>> type = EntityTypes.by(spawnPotentialsDefinition.unwrap().get(0).value().getEntityToSpawn());
-       return type.map(CraftEntityType::minecraftToBukkit).orElse(null);
+        Optional<EntityTypes<?>> type = spawnPotentialsDefinition.unwrap().get(0).value().getEntityToSpawn().read("id", EntityTypes.CODEC);
+        return type.map(CraftEntityType::minecraftToBukkit).orElse(null);
     }
 
     @Override
@@ -287,16 +291,17 @@ public class CraftTrialSpawnerConfiguration implements TrialSpawnerConfiguration
 
     @Override
     public int getRequiredPlayerRange() {
-      return snapshot.trialSpawner.getRequiredPlayerRange();
+        return snapshot.trialSpawner.getRequiredPlayerRange();
     }
 
     @Override
     public void setRequiredPlayerRange(int requiredPlayerRange) {
-        snapshot.trialSpawner.requiredPlayerRange = requiredPlayerRange;
+        TrialSpawner.b oldConfig = snapshot.trialSpawner.config;
+        snapshot.trialSpawner.config = new TrialSpawner.b(oldConfig.normal(), oldConfig.ominous(), oldConfig.targetCooldownLength(), requiredPlayerRange);
     }
 
     private TrialSpawnerData getTrialData() {
-        return snapshot.getTrialSpawner().getData();
+        return snapshot.getTrialSpawner().getStateData();
     }
 
     protected TrialSpawnerConfig toMinecraft() {
