@@ -23,8 +23,8 @@ public class CraftTrialSpawner extends CraftBlockEntityState<TrialSpawnerBlockEn
 
     public CraftTrialSpawner(World world, TrialSpawnerBlockEntity tileEntity) {
         super(world, tileEntity);
-        this.normalConfig = new CraftTrialSpawnerConfiguration(tileEntity.getTrialSpawner().normalConfig(), getSnapshot(), getWorldHandle().registryAccess());
-        this.ominousConfig = new CraftTrialSpawnerConfiguration(tileEntity.getTrialSpawner().ominousConfig(), getSnapshot(), getWorldHandle().registryAccess());
+        this.normalConfig = new CraftTrialSpawnerConfiguration(tileEntity.getTrialSpawner().normalConfig(), getSnapshot(), getRegistryAccess());
+        this.ominousConfig = new CraftTrialSpawnerConfiguration(tileEntity.getTrialSpawner().ominousConfig(), getSnapshot(), getRegistryAccess());
     }
 
     protected CraftTrialSpawner(CraftTrialSpawner state, Location location) {

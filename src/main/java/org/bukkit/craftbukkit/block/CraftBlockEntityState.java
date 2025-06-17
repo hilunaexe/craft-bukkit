@@ -50,7 +50,7 @@ public class CraftBlockEntityState<T extends TileEntity> extends CraftBlockState
         this.load(tileEntity);
     }
 
-    private IRegistryCustom getRegistryAccess() {
+    protected IRegistryCustom getRegistryAccess() {
         GeneratorAccess worldHandle = getWorldHandle();
         return (worldHandle != null) ? worldHandle.registryAccess() : MinecraftServer.getDefaultRegistryAccess();
     }
