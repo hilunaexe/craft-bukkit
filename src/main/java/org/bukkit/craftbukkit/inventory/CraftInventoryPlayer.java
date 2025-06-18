@@ -4,6 +4,7 @@ import com.google.common.base.Preconditions;
 import net.minecraft.network.protocol.game.PacketPlayOutHeldItemSlot;
 import net.minecraft.network.protocol.game.PacketPlayOutSetSlot;
 import net.minecraft.server.level.EntityPlayer;
+import net.minecraft.world.entity.EnumItemSlot;
 import net.minecraft.world.entity.player.PlayerInventory;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.HumanEntity;
@@ -181,27 +182,27 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
 
     @Override
     public ItemStack getHelmet() {
-        return getItem(getSize() - 2);
+        return getItem(EnumItemSlot.HEAD.getIndex(PlayerInventory.INVENTORY_SIZE));
     }
 
     @Override
     public ItemStack getChestplate() {
-        return getItem(getSize() - 3);
+        return getItem(EnumItemSlot.CHEST.getIndex(PlayerInventory.INVENTORY_SIZE));
     }
 
     @Override
     public ItemStack getLeggings() {
-        return getItem(getSize() - 4);
+        return getItem(EnumItemSlot.LEGS.getIndex(PlayerInventory.INVENTORY_SIZE));
     }
 
     @Override
     public ItemStack getBoots() {
-        return getItem(getSize() - 5);
+        return getItem(EnumItemSlot.FEET.getIndex(PlayerInventory.INVENTORY_SIZE));
     }
 
     @Override
     public void setHelmet(ItemStack helmet) {
-        setItem(getSize() - 2, helmet);
+        setItem(EnumItemSlot.HEAD.getIndex(PlayerInventory.INVENTORY_SIZE), helmet);
     }
 
     @Override
@@ -211,7 +212,7 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
 
     @Override
     public void setChestplate(ItemStack chestplate) {
-        setItem(getSize() - 3, chestplate);
+        setItem(EnumItemSlot.CHEST.getIndex(PlayerInventory.INVENTORY_SIZE), chestplate);
     }
 
     @Override
@@ -221,7 +222,7 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
 
     @Override
     public void setLeggings(ItemStack leggings) {
-        setItem(getSize() - 4, leggings);
+        setItem(EnumItemSlot.LEGS.getIndex(PlayerInventory.INVENTORY_SIZE), leggings);
     }
 
     @Override
@@ -231,7 +232,7 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
 
     @Override
     public void setBoots(ItemStack boots) {
-        setItem(getSize() - 5, boots);
+        setItem(EnumItemSlot.FEET.getIndex(PlayerInventory.INVENTORY_SIZE), boots);
     }
 
     @Override
