@@ -117,4 +117,14 @@ public abstract class CraftMinecart extends CraftVehicle implements Minecart {
     public int getDisplayBlockOffset() {
         return getHandle().getDisplayOffset();
     }
+
+    @Override
+    public double getPoweredRailAccelerationMultiplier() {
+        return getHandle().powRailAccelMult;
+    }
+
+    @Override
+    public void setPoweredRailAccelerationMultiplier(double multiplier) {
+        getHandle().powRailAccelMult = multiplier;
+    }
 }

@@ -12,6 +12,15 @@
  public class OldMinecartBehavior extends MinecartBehavior {
  
      private static final double MINECART_RIDABLE_THRESHOLD = 0.01D;
+@@ -270,7 +275,7 @@
+             if (d23 > 0.01D) {
+                 double d24 = 0.06D;
+ 
+-                this.setDeltaMovement(vec3d7.add(vec3d7.x / d23 * 0.06D, 0.0D, vec3d7.z / d23 * 0.06D));
++                this.setDeltaMovement(vec3d7.add(vec3d7.x / d23 * 0.06D * minecart.powRailAccelMult, 0.0D, vec3d7.z / d23 * 0.06D * minecart.powRailAccelMult)); // CraftBukkit - added acceleration multiplier
+             } else {
+                 Vec3D vec3d8 = this.getDeltaMovement();
+                 double d25 = vec3d8.x;
 @@ -412,8 +417,26 @@
              if (!list.isEmpty()) {
                  for (Entity entity : list) {
