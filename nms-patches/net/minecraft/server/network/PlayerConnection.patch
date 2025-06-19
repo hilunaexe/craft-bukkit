@@ -116,7 +116,7 @@
              this.disconnect((IChatBaseComponent) IChatBaseComponent.translatable("multiplayer.disconnect.idling"));
          }
  
-@@ -393,10 +475,23 @@
+@@ -393,10 +475,26 @@
      @Override
      public void handlePlayerInput(PacketPlayInSteerVehicle packetplayinsteervehicle) {
          PlayerConnectionUtils.ensureRunningOnSameThread(packetplayinsteervehicle, this, this.player.level());
@@ -131,17 +131,20 @@
              this.player.resetLastActionTime();
 -            this.player.setShiftKeyDown(packetplayinsteervehicle.input().shift());
 +            // CraftBukkit start
-+            PlayerToggleSneakEvent event = new PlayerToggleSneakEvent(this.getCraftPlayer(), packetplayinsteervehicle.input().shift());
-+            this.cserver.getPluginManager().callEvent(event);
++            boolean shift = packetplayinsteervehicle.input().shift();
++            if (this.player.isShiftKeyDown() != shift) {
++                PlayerToggleSneakEvent event = new PlayerToggleSneakEvent(this.getCraftPlayer(), shift);
++                this.cserver.getPluginManager().callEvent(event);
 +
-+            if (!event.isCancelled()) {
-+                this.player.setShiftKeyDown(packetplayinsteervehicle.input().shift());
++                if (!event.isCancelled()) {
++                    this.player.setShiftKeyDown(shift);
++                }
 +            }
 +            // CraftBukkit end
          }
  
      }
-@@ -423,6 +518,13 @@
+@@ -423,6 +521,13 @@
  
              if (entity != this.player && entity.getControllingPassenger() == this.player && entity == this.lastVehicle) {
                  WorldServer worldserver = this.player.level();
@@ -155,7 +158,7 @@
                  double d0 = entity.getX();
                  double d1 = entity.getY();
                  double d2 = entity.getZ();
-@@ -437,7 +539,33 @@
+@@ -437,7 +542,33 @@
                  double d9 = entity.getDeltaMovement().lengthSqr();
                  double d10 = d6 * d6 + d7 * d7 + d8 * d8;
  
@@ -190,7 +193,7 @@
                      PlayerConnection.LOGGER.warn("{} (vehicle of {}) moved too quickly! {},{},{}", new Object[]{entity.getName().getString(), this.player.getName().getString(), d6, d7, d8});
                      this.send(PacketPlayOutVehicleMove.fromEntity(entity));
                      return;
-@@ -478,12 +606,65 @@
+@@ -478,12 +609,65 @@
  
                  if (flag1 && worldserver.noCollision(entity, axisalignedbb) || this.isEntityCollidingWithAnythingNew(worldserver, entity, axisalignedbb, d3, d4, d5)) {
                      entity.absSnapTo(d0, d1, d2, f, f1);
@@ -256,7 +259,7 @@
                  this.player.level().getChunkSource().move(this.player);
                  Vec3D vec3d = new Vec3D(entity.getX() - d0, entity.getY() - d1, entity.getZ() - d2);
  
-@@ -519,6 +700,7 @@
+@@ -519,6 +703,7 @@
              this.lastGoodZ = this.awaitingPositionFromClient.z;
              this.player.hasChangedDimension();
              this.awaitingPositionFromClient = null;
@@ -264,7 +267,7 @@
          }
  
      }
-@@ -549,6 +731,7 @@
+@@ -549,6 +734,7 @@
      @Override
      public void handleRecipeBookChangeSettingsPacket(PacketPlayInRecipeSettings packetplayinrecipesettings) {
          PlayerConnectionUtils.ensureRunningOnSameThread(packetplayinrecipesettings, this, this.player.level());
@@ -272,7 +275,7 @@
          this.player.getRecipeBook().setBookSetting(packetplayinrecipesettings.getBookType(), packetplayinrecipesettings.isOpen(), packetplayinrecipesettings.isFiltering());
      }
  
-@@ -569,6 +752,12 @@
+@@ -569,6 +755,12 @@
      @Override
      public void handleCustomCommandSuggestions(PacketPlayInTabComplete packetplayintabcomplete) {
          PlayerConnectionUtils.ensureRunningOnSameThread(packetplayintabcomplete, this, this.player.level());
@@ -285,7 +288,7 @@
          StringReader stringreader = new StringReader(packetplayintabcomplete.getCommand());
  
          if (stringreader.canRead() && stringreader.peek() == '/') {
-@@ -578,6 +767,7 @@
+@@ -578,6 +770,7 @@
          ParseResults<CommandListenerWrapper> parseresults = this.server.getCommands().getDispatcher().parse(stringreader, this.player.createCommandSourceStack());
  
          this.server.getCommands().getDispatcher().getCompletionSuggestions(parseresults).thenAccept((suggestions) -> {
@@ -293,7 +296,7 @@
              Suggestions suggestions1 = suggestions.getList().size() <= 1000 ? suggestions : new Suggestions(suggestions.getRange(), suggestions.getList().subList(0, 1000));
  
              this.send(new PacketPlayOutTabComplete(packetplayintabcomplete.getId(), suggestions1));
-@@ -903,7 +1093,7 @@
+@@ -903,7 +1096,7 @@
                      this.player.level().sendBlockUpdated(blockposition, Blocks.AIR.defaultBlockState(), iblockdata, 3);
                  } else {
                      IRegistry<GameTestInstance> iregistry = this.player.registryAccess().lookupOrThrow(Registries.TEST_INSTANCE);
@@ -302,7 +305,7 @@
  
                      Objects.requireNonNull(iregistry);
                      Optional<Holder.c<GameTestInstance>> optional1 = optional.flatMap(iregistry::get);
-@@ -982,6 +1172,13 @@
+@@ -982,6 +1175,13 @@
          Container container = this.player.containerMenu;
  
          if (container instanceof ContainerMerchant containermerchant) {
@@ -316,7 +319,7 @@
              if (!containermerchant.stillValid(this.player)) {
                  PlayerConnection.LOGGER.debug("Player {} interacted with invalid menu {}", this.player, containermerchant);
                  return;
-@@ -995,6 +1192,13 @@
+@@ -995,6 +1195,13 @@
  
      @Override
      public void handleEditBook(PacketPlayInBEdit packetplayinbedit) {
@@ -330,7 +333,7 @@
          int i = packetplayinbedit.slot();
  
          if (PlayerInventory.isHotbarSlot(i) || i == 40) {
-@@ -1015,12 +1219,16 @@
+@@ -1015,12 +1222,16 @@
      }
  
      private void updateBookContents(List<FilteredText> list, int i) {
@@ -348,7 +351,7 @@
          }
      }
  
-@@ -1031,12 +1239,13 @@
+@@ -1031,12 +1242,13 @@
              ItemStack itemstack1 = itemstack.transmuteCopy(Items.WRITTEN_BOOK);
  
              itemstack1.remove(DataComponents.WRITABLE_BOOK_CONTENT);
@@ -364,7 +367,7 @@
          }
      }
  
-@@ -1103,7 +1312,7 @@
+@@ -1103,7 +1315,7 @@
          } else {
              WorldServer worldserver = this.player.level();
  
@@ -373,7 +376,7 @@
                  if (this.tickCount == 0) {
                      this.resetPosition();
                  }
-@@ -1122,7 +1331,15 @@
+@@ -1122,7 +1334,15 @@
                          if (this.player.isPassenger()) {
                              this.player.absSnapTo(this.player.getX(), this.player.getY(), this.player.getZ(), f, f1);
                              this.player.level().getChunkSource().move(this.player);
@@ -389,7 +392,7 @@
                              double d3 = this.player.getX();
                              double d4 = this.player.getY();
                              double d5 = this.player.getZ();
-@@ -1144,15 +1361,33 @@
+@@ -1144,15 +1364,33 @@
                                      ++this.receivedMovePacketCount;
                                      int i = this.receivedMovePacketCount - this.knownMovePacketCount;
  
@@ -425,7 +428,7 @@
                                              PlayerConnection.LOGGER.warn("{} moved too quickly! {},{},{}", new Object[]{this.player.getName().getString(), d6, d7, d8});
                                              this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), this.player.getYRot(), this.player.getXRot());
                                              return;
-@@ -1174,6 +1409,7 @@
+@@ -1174,6 +1412,7 @@
                                  boolean flag2 = this.player.verticalCollisionBelow;
  
                                  this.player.move(EnumMoveType.PLAYER, new Vec3D(d6, d7, d8));
@@ -433,7 +436,7 @@
                                  double d11 = d7;
  
                                  d6 = d0 - this.player.getX();
-@@ -1192,6 +1428,72 @@
+@@ -1192,6 +1431,72 @@
                                  }
  
                                  if (this.player.noPhysics || this.player.isSleeping() || (!flag3 || !worldserver.noCollision(this.player, axisalignedbb)) && !this.isEntityCollidingWithAnythingNew(worldserver, this.player, axisalignedbb, d0, d1, d2)) {
@@ -506,7 +509,7 @@
                                      this.player.absSnapTo(d0, d1, d2, f, f1);
                                      boolean flag4 = this.player.isAutoSpinAttack();
  
-@@ -1215,7 +1517,7 @@
+@@ -1215,7 +1520,7 @@
                                      this.lastGoodY = this.player.getY();
                                      this.lastGoodZ = this.player.getZ();
                                  } else {
@@ -515,7 +518,7 @@
                                      this.player.doCheckFallDamage(this.player.getX() - d3, this.player.getY() - d4, this.player.getZ() - d5, packetplayinflying.isOnGround());
                                      this.player.removeLatestMovementRecording();
                                  }
-@@ -1245,6 +1547,7 @@
+@@ -1245,6 +1550,7 @@
                  this.awaitingTeleportTime = this.tickCount;
                  this.teleport(this.awaitingPositionFromClient.x, this.awaitingPositionFromClient.y, this.awaitingPositionFromClient.z, this.player.getYRot(), this.player.getXRot());
              }
@@ -523,7 +526,7 @@
  
              return true;
          } else {
-@@ -1268,10 +1571,62 @@
+@@ -1268,10 +1574,62 @@
      }
  
      public void teleport(double d0, double d1, double d2, float f, float f1) {
@@ -587,7 +590,7 @@
          this.awaitingTeleportTime = this.tickCount;
          if (++this.awaitingTeleport == Integer.MAX_VALUE) {
              this.awaitingTeleport = 0;
-@@ -1279,12 +1634,20 @@
+@@ -1279,12 +1637,20 @@
  
          this.player.teleportSetPosition(positionmoverotation, set);
          this.awaitingPositionFromClient = this.player.position();
@@ -608,7 +611,7 @@
          if (this.player.hasClientLoaded()) {
              BlockPosition blockposition = packetplayinblockdig.getPos();
  
-@@ -1296,14 +1659,46 @@
+@@ -1296,14 +1662,46 @@
                      if (!this.player.isSpectator()) {
                          ItemStack itemstack = this.player.getItemInHand(EnumHand.OFF_HAND);
  
@@ -657,7 +660,7 @@
                          this.player.drop(false);
                      }
  
-@@ -1342,6 +1737,7 @@
+@@ -1342,6 +1740,7 @@
      @Override
      public void handleUseItemOn(PacketPlayInUseItem packetplayinuseitem) {
          PlayerConnectionUtils.ensureRunningOnSameThread(packetplayinuseitem, this, this.player.level());
@@ -665,7 +668,7 @@
          if (this.player.hasClientLoaded()) {
              this.ackBlockChangesUpTo(packetplayinuseitem.getSequence());
              WorldServer worldserver = this.player.level();
-@@ -1365,6 +1761,7 @@
+@@ -1365,6 +1764,7 @@
  
                          if (blockposition.getY() <= i) {
                              if (this.awaitingPositionFromClient == null && worldserver.mayInteract(this.player, blockposition)) {
@@ -673,7 +676,7 @@
                                  EnumInteractionResult enuminteractionresult = this.player.gameMode.useItemOn(this.player, worldserver, itemstack, enumhand, movingobjectpositionblock);
  
                                  if (enuminteractionresult.consumesAction()) {
-@@ -1402,6 +1799,7 @@
+@@ -1402,6 +1802,7 @@
      @Override
      public void handleUseItem(PacketPlayInBlockPlace packetplayinblockplace) {
          PlayerConnectionUtils.ensureRunningOnSameThread(packetplayinblockplace, this, this.player.level());
@@ -681,7 +684,7 @@
          if (this.player.hasClientLoaded()) {
              this.ackBlockChangesUpTo(packetplayinblockplace.getSequence());
              WorldServer worldserver = this.player.level();
-@@ -1417,6 +1815,47 @@
+@@ -1417,6 +1818,47 @@
                      this.player.absSnapRotationTo(f, f1);
                  }
  
@@ -729,7 +732,7 @@
                  EnumInteractionResult enuminteractionresult = this.player.gameMode.useItem(this.player, worldserver, itemstack, enumhand);
  
                  if (enuminteractionresult instanceof EnumInteractionResult.d) {
-@@ -1439,7 +1878,7 @@
+@@ -1439,7 +1881,7 @@
                  Entity entity = packetplayinspectate.getEntity(worldserver);
  
                  if (entity != null) {
@@ -738,7 +741,7 @@
                      return;
                  }
              }
-@@ -1460,6 +1899,13 @@
+@@ -1460,6 +1902,13 @@
  
      @Override
      public void onDisconnect(DisconnectionDetails disconnectiondetails) {
@@ -752,7 +755,7 @@
          PlayerConnection.LOGGER.info("{} lost connection: {}", this.player.getName().getString(), disconnectiondetails.reason().getString());
          this.removePlayerFromWorld();
          super.onDisconnect(disconnectiondetails);
-@@ -1467,10 +1913,18 @@
+@@ -1467,10 +1916,18 @@
  
      private void removePlayerFromWorld() {
          this.chatMessageChain.close();
@@ -772,7 +775,7 @@
          this.player.getTextFilter().leave();
      }
  
-@@ -1485,7 +1939,16 @@
+@@ -1485,7 +1942,16 @@
      @Override
      public void handleSetCarriedItem(PacketPlayInHeldItemSlot packetplayinhelditemslot) {
          PlayerConnectionUtils.ensureRunningOnSameThread(packetplayinhelditemslot, this, this.player.level());
@@ -789,7 +792,7 @@
              if (this.player.getInventory().getSelectedSlot() != packetplayinhelditemslot.getSlot() && this.player.getUsedItemHand() == EnumHand.MAIN_HAND) {
                  this.player.stopUsingItem();
              }
-@@ -1494,11 +1957,18 @@
+@@ -1494,11 +1960,18 @@
              this.player.resetLastActionTime();
          } else {
              PlayerConnection.LOGGER.warn("{} tried to set an invalid carried item", this.player.getName().getString());
@@ -808,7 +811,7 @@
          Optional<LastSeenMessages> optional = this.unpackAndApplyLastSeen(packetplayinchat.lastSeenMessages());
  
          if (!optional.isEmpty()) {
-@@ -1512,7 +1982,7 @@
+@@ -1512,7 +1985,7 @@
                      return;
                  }
  
@@ -817,7 +820,7 @@
                  IChatBaseComponent ichatbasecomponent = this.server.getChatDecorator().decorate(this.player, playerchatmessage.decoratedContent());
  
                  this.chatMessageChain.append(completablefuture, (filteredtext) -> {
-@@ -1520,19 +1990,36 @@
+@@ -1520,19 +1993,36 @@
  
                      this.broadcastChatMessage(playerchatmessage1);
                  });
@@ -856,7 +859,7 @@
          ParseResults<CommandListenerWrapper> parseresults = this.parseCommand(s);
  
          if (this.server.enforceSecureProfile() && SignableCommand.hasSignableArguments(parseresults)) {
-@@ -1549,19 +2036,37 @@
+@@ -1549,19 +2039,37 @@
  
          if (!optional.isEmpty()) {
              this.tryHandleChat(serverboundchatcommandsignedpacket.command(), () -> {
@@ -897,7 +900,7 @@
          } catch (SignedMessageChain.a signedmessagechain_a) {
              this.handleMessageDecodeFailure(signedmessagechain_a);
              return;
-@@ -1572,7 +2077,7 @@
+@@ -1572,7 +2080,7 @@
          parseresults = net.minecraft.commands.CommandDispatcher.<CommandListenerWrapper>mapSource(parseresults, (commandlistenerwrapper) -> {
              return commandlistenerwrapper.withSigningContext(commandsigningcontext, this.chatMessageChain);
          });
@@ -906,7 +909,7 @@
      }
  
      private void handleMessageDecodeFailure(SignedMessageChain.a signedmessagechain_a) {
-@@ -1638,14 +2143,20 @@
+@@ -1638,14 +2146,20 @@
          return commanddispatcher.parse(s, this.player.createCommandSourceStack());
      }
  
@@ -930,7 +933,7 @@
          }
      }
  
-@@ -1677,6 +2188,116 @@
+@@ -1677,6 +2191,116 @@
          return false;
      }
  
@@ -1047,7 +1050,7 @@
      private PlayerChatMessage getSignedMessage(PacketPlayInChat packetplayinchat, LastSeenMessages lastseenmessages) throws SignedMessageChain.a {
          SignedMessageBody signedmessagebody = new SignedMessageBody(packetplayinchat.message(), packetplayinchat.timeStamp(), packetplayinchat.salt(), lastseenmessages);
  
-@@ -1684,13 +2305,33 @@
+@@ -1684,13 +2308,33 @@
      }
  
      private void broadcastChatMessage(PlayerChatMessage playerchatmessage) {
@@ -1084,7 +1087,7 @@
              this.disconnect((IChatBaseComponent) IChatBaseComponent.translatable("disconnect.spam"));
          }
  
-@@ -1712,7 +2353,39 @@
+@@ -1712,7 +2356,39 @@
      @Override
      public void handleAnimate(PacketPlayInArmAnimation packetplayinarmanimation) {
          PlayerConnectionUtils.ensureRunningOnSameThread(packetplayinarmanimation, this, this.player.level());
@@ -1124,7 +1127,7 @@
          this.player.swing(packetplayinarmanimation.getHand());
      }
  
-@@ -1720,6 +2393,20 @@
+@@ -1720,6 +2396,20 @@
      public void handlePlayerCommand(PacketPlayInEntityAction packetplayinentityaction) {
          PlayerConnectionUtils.ensureRunningOnSameThread(packetplayinentityaction, this, this.player.level());
          if (this.player.hasClientLoaded()) {
@@ -1145,7 +1148,7 @@
              this.player.resetLastActionTime();
              switch (packetplayinentityaction.getAction()) {
                  case START_SPRINTING:
-@@ -1777,6 +2464,12 @@
+@@ -1777,6 +2467,12 @@
      }
  
      public void sendPlayerChatMessage(PlayerChatMessage playerchatmessage, ChatMessageType.a chatmessagetype_a) {
@@ -1158,7 +1161,7 @@
          this.send(new ClientboundPlayerChatPacket(this.nextChatIndex++, playerchatmessage.link().sender(), playerchatmessage.link().index(), playerchatmessage.signature(), playerchatmessage.signedBody().pack(this.messageSignatureCache), playerchatmessage.unsignedContent(), playerchatmessage.filterMask(), chatmessagetype_a));
          MessageSignature messagesignature = playerchatmessage.signature();
  
-@@ -1819,6 +2512,7 @@
+@@ -1819,6 +2515,7 @@
      @Override
      public void handleInteract(PacketPlayInUseEntity packetplayinuseentity) {
          PlayerConnectionUtils.ensureRunningOnSameThread(packetplayinuseentity, this, this.player.level());
@@ -1166,7 +1169,7 @@
          if (this.player.hasClientLoaded()) {
              final WorldServer worldserver = this.player.level();
              final Entity entity = packetplayinuseentity.getTarget(worldserver);
-@@ -1834,13 +2528,51 @@
+@@ -1834,13 +2531,51 @@
  
                  if (this.player.canInteractWithEntity(axisalignedbb, 3.0D)) {
                      packetplayinuseentity.dispatch(new PacketPlayInUseEntity.c() {
@@ -1219,7 +1222,7 @@
                                  if (enuminteractionresult instanceof EnumInteractionResult.d) {
                                      EnumInteractionResult.d enuminteractionresult_d = (EnumInteractionResult.d) enuminteractionresult;
                                      ItemStack itemstack2 = enuminteractionresult_d.wasItemInteraction() ? itemstack1 : ItemStack.EMPTY;
-@@ -1856,19 +2588,20 @@
+@@ -1856,19 +2591,20 @@
  
                          @Override
                          public void onInteraction(EnumHand enumhand) {
@@ -1243,7 +1246,7 @@
                                  label29:
                                  {
                                      if (entity instanceof EntityArrow) {
-@@ -1886,6 +2619,11 @@
+@@ -1886,6 +2622,11 @@
                                      }
  
                                      PlayerConnection.this.player.attack(entity);
@@ -1255,7 +1258,7 @@
                                      return;
                                  }
                              }
-@@ -1910,7 +2648,7 @@
+@@ -1910,7 +2651,7 @@
              case PERFORM_RESPAWN:
                  if (this.player.wonGame) {
                      this.player.wonGame = false;
@@ -1264,7 +1267,7 @@
                      this.resetPosition();
                      CriterionTriggers.CHANGED_DIMENSION.trigger(this.player, World.END, World.OVERWORLD);
                  } else {
-@@ -1918,11 +2656,11 @@
+@@ -1918,11 +2659,11 @@
                          return;
                      }
  
@@ -1278,7 +1281,7 @@
                      }
                  }
                  break;
-@@ -1935,15 +2673,21 @@
+@@ -1935,15 +2676,21 @@
      @Override
      public void handleContainerClose(PacketPlayInCloseWindow packetplayinclosewindow) {
          PlayerConnectionUtils.ensureRunningOnSameThread(packetplayinclosewindow, this, this.player.level());
@@ -1302,7 +1305,7 @@
                  this.player.containerMenu.sendAllDataToRemote();
              } else if (!this.player.containerMenu.stillValid(this.player)) {
                  PlayerConnection.LOGGER.debug("Player {} interacted with invalid menu {}", this.player, this.player.containerMenu);
-@@ -1956,7 +2700,284 @@
+@@ -1956,7 +2703,284 @@
                      boolean flag = packetplayinwindowclick.stateId() != this.player.containerMenu.getStateId();
  
                      this.player.containerMenu.suppressRemoteUpdates();
@@ -1588,7 +1591,7 @@
                      ObjectIterator objectiterator = Int2ObjectMaps.fastIterable(packetplayinwindowclick.changedSlots()).iterator();
  
                      while (objectiterator.hasNext()) {
-@@ -2002,7 +3023,21 @@
+@@ -2002,7 +3026,21 @@
                                  return;
                              }
  
@@ -1611,7 +1614,7 @@
  
                              if (containerrecipebook_a == ContainerRecipeBook.a.PLACE_GHOST_RECIPE) {
                                  this.send(new PacketPlayOutAutoRecipe(this.player.containerMenu.containerId, craftingmanager_d.display().display()));
-@@ -2018,6 +3053,7 @@
+@@ -2018,6 +3056,7 @@
      @Override
      public void handleContainerButtonClick(PacketPlayInEnchantItem packetplayinenchantitem) {
          PlayerConnectionUtils.ensureRunningOnSameThread(packetplayinenchantitem, this, this.player.level());
@@ -1619,7 +1622,7 @@
          this.player.resetLastActionTime();
          if (this.player.containerMenu.containerId == packetplayinenchantitem.containerId() && !this.player.isSpectator()) {
              if (!this.player.containerMenu.stillValid(this.player)) {
-@@ -2046,6 +3082,42 @@
+@@ -2046,6 +3085,42 @@
  
              boolean flag1 = packetplayinsetcreativeslot.slotNum() >= 1 && packetplayinsetcreativeslot.slotNum() <= 45;
              boolean flag2 = itemstack.isEmpty() || itemstack.getCount() <= itemstack.getMaxStackSize();
@@ -1662,7 +1665,7 @@
  
              if (flag1 && flag2) {
                  this.player.inventoryMenu.getSlot(packetplayinsetcreativeslot.slotNum()).setByPlayer(itemstack);
-@@ -2073,6 +3145,7 @@
+@@ -2073,6 +3148,7 @@
      }
  
      private void updateSignText(PacketPlayInUpdateSign packetplayinupdatesign, List<FilteredText> list) {
@@ -1670,7 +1673,7 @@
          this.player.resetLastActionTime();
          WorldServer worldserver = this.player.level();
          BlockPosition blockposition = packetplayinupdatesign.getPos();
-@@ -2094,7 +3167,17 @@
+@@ -2094,7 +3170,17 @@
      @Override
      public void handlePlayerAbilities(PacketPlayInAbilities packetplayinabilities) {
          PlayerConnectionUtils.ensureRunningOnSameThread(packetplayinabilities, this, this.player.level());
@@ -1689,7 +1692,7 @@
      }
  
      @Override
-@@ -2171,7 +3254,7 @@
+@@ -2171,7 +3257,7 @@
          if (!this.waitingForSwitchToConfig) {
              throw new IllegalStateException("Client acknowledged config, but none was requested");
          } else {
@@ -1698,7 +1701,7 @@
          }
      }
  
-@@ -2196,8 +3279,10 @@
+@@ -2196,8 +3282,10 @@
          });
      }
  
