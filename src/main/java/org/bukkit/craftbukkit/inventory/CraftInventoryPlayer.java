@@ -23,6 +23,11 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
     }
 
     @Override
+    public int getSize() {
+        return PlayerInventory.SLOT_OFFHAND + 1;
+    }
+
+    @Override
     public ItemStack[] getStorageContents() {
         return asCraftMirror(getInventory().getNonEquipmentItems());
     }
