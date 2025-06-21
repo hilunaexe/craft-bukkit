@@ -21,6 +21,11 @@ public class CraftSignSide implements SignSide {
         this.signText = signText;
     }
 
+    public void discardLines() {
+        originalLines = null;
+        lines = null;
+    }
+
     @NotNull
     @Override
     public String[] getLines() {

@@ -20,16 +20,14 @@ import org.bukkit.craftbukkit.CraftLootTable;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 
 public class CraftVault extends CraftBlockEntityState<VaultBlockEntity> implements Vault {
-    private final CraftVaultConfiguration config;
+    private CraftVaultConfiguration config;
 
     public CraftVault(World world, VaultBlockEntity tileEntity) {
         super(world, tileEntity);
-        this.config = new CraftVaultConfiguration(tileEntity.getConfig());
     }
 
     protected CraftVault(CraftVault state, Location location) {
         super(state, location);
-        this.config = state.config;
     }
 
     @Override
@@ -95,6 +93,17 @@ public class CraftVault extends CraftBlockEntityState<VaultBlockEntity> implemen
     }
 
     @Override
+    protected void load(VaultBlockEntity tileEntity) {
+        super.load(tileEntity);
+        if (config == null) {
+            config = new CraftVaultConfiguration();
+        }
+        if (tileEntity != null) {
+            config.loadFromConfig(tileEntity.getConfig());
+        }
+    }
+
+    @Override
     protected void applyTo(VaultBlockEntity tileEntity) {
         super.applyTo(tileEntity);
 
@@ -120,7 +129,7 @@ public class CraftVault extends CraftBlockEntityState<VaultBlockEntity> implemen
         private PlayerDetector playerDetector;
         private net.minecraft.world.level.block.entity.trialspawner.PlayerDetector.a entitySelector;
 
-        private CraftVaultConfiguration(VaultConfig minecraft) {
+        private void loadFromConfig(VaultConfig minecraft) {
             this.lootTable = minecraft.lootTable();
             this.activationRange = minecraft.activationRange();
             this.deactivationRange = minecraft.deactivationRange();

@@ -18,19 +18,15 @@ import org.bukkit.spawner.TrialSpawnerConfiguration;
 
 public class CraftTrialSpawner extends CraftBlockEntityState<TrialSpawnerBlockEntity> implements TrialSpawner {
 
-    private final CraftTrialSpawnerConfiguration normalConfig;
-    private final CraftTrialSpawnerConfiguration ominousConfig;
+    private CraftTrialSpawnerConfiguration normalConfig;
+    private CraftTrialSpawnerConfiguration ominousConfig;
 
     public CraftTrialSpawner(World world, TrialSpawnerBlockEntity tileEntity) {
         super(world, tileEntity);
-        this.normalConfig = new CraftTrialSpawnerConfiguration(tileEntity.getTrialSpawner().normalConfig(), getSnapshot(), getRegistryAccess());
-        this.ominousConfig = new CraftTrialSpawnerConfiguration(tileEntity.getTrialSpawner().ominousConfig(), getSnapshot(), getRegistryAccess());
     }
 
     protected CraftTrialSpawner(CraftTrialSpawner state, Location location) {
         super(state, location);
-        this.normalConfig = state.normalConfig;
-        this.ominousConfig = state.ominousConfig;
     }
 
     @Override
@@ -148,6 +144,21 @@ public class CraftTrialSpawner extends CraftBlockEntityState<TrialSpawnerBlockEn
     @Override
     public TrialSpawnerConfiguration getOminousConfiguration() {
        return ominousConfig;
+    }
+
+    @Override
+    protected void load(TrialSpawnerBlockEntity tileEntity) {
+        super.load(tileEntity);
+        if (normalConfig == null) {
+            normalConfig = new CraftTrialSpawnerConfiguration(getSnapshot(), getRegistryAccess());
+        }
+        if (ominousConfig == null) {
+            ominousConfig = new CraftTrialSpawnerConfiguration(getSnapshot(), getRegistryAccess());
+        }
+        if (tileEntity != null) {
+            normalConfig.loadFromConfig(tileEntity.getTrialSpawner().normalConfig());
+            ominousConfig.loadFromConfig(tileEntity.getTrialSpawner().ominousConfig());
+        }
     }
 
     @Override

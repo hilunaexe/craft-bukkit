@@ -128,6 +128,17 @@ public class CraftSign<T extends TileEntitySign> extends CraftBlockEntityState<T
     }
 
     @Override
+    protected void load(T tileEntity) {
+        super.load(tileEntity);
+        if (front != null) {
+            front.discardLines();
+        }
+        if (back != null) {
+            back.discardLines();
+        }
+    }
+
+    @Override
     protected void applyTo(T sign) {
         getSnapshot().setText(front.applyLegacyStringToSignSide(), true);
         getSnapshot().setText(back.applyLegacyStringToSignSide(), false);

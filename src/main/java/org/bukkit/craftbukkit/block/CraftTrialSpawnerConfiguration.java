@@ -43,10 +43,12 @@ public class CraftTrialSpawnerConfiguration implements TrialSpawnerConfiguration
     private WeightedList<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> lootTablesToEject;
     private ResourceKey<net.minecraft.world.level.storage.loot.LootTable> itemsToDropWhenOminous;
 
-    public CraftTrialSpawnerConfiguration(TrialSpawnerConfig minecraft, TrialSpawnerBlockEntity snapshot, IRegistryCustom registry) {
+    public CraftTrialSpawnerConfiguration(TrialSpawnerBlockEntity snapshot, IRegistryCustom registry) {
         this.snapshot = snapshot;
         this.registry = registry;
+    }
 
+    void loadFromConfig(TrialSpawnerConfig minecraft) {
         this.spawnRange = minecraft.spawnRange();
         this.totalMobs = minecraft.totalMobs();
         this.simultaneousMobs = minecraft.simultaneousMobs();

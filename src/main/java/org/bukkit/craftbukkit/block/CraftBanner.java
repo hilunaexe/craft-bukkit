@@ -26,7 +26,7 @@ public class CraftBanner extends CraftBlockEntityState<TileEntityBanner> impleme
     protected CraftBanner(CraftBanner state, Location location) {
         super(state, location);
         this.base = state.getBaseColor();
-        this.patterns = state.getPatterns();
+        this.patterns = new ArrayList<>(state.getPatterns());
     }
 
     @Override
