@@ -19,3 +19,16 @@
          }
  
          this.playSound(SoundEffects.SKELETON_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
+@@ -236,8 +246,10 @@
+     }
+ 
+     @Override
+-    public void onEquipItem(EnumItemSlot enumitemslot, ItemStack itemstack, ItemStack itemstack1) {
+-        super.onEquipItem(enumitemslot, itemstack, itemstack1);
++    // CraftBukkit start
++    public void onEquipItem(EnumItemSlot enumitemslot, ItemStack itemstack, ItemStack itemstack1, boolean silent) {
++        super.onEquipItem(enumitemslot, itemstack, itemstack1, silent);
++        // CraftBukkit end
+         if (!this.level().isClientSide) {
+             this.reassessWeaponGoal();
+         }
