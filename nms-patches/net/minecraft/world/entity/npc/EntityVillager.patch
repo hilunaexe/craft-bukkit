@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/npc/EntityVillager.java
 +++ b/net/minecraft/world/entity/npc/EntityVillager.java
-@@ -93,6 +93,15 @@
+@@ -92,6 +92,15 @@
  import net.minecraft.world.phys.AxisAlignedBB;
  import org.slf4j.Logger;
  
@@ -16,7 +16,7 @@
  public class EntityVillager extends EntityVillagerAbstract implements ReputationHandler, VillagerDataHolder {
  
      private static final Logger LOGGER = LogUtils.getLogger();
-@@ -130,15 +139,18 @@
+@@ -129,15 +138,18 @@
      private boolean assignProfessionWhenSpawned;
      private static final ImmutableList<MemoryModuleType<?>> MEMORY_TYPES = ImmutableList.of(MemoryModuleType.HOME, MemoryModuleType.JOB_SITE, MemoryModuleType.POTENTIAL_JOB_SITE, MemoryModuleType.MEETING_POINT, MemoryModuleType.NEAREST_LIVING_ENTITIES, MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES, MemoryModuleType.VISIBLE_VILLAGER_BABIES, MemoryModuleType.NEAREST_PLAYERS, MemoryModuleType.NEAREST_VISIBLE_PLAYER, MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER, MemoryModuleType.NEAREST_VISIBLE_WANTED_ITEM, MemoryModuleType.ITEM_PICKUP_COOLDOWN_TICKS, new MemoryModuleType[]{MemoryModuleType.WALK_TARGET, MemoryModuleType.LOOK_TARGET, MemoryModuleType.INTERACTION_TARGET, MemoryModuleType.BREED_TARGET, MemoryModuleType.PATH, MemoryModuleType.DOORS_TO_CLOSE, MemoryModuleType.NEAREST_BED, MemoryModuleType.HURT_BY, MemoryModuleType.HURT_BY_ENTITY, MemoryModuleType.NEAREST_HOSTILE, MemoryModuleType.SECONDARY_JOB_SITE, MemoryModuleType.HIDING_PLACE, MemoryModuleType.HEARD_BELL_TIME, MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE, MemoryModuleType.LAST_SLEPT, MemoryModuleType.LAST_WOKEN, MemoryModuleType.LAST_WORKED_AT_POI, MemoryModuleType.GOLEM_DETECTED_RECENTLY});
      private static final ImmutableList<SensorType<? extends Sensor<? super EntityVillager>>> SENSOR_TYPES = ImmutableList.of(SensorType.NEAREST_LIVING_ENTITIES, SensorType.NEAREST_PLAYERS, SensorType.NEAREST_ITEMS, SensorType.NEAREST_BED, SensorType.HURT_BY, SensorType.VILLAGER_HOSTILES, SensorType.VILLAGER_BABIES, SensorType.SECONDARY_POIS, SensorType.GOLEM_DETECTED);
@@ -39,7 +39,7 @@
  
      public EntityVillager(EntityTypes<? extends EntityVillager> entitytypes, World world) {
          this(entitytypes, world, VillagerType.PLAINS);
-@@ -151,7 +163,9 @@
+@@ -150,7 +162,9 @@
      public EntityVillager(EntityTypes<? extends EntityVillager> entitytypes, World world, Holder<VillagerType> holder) {
          super(entitytypes, world);
          this.foodLevel = 0;
@@ -50,7 +50,7 @@
          this.lastGossipDecayTime = 0L;
          this.villagerXp = 0;
          this.lastRestockGameTime = 0L;
-@@ -166,7 +180,7 @@
+@@ -165,7 +179,7 @@
  
      @Override
      public BehaviorController<EntityVillager> getBrain() {
@@ -59,7 +59,7 @@
      }
  
      @Override
-@@ -251,7 +265,7 @@
+@@ -250,7 +264,7 @@
                      this.increaseProfessionLevelOnUpdate = false;
                  }
  
@@ -68,7 +68,7 @@
              }
          }
  
-@@ -369,7 +383,13 @@
+@@ -368,7 +382,13 @@
          this.updateDemand();
  
          for (MerchantRecipe merchantrecipe : this.getOffers()) {
@@ -83,7 +83,7 @@
          }
  
          this.resendOffersToTradingPlayer();
-@@ -428,7 +448,13 @@
+@@ -427,7 +447,13 @@
  
          if (i > 0) {
              for (MerchantRecipe merchantrecipe : this.getOffers()) {
@@ -98,7 +98,7 @@
              }
          }
  
-@@ -501,7 +527,7 @@
+@@ -500,7 +526,7 @@
          this.entityData.set(EntityVillager.DATA_VILLAGER_DATA, (VillagerData) valueinput.read("VillagerData", VillagerData.CODEC).orElseGet(EntityVillager::createDefaultVillagerData));
          this.foodLevel = valueinput.getByteOr("FoodLevel", (byte) 0);
          this.gossips.clear();
@@ -107,7 +107,7 @@
          Reputation reputation = this.gossips;
  
          Objects.requireNonNull(this.gossips);
-@@ -778,7 +804,7 @@
+@@ -777,7 +803,7 @@
                  entitywitch1.finalizeSpawn(worldserver, worldserver.getCurrentDifficultyAt(entitywitch1.blockPosition()), EntitySpawnReason.CONVERSION, (GroupDataEntity) null);
                  entitywitch1.setPersistenceRequired();
                  this.releaseAllPois();
@@ -116,7 +116,7 @@
  
              if (entitywitch == null) {
                  super.thunderHit(worldserver, entitylightning);
-@@ -826,7 +852,7 @@
+@@ -825,7 +851,7 @@
      @Override
      protected void updateTrades() {
          VillagerData villagerdata = this.getVillagerData();
@@ -125,7 +125,7 @@
  
          if (resourcekey != null) {
              Int2ObjectMap<VillagerTrades.IMerchantRecipeOption[]> int2objectmap;
-@@ -865,7 +891,7 @@
+@@ -864,7 +890,7 @@
  
          if (this.lastGossipDecayTime == 0L) {
              this.lastGossipDecayTime = i;
@@ -134,7 +134,7 @@
              this.gossips.decay();
              this.lastGossipDecayTime = i;
          }
-@@ -880,7 +906,7 @@
+@@ -879,7 +905,7 @@
              }).limit(5L).toList();
  
              if (list1.size() >= j) {
@@ -143,7 +143,7 @@
                      list.forEach(SensorGolemLastSeen::golemDetected);
                  }
              }
-@@ -893,15 +919,18 @@
+@@ -892,15 +918,18 @@
  
      @Override
      public void onReputationEventFrom(ReputationEvent reputationevent, Entity entity) {
