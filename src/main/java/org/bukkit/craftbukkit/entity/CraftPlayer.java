@@ -40,6 +40,7 @@ import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.core.BlockPosition;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPosition;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.EnumProtocol;
 import net.minecraft.network.chat.IChatBaseComponent;
 import net.minecraft.network.chat.PlayerChatMessage;
@@ -87,6 +88,7 @@ import net.minecraft.network.protocol.game.PacketPlayOutUpdateHealth;
 import net.minecraft.network.protocol.game.PacketPlayOutWorldEvent;
 import net.minecraft.network.protocol.game.PacketPlayOutWorldParticles;
 import net.minecraft.resources.MinecraftKey;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.AdvancementDataPlayer;
 import net.minecraft.server.level.EntityPlayer;
 import net.minecraft.server.level.PlayerChunkMap;
@@ -2346,5 +2348,27 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
         if (getHandle().connection == null) return;
 
         getHandle().connection.send(ClientboundClearDialogPacket.INSTANCE);
+    }
+
+    @Override
+    public void showDialog(NamespacedKey dialog) {
+        Preconditions.checkArgument(dialog != null, "Dialog cannot be null");
+
+        ResourceKey key = ResourceKey.create(Registries.DIALOG, CraftNamespacedKey.toMinecraft(dialog));
+        Optional<Holder<net.minecraft.server.dialog.Dialog>> nms = getHandle().registryAccess().lookupOrThrow(Registries.DIALOG).get(key);
+
+        showDialog(nms.orElseThrow(() -> new IllegalArgumentException("Dialog does not exist on server: " + dialog)));
+    }
+
+    private void showDialog(Holder<net.minecraft.server.dialog.Dialog> dialog) {
+        if (getHandle().connection == null) {
+            return;
+        }
+
+        if (dialog == null) {
+            return;
+        }
+
+        getHandle().openDialog(dialog);
     }
 }
