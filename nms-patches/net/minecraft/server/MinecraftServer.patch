@@ -474,7 +474,7 @@
 -        this.updateMobSpawningFlags();
 +        // CraftBukkit start
 +        // this.updateMobSpawningFlags();
-+        worldserver.setSpawnSettings(this.isSpawningMonsters());
++        // worldserver.setSpawnSettings(this.isSpawningMonsters()); // SPIGOT-8080: Handled by forceDifficulty (main worlds) or CraftServer#createWorld
 +
 +        this.forceTicks = false;
 +        // CraftBukkit end
