@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.block;
 
-import net.minecraft.world.level.block.ChiseledBookShelfBlock;
+import net.minecraft.world.level.block.SelectableSlotContainer;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.phys.Vec2F;
 import org.bukkit.Location;
@@ -74,8 +74,8 @@ public class CraftChiseledBookshelf extends CraftBlockEntityState<ChiseledBookSh
     }
 
     private static int getHitSlot(Vec2F vec2f) {
-        int i = vec2f.y >= 0.5F ? 0 : 1;
-        int j = ChiseledBookShelfBlock.getSection(vec2f.x);
+        int i = SelectableSlotContainer.getSection(1.0F - vec2f.y, 2); // rows
+        int j = SelectableSlotContainer.getSection(vec2f.x, 3); // columns
 
         return j + i * 3;
     }

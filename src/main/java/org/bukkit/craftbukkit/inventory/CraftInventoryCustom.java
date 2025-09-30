@@ -164,16 +164,6 @@ public class CraftInventoryCustom extends CraftInventory {
         }
 
         @Override
-        public void startOpen(EntityHuman entityHuman) {
-
-        }
-
-        @Override
-        public void stopOpen(EntityHuman entityHuman) {
-
-        }
-
-        @Override
         public void clearContent() {
             items.clear();
         }

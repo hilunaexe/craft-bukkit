@@ -3,11 +3,10 @@ package org.bukkit.craftbukkit.generator;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPosition;
-import net.minecraft.core.IRegistry;
-import net.minecraft.world.level.biome.BiomeBase;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.IBlockData;
 import net.minecraft.world.level.chunk.ChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import org.bukkit.Material;
 import org.bukkit.block.Biome;
 import org.bukkit.block.data.BlockData;
@@ -25,11 +24,11 @@ public final class OldCraftChunkData implements ChunkGenerator.ChunkData {
     private final int minHeight;
     private final int maxHeight;
     private final ChunkSection[] sections;
-    private final IRegistry<BiomeBase> biomes;
+    private final PalettedContainerFactory biomes;
     private Set<BlockPosition> tiles;
     private final Set<BlockPosition> lights = new HashSet<>();
 
-    public OldCraftChunkData(int minHeight, int maxHeight, IRegistry<BiomeBase> biomes) {
+    public OldCraftChunkData(int minHeight, int maxHeight, PalettedContainerFactory biomes) {
         this.minHeight = minHeight;
         this.maxHeight = maxHeight;
         this.biomes = biomes;

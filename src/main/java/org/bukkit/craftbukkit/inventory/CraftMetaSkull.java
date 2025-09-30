@@ -105,13 +105,15 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
         if (hasOwner()) {
             // SPIGOT-6558: Set initial textures
             tag.put(SKULL_PROFILE, profile);
-            // Fill in textures
-            PlayerProfile ownerProfile = new CraftPlayerProfile(profile); // getOwnerProfile may return null
-            if (ownerProfile.getTextures().isEmpty()) {
-                ownerProfile.update().thenAccept((filledProfile) -> {
-                    setOwnerProfile(filledProfile);
-                    tag.put(SKULL_PROFILE, profile);
-                });
+            // Fill in textures if not a dynamic profile
+            if (!(profile instanceof ResolvableProfile.Dynamic)) {
+                PlayerProfile ownerProfile = new CraftPlayerProfile(profile); // getOwnerProfile may return null
+                if (ownerProfile.getTextures().isEmpty()) {
+                    ownerProfile.update().thenAccept((filledProfile) -> {
+                        setOwnerProfile(filledProfile);
+                        tag.put(SKULL_PROFILE, profile);
+                    });
+                }
             }
         }
 
@@ -147,8 +149,8 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
     @Override
     public OfflinePlayer getOwningPlayer() {
         if (hasOwner()) {
-            if (profile.id().filter(u -> !u.equals(SystemUtils.NIL_UUID)).isPresent()) {
-                return Bukkit.getOfflinePlayer(profile.id().get());
+            if (!profile.partialProfile().id().equals(SystemUtils.NIL_UUID)) {
+                return Bukkit.getOfflinePlayer(profile.partialProfile().id());
             }
 
             if (profile.name().filter(s -> !s.isEmpty()).isPresent()) {
@@ -168,7 +170,7 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
         if (name == null) {
             setProfile(null);
         } else {
-            setProfile(new ResolvableProfile(new GameProfile(SystemUtils.NIL_UUID, name)));
+            setProfile(ResolvableProfile.createResolved(new GameProfile(SystemUtils.NIL_UUID, name)));
         }
 
         return true;
@@ -179,9 +181,9 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
         if (owner == null) {
             setProfile(null);
         } else if (owner instanceof CraftPlayer craftPlayer) {
-            setProfile(new ResolvableProfile(craftPlayer.getProfile()));
+            setProfile(ResolvableProfile.createResolved(craftPlayer.getProfile()));
         } else {
-            setProfile(new ResolvableProfile(new GameProfile(owner.getUniqueId(), (owner.getName() == null) ? "" : owner.getName())));
+            setProfile(ResolvableProfile.createResolved(new GameProfile(owner.getUniqueId(), (owner.getName() == null) ? "" : owner.getName())));
         }
 
         return true;

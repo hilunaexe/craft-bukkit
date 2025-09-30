@@ -1,6 +1,5 @@
 package org.bukkit.craftbukkit;
 
-import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.Codec;
 import java.io.File;
 import java.time.Duration;
@@ -14,10 +13,13 @@ import java.util.UUID;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.EntityPlayer;
 import net.minecraft.server.level.WorldServer;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.WhiteListEntry;
 import net.minecraft.stats.ServerStatisticManager;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.WorldData;
 import net.minecraft.world.level.storage.WorldNBTStorage;
 import net.minecraft.world.phys.Vec2F;
 import net.minecraft.world.phys.Vec3D;
@@ -43,11 +45,11 @@ import org.bukkit.profile.PlayerProfile;
 
 @SerializableAs("Player")
 public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializable {
-    private final GameProfile profile;
+    private final NameAndId profile;
     private final CraftServer server;
     private final WorldNBTStorage storage;
 
-    protected CraftOfflinePlayer(CraftServer server, GameProfile profile) {
+    protected CraftOfflinePlayer(CraftServer server, NameAndId profile) {
         this.server = server;
         this.profile = profile;
         this.storage = server.console.playerDataStorage;
@@ -67,8 +69,8 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
         }
 
         // This might not match lastKnownName but if not it should be more correct
-        if (!profile.getName().isEmpty()) {
-            return profile.getName();
+        if (!profile.name().isEmpty()) {
+            return profile.name();
         }
 
         ValueInput data = getBukkitData();
@@ -82,7 +84,7 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
 
     @Override
     public UUID getUniqueId() {
-        return profile.getId();
+        return profile.id();
     }
 
     @Override
@@ -158,7 +160,7 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
     public Map<String, Object> serialize() {
         Map<String, Object> result = new LinkedHashMap<>();
 
-        result.put("UUID", profile.getId().toString());
+        result.put("UUID", profile.id().toString());
 
         return result;
     }
@@ -174,7 +176,7 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
 
     @Override
     public String toString() {
-        return getClass().getSimpleName() + "[UUID=" + profile.getId() + "]";
+        return getClass().getSimpleName() + "[UUID=" + profile.id() + "]";
     }
 
     @Override
@@ -203,7 +205,9 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
     }
 
     private ValueInput getData() {
-        return storage.load(profile.getName(), profile.getId().toString(), ProblemReporter.DISCARDING, server.getServer().registryAccess()).orElse(null);
+        return storage.load(profile).map((nbttagcompound) -> {
+            return TagValueInput.create(ProblemReporter.DISCARDING, server.console.registryAccess(), nbttagcompound);
+        }).get();
     }
 
     private ValueInput getBukkitData() {
@@ -297,14 +301,15 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
         ValueInput data = getData();
         if (data == null) return null;
 
-        EntityPlayer.RespawnConfig respawn = data.read("respawn", EntityPlayer.RespawnConfig.CODEC).orElse(null);
-        if (respawn != null) {
+        EntityPlayer.RespawnConfig respawnConfig = data.read("respawn", EntityPlayer.RespawnConfig.CODEC).orElse(null);
+        if (respawnConfig != null) {
+            WorldData.a respawn = respawnConfig.respawnData();
             WorldServer world = server.getServer().getLevel(respawn.dimension());
             if (world == null) {
                 world = server.getServer().overworld();
             }
 
-            return CraftLocation.toBukkit(respawn.pos(), world.getWorld(), respawn.angle(), 0.0F);
+            return CraftLocation.toBukkit(respawn.pos(), world.getWorld(), respawn.yaw(), respawn.pitch());
         }
 
         if (data.read("SpawnX", Codec.INT).isPresent() && data.read("SpawnY", Codec.INT).isPresent() && data.read("SpawnZ", Codec.INT).isPresent()) {

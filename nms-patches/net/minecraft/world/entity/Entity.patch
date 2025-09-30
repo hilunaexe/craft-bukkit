@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -151,8 +151,69 @@
+@@ -153,8 +153,69 @@
  import org.jetbrains.annotations.Contract;
  import org.slf4j.Logger;
  
@@ -43,7 +43,7 @@
 +import org.bukkit.plugin.PluginManager;
 +// CraftBukkit end
 +
- public abstract class Entity implements SyncedDataHolder, INamableTileEntity, EntityAccess, ScoreHolder, DataComponentGetter {
+ public abstract class Entity implements SyncedDataHolder, DebugValueSource, INamableTileEntity, ItemOwner, EntityAccess, ScoreHolder, DataComponentGetter {
  
 +    // CraftBukkit start
 +    private static final int CURRENT_LEVEL = 2;
@@ -70,7 +70,7 @@
      private static final Logger LOGGER = LogUtils.getLogger();
      public static final String TAG_ID = "id";
      public static final String TAG_UUID = "UUID";
-@@ -284,6 +345,30 @@
+@@ -287,6 +348,30 @@
      private final LongSet visitedBlocks;
      private final InsideBlockEffectApplier.a insideEffectCollector;
      private CustomData customData;
@@ -101,7 +101,7 @@
  
      public Entity(EntityTypes<?> entitytypes, World world) {
          this.id = Entity.ENTITY_COUNTER.incrementAndGet();
-@@ -401,12 +486,18 @@
+@@ -408,12 +493,18 @@
      }
  
      public void kill(WorldServer worldserver) {
@@ -122,7 +122,7 @@
      }
  
      protected abstract void defineSynchedData(DataWatcher.a datawatcher_a);
-@@ -415,6 +506,16 @@
+@@ -422,6 +513,16 @@
          return this.entityData;
      }
  
@@ -139,7 +139,7 @@
      public boolean equals(Object object) {
          return object instanceof Entity ? ((Entity) object).id == this.id : false;
      }
-@@ -424,7 +525,13 @@
+@@ -431,7 +532,13 @@
      }
  
      public void remove(Entity.RemovalReason entity_removalreason) {
@@ -154,7 +154,7 @@
      }
  
      public void onClientRemoval() {}
-@@ -432,6 +539,12 @@
+@@ -439,6 +546,12 @@
      public void onRemoval(Entity.RemovalReason entity_removalreason) {}
  
      public void setPose(EntityPose entitypose) {
@@ -167,7 +167,7 @@
          this.entityData.set(Entity.DATA_POSE, entitypose);
      }
  
-@@ -456,6 +569,33 @@
+@@ -463,6 +576,33 @@
      }
  
      protected void setRot(float f, float f1) {
@@ -201,7 +201,7 @@
          this.setYRot(f % 360.0F);
          this.setXRot(f1 % 360.0F);
      }
-@@ -501,6 +641,15 @@
+@@ -508,6 +648,15 @@
          this.baseTick();
      }
  
@@ -217,7 +217,7 @@
      public void baseTick() {
          GameProfilerFiller gameprofilerfiller = Profiler.get();
  
-@@ -514,7 +663,7 @@
+@@ -521,7 +670,7 @@
              --this.boardingCooldown;
          }
  
@@ -226,7 +226,7 @@
          if (this.canSpawnSprintParticle()) {
              this.spawnSprintParticle();
          }
-@@ -544,6 +693,10 @@
+@@ -551,6 +700,10 @@
  
          if (this.isInLava()) {
              this.fallDistance *= 0.5D;
@@ -237,7 +237,7 @@
          }
  
          this.checkBelowWorld();
-@@ -555,7 +708,7 @@
+@@ -562,7 +715,7 @@
          world = this.level();
          if (world instanceof WorldServer worldserver1) {
              if (this instanceof Leashable) {
@@ -246,7 +246,7 @@
              }
          }
  
-@@ -598,7 +751,22 @@
+@@ -605,7 +758,22 @@
  
      public void lavaIgnite() {
          if (!this.fireImmune()) {
@@ -270,7 +270,7 @@
          }
      }
  
-@@ -609,7 +777,7 @@
+@@ -616,7 +784,7 @@
              if (world instanceof WorldServer) {
                  WorldServer worldserver = (WorldServer) world;
  
@@ -279,7 +279,7 @@
                      worldserver.playSound((Entity) null, this.getX(), this.getY(), this.getZ(), SoundEffects.GENERIC_BURN, this.getSoundSource(), 0.4F, 2.0F + this.random.nextFloat() * 0.4F);
                  }
              }
-@@ -622,6 +790,22 @@
+@@ -629,6 +797,22 @@
      }
  
      public final void igniteForSeconds(float f) {
@@ -302,7 +302,7 @@
          this.igniteForTicks(MathHelper.floor(f * 20.0F));
      }
  
-@@ -646,7 +830,7 @@
+@@ -653,7 +837,7 @@
      }
  
      protected void onBelowWorld() {
@@ -311,7 +311,7 @@
      }
  
      public boolean isFree(double d0, double d1, double d2) {
-@@ -789,6 +973,28 @@
+@@ -802,6 +986,28 @@
                      }
                  }
  
@@ -340,7 +340,7 @@
                  if (!this.level().isClientSide() || this.isLocalInstanceAuthoritative()) {
                      Entity.MovementEmission entity_movementemission = this.getMovementEmission();
  
-@@ -1188,6 +1394,20 @@
+@@ -1213,6 +1419,20 @@
          return SoundEffects.GENERIC_SPLASH;
      }
  
@@ -361,7 +361,7 @@
      private void checkInsideBlocks(List<Entity.c> list, InsideBlockEffectApplier.a insideblockeffectapplier_a) {
          if (this.isAffectedByBlocks()) {
              LongSet longset = this.visitedBlocks;
-@@ -1699,6 +1919,7 @@
+@@ -1777,6 +1997,7 @@
          this.yo = d1;
          this.zo = d4;
          this.setPos(d3, d1, d4);
@@ -369,7 +369,7 @@
      }
  
      public void snapTo(Vec3D vec3d) {
-@@ -1951,6 +2172,12 @@
+@@ -2029,6 +2250,12 @@
          return false;
      }
  
@@ -382,7 +382,7 @@
      public void awardKillScore(Entity entity, DamageSource damagesource) {
          if (entity instanceof EntityPlayer) {
              CriterionTriggers.ENTITY_KILLED_PLAYER.trigger((EntityPlayer) entity, this, damagesource);
-@@ -1979,16 +2206,22 @@
+@@ -2057,16 +2284,22 @@
      }
  
      public boolean saveAsPassenger(ValueOutput valueoutput) {
@@ -407,7 +407,7 @@
                  return true;
              }
          }
-@@ -1999,14 +2232,34 @@
+@@ -2077,14 +2310,34 @@
      }
  
      public void saveWithoutId(ValueOutput valueoutput) {
@@ -446,7 +446,7 @@
              valueoutput.store("Rotation", Vec2F.CODEC, new Vec2F(this.getYRot(), this.getXRot()));
              valueoutput.putDouble("fall_distance", this.fallDistance);
              valueoutput.putShort("Fire", (short) this.remainingFireTicks);
-@@ -2014,7 +2267,28 @@
+@@ -2092,7 +2345,28 @@
              valueoutput.putBoolean("OnGround", this.onGround());
              valueoutput.putBoolean("Invulnerable", this.invulnerable);
              valueoutput.putInt("PortalCooldown", this.portalCooldown);
@@ -476,7 +476,7 @@
              valueoutput.storeNullable("CustomName", ComponentSerialization.CODEC, this.getCustomName());
              if (this.isCustomNameVisible()) {
                  valueoutput.putBoolean("CustomNameVisible", this.isCustomNameVisible());
-@@ -2050,14 +2324,14 @@
+@@ -2128,14 +2402,14 @@
                  valueoutput.store("data", CustomData.CODEC, this.customData);
              }
  
@@ -493,7 +493,7 @@
                          valueoutput_b.discardLast();
                      }
                  }
-@@ -2067,6 +2341,11 @@
+@@ -2145,6 +2419,11 @@
                  }
              }
  
@@ -505,7 +505,7 @@
          } catch (Throwable throwable) {
              CrashReport crashreport = CrashReport.forThrowable(throwable, "Saving entity NBT");
              CrashReportSystemDetails crashreportsystemdetails = crashreport.addCategory("Entity being saved");
-@@ -2106,7 +2385,7 @@
+@@ -2184,7 +2463,7 @@
                  if (Double.isFinite((double) this.getYRot()) && Double.isFinite((double) this.getXRot())) {
                      this.reapplyPosition();
                      this.setRot(this.getYRot(), this.getXRot());
@@ -514,7 +514,7 @@
                      this.setCustomNameVisible(valueinput.getBooleanOr("CustomNameVisible", false));
                      this.setSilent(valueinput.getBooleanOr("Silent", false));
                      this.setNoGravity(valueinput.getBooleanOr("NoGravity", false));
-@@ -2115,7 +2394,7 @@
+@@ -2193,7 +2472,7 @@
                      this.hasVisualFire = valueinput.getBooleanOr("HasVisualFire", false);
                      this.customData = (CustomData) valueinput.read("data", CustomData.CODEC).orElse(CustomData.EMPTY);
                      this.tags.clear();
@@ -523,7 +523,7 @@
                      Set set = this.tags;
  
                      Objects.requireNonNull(this.tags);
-@@ -2131,6 +2410,45 @@
+@@ -2209,6 +2488,45 @@
              } else {
                  throw new IllegalStateException("Entity has invalid position");
              }
@@ -569,8 +569,8 @@
          } catch (Throwable throwable) {
              CrashReport crashreport = CrashReport.forThrowable(throwable, "Loading entity NBT");
              CrashReportSystemDetails crashreportsystemdetails = crashreport.addCategory("Entity being loaded");
-@@ -2152,6 +2470,12 @@
-         return entitytypes.canSerialize() && minecraftkey != null ? minecraftkey.toString() : null;
+@@ -2230,6 +2548,12 @@
+         return !entitytypes.canSerialize() ? null : minecraftkey.toString();
      }
  
 +    // CraftBukkit start - allow excluding certain data when saving
@@ -582,7 +582,7 @@
      protected abstract void readAdditionalSaveData(ValueInput valueinput);
  
      protected abstract void addAdditionalSaveData(ValueOutput valueoutput);
-@@ -2176,9 +2500,22 @@
+@@ -2249,9 +2573,22 @@
          if (itemstack.isEmpty()) {
              return null;
          } else {
@@ -605,7 +605,7 @@
              worldserver.addFreshEntity(entityitem);
              return entityitem;
          }
-@@ -2264,6 +2601,12 @@
+@@ -2337,6 +2674,12 @@
  
                  if (leashable2.getLeashHolder() == entityhuman) {
                      if (!this.level().isClientSide()) {
@@ -618,7 +618,7 @@
                          if (entityhuman.hasInfiniteMaterials()) {
                              leashable2.removeLeash();
                          } else {
-@@ -2281,6 +2624,13 @@
+@@ -2354,6 +2697,13 @@
  
                  if (itemstack1.is(Items.LEAD) && !(leashable2.getLeashHolder() instanceof EntityHuman)) {
                      if (!this.level().isClientSide() && leashable2.canHaveALeashAttachedTo(entityhuman)) {
@@ -632,7 +632,7 @@
                          if (leashable2.isLeashed()) {
                              leashable2.dropLeash();
                          }
-@@ -2299,7 +2649,7 @@
+@@ -2372,7 +2722,7 @@
      }
  
      public boolean shearOffAllLeashConnections(@Nullable EntityHuman entityhuman) {
@@ -641,7 +641,7 @@
  
          if (flag) {
              World world = this.level();
-@@ -2315,17 +2665,29 @@
+@@ -2388,17 +2738,29 @@
      }
  
      public boolean dropAllLeashConnections(@Nullable EntityHuman entityhuman) {
@@ -671,7 +671,7 @@
              leashable1.dropLeash();
          }
  
-@@ -2354,7 +2716,9 @@
+@@ -2427,7 +2789,9 @@
                  if (world instanceof WorldServer) {
                      WorldServer worldserver = (WorldServer) world;
  
@@ -681,7 +681,7 @@
                      CriterionTriggers.PLAYER_SHEARED_EQUIPMENT.trigger((EntityPlayer) entityhuman, itemstack1, entityinsentient);
                  }
  
-@@ -2427,7 +2791,7 @@
+@@ -2500,7 +2864,7 @@
              return false;
          } else if (!entity.couldAcceptPassenger()) {
              return false;
@@ -690,7 +690,7 @@
              return false;
          } else {
              for (Entity entity1 = entity; entity1.vehicle != null; entity1 = entity1.vehicle) {
-@@ -2437,6 +2801,27 @@
+@@ -2510,6 +2874,27 @@
              }
  
              if (flag || this.canRide(entity) && entity.canAddPassenger(this)) {
@@ -718,16 +718,21 @@
                  if (this.isPassenger()) {
                      this.stopRiding();
                  }
-@@ -2472,7 +2857,7 @@
+@@ -2549,7 +2934,12 @@
              Entity entity = this.vehicle;
  
              this.vehicle = null;
 -            entity.removePassenger(this);
-+            if (!entity.removePassenger(this)) this.vehicle = entity; // CraftBukkit
-         }
++            // CraftBukkit start
++            if (!entity.removePassenger(this)) {
++                this.vehicle = entity;
++                return;
++            }
++            // CraftBukkit end
+             Entity.RemovalReason entity_removalreason = this.getRemovalReason();
  
-     }
-@@ -2503,10 +2888,38 @@
+             if (entity_removalreason == null || entity_removalreason.shouldDestroy()) {
+@@ -2584,10 +2974,38 @@
          }
      }
  
@@ -767,24 +772,24 @@
              if (this.passengers.size() == 1 && this.passengers.get(0) == entity) {
                  this.passengers = ImmutableList.of();
              } else {
-@@ -2518,6 +2931,7 @@
+@@ -2598,6 +3016,7 @@
+ 
              entity.boardingCooldown = 60;
-             this.gameEvent(GameEvent.ENTITY_DISMOUNT, entity);
          }
 +        return true; // CraftBukkit
      }
  
      protected boolean canAddPassenger(Entity entity) {
-@@ -2612,7 +3026,7 @@
+@@ -2709,7 +3128,7 @@
                      if (teleporttransition != null) {
                          WorldServer worldserver1 = teleporttransition.newLevel();
  
--                        if (worldserver.getServer().isLevelEnabled(worldserver1) && (worldserver1.dimension() == worldserver.dimension() || this.canTeleport(worldserver, worldserver1))) {
-+                        if (this instanceof EntityPlayer || (worldserver1 != null && (worldserver1.dimension() == worldserver.dimension() || this.canTeleport(worldserver, worldserver1)))) { // CraftBukkit - always call event for players
+-                        if (worldserver.getServer().isAllowedToEnterPortal(worldserver1) && (worldserver1.dimension() == worldserver.dimension() || this.canTeleport(worldserver, worldserver1))) {
++                        if (this instanceof EntityPlayer || (worldserver1 != null && worldserver.getServer().isAllowedToEnterPortal(worldserver1) && (worldserver1.dimension() == worldserver.dimension() || this.canTeleport(worldserver, worldserver1)))) { // CraftBukkit - always call event for players
                              this.teleport(teleporttransition);
                          }
                      }
-@@ -2719,6 +3133,13 @@
+@@ -2816,6 +3235,13 @@
      }
  
      public void setSwimming(boolean flag) {
@@ -798,7 +803,7 @@
          this.setSharedFlag(4, flag);
      }
  
-@@ -2772,8 +3193,12 @@
+@@ -2869,8 +3295,12 @@
          return this.getTeam() != null ? this.getTeam().isAlliedTo(scoreboardteambase) : false;
      }
  
@@ -812,7 +817,7 @@
      }
  
      public boolean getSharedFlag(int i) {
-@@ -2792,7 +3217,7 @@
+@@ -2889,7 +3319,7 @@
      }
  
      public int getMaxAirSupply() {
@@ -821,7 +826,7 @@
      }
  
      public int getAirSupply() {
-@@ -2800,7 +3225,18 @@
+@@ -2897,7 +3327,18 @@
      }
  
      public void setAirSupply(int i) {
@@ -841,7 +846,7 @@
      }
  
      public void clearFreeze() {
-@@ -2831,11 +3267,40 @@
+@@ -2928,11 +3369,40 @@
  
      public void thunderHit(WorldServer worldserver, EntityLightning entitylightning) {
          this.setRemainingFireTicks(this.remainingFireTicks + 1);
@@ -884,7 +889,7 @@
      }
  
      public void onAboveBubbleColumn(boolean flag, BlockPosition blockposition) {
-@@ -3015,10 +3480,22 @@
+@@ -3112,10 +3582,22 @@
  
      @Nullable
      public Entity teleport(TeleportTransition teleporttransition) {
@@ -908,7 +913,7 @@
                  worldserver = teleporttransition.newLevel();
                  boolean flag = worldserver.dimension() != worldserver1.dimension();
  
-@@ -3080,8 +3557,12 @@
+@@ -3178,8 +3660,12 @@
          } else {
              entity2.restoreFrom(this);
              this.removeAfterChangingDimensions();
@@ -916,13 +921,13 @@
 +            this.getBukkitEntity().setHandle(entity2);
 +            entity2.bukkitEntity = this.getBukkitEntity();
 +            // CraftBukkit end
-             entity2.teleportSetPosition(PositionMoveRotation.of(teleporttransition), teleporttransition.relatives());
+             entity2.teleportSetPosition(PositionMoveRotation.of(this), PositionMoveRotation.of(teleporttransition), teleporttransition.relatives());
 -            worldserver1.addDuringTeleport(entity2);
 +            if (this.inWorld) worldserver1.addDuringTeleport(entity2); // CraftBukkit - Don't spawn the new entity if the current entity isn't spawned
  
              for (Entity entity3 : list1) {
-                 entity3.startRiding(entity2, true);
-@@ -3160,8 +3641,9 @@
+                 entity3.startRiding(entity2, true, false);
+@@ -3266,8 +3752,9 @@
      }
  
      protected void removeAfterChangingDimensions() {
@@ -933,7 +938,7 @@
              leashable.removeLeash();
          }
  
-@@ -3179,6 +3661,20 @@
+@@ -3285,6 +3772,20 @@
          return BlockPortalShape.getRelativePosition(blockutil_rectangle, enumdirection_enumaxis, this.position(), this.getDimensions(this.getPose()));
      }
  
@@ -954,7 +959,7 @@
      public boolean canUsePortal(boolean flag) {
          return (flag || !this.isPassenger()) && this.isAlive();
      }
-@@ -3303,8 +3799,14 @@
+@@ -3409,8 +3910,14 @@
          return (Boolean) this.entityData.get(Entity.DATA_CUSTOM_NAME_VISIBLE);
      }
  
@@ -971,7 +976,7 @@
  
          return entity != null;
      }
-@@ -3426,7 +3928,26 @@
+@@ -3532,7 +4039,26 @@
      }
  
      public final void setBoundingBox(AxisAlignedBB axisalignedbb) {
@@ -999,7 +1004,7 @@
      }
  
      public final float getEyeHeight(EntityPose entitypose) {
-@@ -3639,8 +4160,37 @@
+@@ -3751,8 +4277,37 @@
          return 0;
      }
  
@@ -1033,12 +1038,12 @@
 +    // CraftBukkit end
 +
      public CommandListenerWrapper createCommandSourceStackForNameResolution(WorldServer worldserver) {
--        return new CommandListenerWrapper(ICommandListener.NULL, this.position(), this.getRotationVector(), worldserver, 0, this.getName().getString(), this.getDisplayName(), worldserver.getServer(), this);
-+        return new CommandListenerWrapper(commandSource, this.position(), this.getRotationVector(), worldserver, 0, this.getName().getString(), this.getDisplayName(), worldserver.getServer(), this); // CraftBukkit
+-        return new CommandListenerWrapper(ICommandListener.NULL, this.position(), this.getRotationVector(), worldserver, 0, this.getPlainTextName(), this.getDisplayName(), worldserver.getServer(), this);
++        return new CommandListenerWrapper(commandSource, this.position(), this.getRotationVector(), worldserver, 0, this.getPlainTextName(), this.getDisplayName(), worldserver.getServer(), this); // CraftBukkit
      }
  
      public void lookAt(ArgumentAnchor.Anchor argumentanchor_anchor, Vec3D vec3d) {
-@@ -3701,6 +4251,11 @@
+@@ -3813,6 +4368,11 @@
                                      vec3d = vec3d.add(vec3d1);
                                      ++k1;
                                  }
@@ -1050,7 +1055,7 @@
                              }
                          }
                      }
-@@ -4009,6 +4564,14 @@
+@@ -4121,6 +4681,14 @@
  
      @Override
      public final void setRemoved(Entity.RemovalReason entity_removalreason) {

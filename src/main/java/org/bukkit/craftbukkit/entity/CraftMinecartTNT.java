@@ -62,14 +62,14 @@ public final class CraftMinecartTNT extends CraftMinecart implements ExplosiveMi
 
     @Override
     public void explode() {
-        getHandle().explode(getHandle().getDeltaMovement().horizontalDistanceSqr());
+        getHandle().explode(null, getHandle().getDeltaMovement().horizontalDistanceSqr());
     }
 
     @Override
     public void explode(double power) {
         Preconditions.checkArgument(0 <= power && power <= 5, "Power must be in range [0, 5] (got %s)", power);
 
-        getHandle().explode(power);
+        getHandle().explode(null, power);
     }
 
     @Override

@@ -69,6 +69,7 @@ import net.minecraft.world.level.chunk.ProtoChunkExtension;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.storage.SavedFile;
+import net.minecraft.world.level.storage.WorldData;
 import net.minecraft.world.phys.AxisAlignedBB;
 import net.minecraft.world.phys.MovingObjectPosition;
 import net.minecraft.world.phys.Vec3D;
@@ -187,22 +188,27 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public Location getSpawnLocation() {
-        BlockPosition spawn = world.getSharedSpawnPos();
-        float yaw = world.getSharedSpawnAngle();
-        return CraftLocation.toBukkit(spawn, this, yaw, 0);
+        WorldData.a respawnData = world.getRespawnData();
+        WorldServer spawnWorld = world.getServer().getLevel(respawnData.dimension());
+        return CraftLocation.toBukkit(respawnData.pos(), (spawnWorld != null) ? spawnWorld.getWorld() : this, respawnData.yaw(), respawnData.pitch());
     }
 
     @Override
     public boolean setSpawnLocation(Location location) {
         Preconditions.checkArgument(location != null, "location");
+        World spawnWorld = location.getWorld();
 
-        return equals(location.getWorld()) ? setSpawnLocation(location.getBlockX(), location.getBlockY(), location.getBlockZ(), location.getYaw()) : false;
+        return setSpawnLocation((spawnWorld != null) ? spawnWorld : this, location.getBlockX(), location.getBlockY(), location.getBlockZ(), location.getYaw(), location.getPitch());
     }
 
     @Override
     public boolean setSpawnLocation(int x, int y, int z, float angle) {
+        return setSpawnLocation(this, x, y, z, angle, 0.0F);
+    }
+
+    private boolean setSpawnLocation(World spawnWorld, int x, int y, int z, float yaw, float pitch) {
         try {
-            world.setDefaultSpawnPos(new BlockPosition(x, y, z), angle);
+            world.setRespawnData(WorldData.a.of(((CraftWorld) spawnWorld).getHandle().dimension(), new BlockPosition(x, y, z), yaw, pitch));
             return true;
         } catch (Exception e) {
             return false;
@@ -438,7 +444,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         Preconditions.checkNotNull(plugin, "null plugin");
 
         TicketStorage chunkDistanceManager = this.world.getChunkSource().ticketStorage;
-        chunkDistanceManager.removeTicketIf((pos, ticket) -> ticket.getType() == TicketType.PLUGIN_TICKET && Objects.equals(ticket.key, plugin), null);
+        chunkDistanceManager.removeTicketIf((ticket, i) -> ticket.getType() == TicketType.PLUGIN_TICKET && Objects.equals(ticket.key, plugin), null);
     }
 
     @Override
@@ -736,7 +742,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         }
 
         net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
-        return !world.explode0(entity, Explosion.getDefaultDamageSource(world, entity), null, x, y, z, power, setFire, explosionType, Particles.EXPLOSION, Particles.EXPLOSION_EMITTER, SoundEffects.GENERIC_EXPLODE).wasCanceled;
+        return !world.explode0(entity, Explosion.getDefaultDamageSource(world, entity), null, x, y, z, power, setFire, explosionType, Particles.EXPLOSION, Particles.EXPLOSION_EMITTER, net.minecraft.world.level.World.DEFAULT_EXPLOSION_BLOCK_PARTICLES, SoundEffects.GENERIC_EXPLODE).wasCanceled;
     }
 
     @Override
@@ -1178,12 +1184,12 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public boolean getPVP() {
-        return world.pvpMode;
+        return world.getGameRules().getBoolean(GameRules.RULE_PVP);
     }
 
     @Override
     public void setPVP(boolean pvp) {
-        world.pvpMode = pvp;
+        world.getGameRules().getRule(GameRules.RULE_PVP).set(pvp, world);
     }
 
     public void playEffect(Player player, Effect effect, int data) {
@@ -1267,12 +1273,12 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public void setSpawnFlags(boolean allowMonsters, boolean allowAnimals) {
-        world.getChunkSource().setSpawnSettings(allowMonsters, allowAnimals);
+        world.getChunkSource().setSpawnSettings(allowMonsters);
     }
 
     @Override
     public boolean getAllowAnimals() {
-        return world.getChunkSource().spawnFriendlies;
+        return true;
     }
 
     @Override
@@ -1342,16 +1348,11 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public boolean getKeepSpawnInMemory() {
-        return getGameRuleValue(GameRule.SPAWN_CHUNK_RADIUS) > 0;
+        return false;
     }
 
     @Override
     public void setKeepSpawnInMemory(boolean keepLoaded) {
-        if (keepLoaded) {
-            setGameRule(GameRule.SPAWN_CHUNK_RADIUS, getGameRuleDefault(GameRule.SPAWN_CHUNK_RADIUS));
-        } else {
-            setGameRule(GameRule.SPAWN_CHUNK_RADIUS, 0);
-        }
     }
 
     @Override
@@ -1693,7 +1694,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         PacketPlayOutEntitySound packet = new PacketPlayOutEntitySound(CraftSound.bukkitToMinecraftHolder(sound), net.minecraft.sounds.SoundCategory.valueOf(category.name()), craftEntity.getHandle(), volume, pitch, seed);
         PlayerChunkMap.EntityTracker entityTracker = getHandle().getChunkSource().chunkMap.entityMap.get(entity.getEntityId());
         if (entityTracker != null) {
-            entityTracker.broadcastAndSend(packet);
+            entityTracker.sendToTrackingPlayersAndSelf(packet);
         }
     }
 
@@ -1704,7 +1705,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         PacketPlayOutEntitySound packet = new PacketPlayOutEntitySound(Holder.direct(SoundEffect.createVariableRangeEvent(MinecraftKey.parse(sound))), net.minecraft.sounds.SoundCategory.valueOf(category.name()), craftEntity.getHandle(), volume, pitch, seed);
         PlayerChunkMap.EntityTracker entityTracker = getHandle().getChunkSource().chunkMap.entityMap.get(entity.getEntityId());
         if (entityTracker != null) {
-            entityTracker.broadcastAndSend(packet);
+            entityTracker.sendToTrackingPlayersAndSelf(packet);
         }
     }
 

@@ -302,7 +302,7 @@ final class CraftPlayerTextures implements PlayerTextures {
     @Override
     public int hashCode() {
         Property property = getProperty();
-        return (property == null) ? 0 : CraftProfileProperty.hashCode(property);
+        return (property == null) ? 0 : property.hashCode();
     }
 
     @Override
@@ -312,6 +312,6 @@ final class CraftPlayerTextures implements PlayerTextures {
         CraftPlayerTextures other = (CraftPlayerTextures) obj;
         Property property = getProperty();
         Property otherProperty = other.getProperty();
-        return CraftProfileProperty.equals(property, otherProperty);
+        return Objects.equals(property, otherProperty);
     }
 }

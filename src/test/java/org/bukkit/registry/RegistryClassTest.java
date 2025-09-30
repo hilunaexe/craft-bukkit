@@ -520,6 +520,12 @@ public class RegistryClassTest {
             } catch (NoSuchFieldException e) {
                 missingKeys.add(minecraftKey);
             }
+
+            String keyName = minecraftKey.getPath();
+            // These don't have fields
+            if (keyName.startsWith("exposed") || keyName.startsWith("weathered") || keyName.startsWith("oxidized") || keyName.startsWith("waxed")) {
+                missingKeys.remove(minecraftKey);
+            }
         }
 
         assertTrue(missingKeys.isEmpty(), String.format("""

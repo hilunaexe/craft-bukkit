@@ -7,7 +7,6 @@ import net.minecraft.server.packs.IResourcePack;
 import net.minecraft.server.packs.metadata.pack.ResourcePackInfo;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.repository.ResourcePackLoader;
-import net.minecraft.util.InclusiveRange;
 import org.bukkit.Bukkit;
 import org.bukkit.FeatureFlag;
 import org.bukkit.NamespacedKey;
@@ -15,6 +14,7 @@ import org.bukkit.craftbukkit.CraftFeatureFlag;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.util.CraftChatMessage;
 import org.bukkit.packs.DataPack;
+import org.bukkit.packs.DataPackFormat;
 
 public class CraftDataPack implements DataPack {
 
@@ -24,7 +24,13 @@ public class CraftDataPack implements DataPack {
     public CraftDataPack(ResourcePackLoader handler) {
         this.handle = handler;
         try (IResourcePack iresourcepack = this.handle.resources.openPrimary(this.handle.location())) {
-            this.resourcePackInfo = iresourcepack.getMetadataSection(ResourcePackInfo.TYPE);
+            ResourcePackInfo resourcepackinfo = iresourcepack.getMetadataSection(ResourcePackInfo.SERVER_TYPE);
+
+            if (resourcepackinfo == null) {
+                resourcepackinfo = iresourcepack.getMetadataSection(ResourcePackInfo.FALLBACK_TYPE);
+            }
+
+            this.resourcePackInfo = resourcepackinfo;
         } catch (IOException e) { // This is already called in NMS then if in NMS not happen is secure this not throw here
             throw new RuntimeException(e);
         }
@@ -50,17 +56,27 @@ public class CraftDataPack implements DataPack {
 
     @Override
     public int getPackFormat() {
-        return this.resourcePackInfo.packFormat();
+        return getMaxSupportedPackFormat();
     }
 
     @Override
     public int getMinSupportedPackFormat() {
-        return this.resourcePackInfo.supportedFormats().orElse(new InclusiveRange<>(this.getPackFormat())).minInclusive();
+        return this.resourcePackInfo.supportedFormats().minInclusive().major();
     }
 
     @Override
     public int getMaxSupportedPackFormat() {
-        return this.resourcePackInfo.supportedFormats().orElse(new InclusiveRange<>(this.getPackFormat())).maxInclusive();
+        return this.resourcePackInfo.supportedFormats().maxInclusive().major();
+    }
+
+    @Override
+    public DataPackFormat getMinSupportedFormat() {
+        return new CraftDataPackFormat(this.resourcePackInfo.supportedFormats().minInclusive());
+    }
+
+    @Override
+    public DataPackFormat getMaxSupportedFormat() {
+        return new CraftDataPackFormat(this.resourcePackInfo.supportedFormats().maxInclusive());
     }
 
     @Override
@@ -74,6 +90,7 @@ public class CraftDataPack implements DataPack {
             case COMPATIBLE -> Compatibility.COMPATIBLE;
             case TOO_NEW -> Compatibility.NEW;
             case TOO_OLD -> Compatibility.OLD;
+            case UNKNOWN -> Compatibility.UNKNOWN;
         };
     }
 

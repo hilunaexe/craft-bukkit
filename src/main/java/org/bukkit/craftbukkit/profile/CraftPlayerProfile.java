@@ -2,24 +2,25 @@ package org.bukkit.craftbukkit.profile;
 
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Iterables;
+import com.google.common.collect.LinkedListMultimap;
+import com.google.common.collect.Multimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.authlib.yggdrasil.ProfileResult;
+import com.mojang.datafixers.util.Either;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.SystemUtils;
 import net.minecraft.server.dedicated.DedicatedServer;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.item.component.ResolvableProfile;
 import org.apache.commons.lang.StringUtils;
 import org.bukkit.Bukkit;
@@ -27,6 +28,7 @@ import org.bukkit.configuration.serialization.SerializableAs;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.configuration.ConfigSerializationUtil;
 import org.bukkit.profile.PlayerProfile;
+import org.bukkit.profile.PlayerSkinPatch;
 import org.bukkit.profile.PlayerTextures;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -37,8 +39,8 @@ public final class CraftPlayerProfile implements PlayerProfile {
     public static GameProfile validateSkullProfile(@Nonnull GameProfile gameProfile) {
         // The GameProfile needs to contain either both a uuid and textures, or a name.
         // The GameProfile always has a name or a uuid, so checking if it has a name is sufficient.
-        boolean isValidSkullProfile = (gameProfile.getName() != null)
-                || gameProfile.getProperties().containsKey(CraftPlayerTextures.PROPERTY_NAME);
+        boolean isValidSkullProfile = (gameProfile.name() != null)
+                || gameProfile.properties().containsKey(CraftPlayerTextures.PROPERTY_NAME);
         Preconditions.checkArgument(isValidSkullProfile, "The skull profile is missing a name or textures!");
         return gameProfile;
     }
@@ -47,21 +49,22 @@ public final class CraftPlayerProfile implements PlayerProfile {
     public static ResolvableProfile validateSkullProfile(@Nonnull ResolvableProfile resolvableProfile) {
         // The ResolvableProfile needs to contain either both a uuid and textures, or a name.
         boolean isValidSkullProfile = (resolvableProfile.name().isPresent())
-                || (resolvableProfile.id().isPresent() || resolvableProfile.properties().containsKey(CraftPlayerTextures.PROPERTY_NAME));
+                || (resolvableProfile.partialProfile().id().equals(SystemUtils.NIL_UUID) || resolvableProfile.partialProfile().properties().containsKey(CraftPlayerTextures.PROPERTY_NAME));
         Preconditions.checkArgument(isValidSkullProfile, "The skull profile is missing a name or textures!");
         return resolvableProfile;
     }
 
     @Nullable
     public static Property getProperty(@Nonnull GameProfile profile, String propertyName) {
-        return Iterables.getFirst(profile.getProperties().get(propertyName), null);
+        return Iterables.getFirst(profile.properties().get(propertyName), null);
     }
 
     private final UUID uniqueId;
     private final String name;
 
-    private final PropertyMap properties = new PropertyMap();
+    private final Multimap<String, Property> properties = LinkedListMultimap.create();
     private final CraftPlayerTextures textures = new CraftPlayerTextures(this);
+    private CraftPlayerSkinPatch skinPatch = new CraftPlayerSkinPatch();
 
     private CraftPlayerProfile(UUID uniqueId, String name, boolean applyPreconditions) {
         if (applyPreconditions) {
@@ -75,24 +78,29 @@ public final class CraftPlayerProfile implements PlayerProfile {
         this(uniqueId, name, true);
     }
 
+    public CraftPlayerProfile(NameAndId nameandid) {
+        this(nameandid.id(), nameandid.name());
+    }
+
     // The ResolvableProfile used in Components can have just the properties then need ignore all checks internally
     @ApiStatus.Internal
     public CraftPlayerProfile(@Nonnull ResolvableProfile resolvableProfile) {
-        this(resolvableProfile.id().orElse(null), resolvableProfile.name().orElse(null), false);
-        this.properties.putAll(resolvableProfile.properties());
+        this(resolvableProfile.partialProfile());
+        this.skinPatch = new CraftPlayerSkinPatch(resolvableProfile.skinPatch());
     }
 
     // The Map of properties of the given GameProfile is not immutable. This captures a snapshot of the properties of
     // the given GameProfile at the time this CraftPlayerProfile is created.
     public CraftPlayerProfile(@Nonnull GameProfile gameProfile) {
-        this(gameProfile.getId(), gameProfile.getName());
-        this.properties.putAll(gameProfile.getProperties());
+        this(gameProfile.id(), gameProfile.name());
+        this.properties.putAll(gameProfile.properties());
     }
 
     private CraftPlayerProfile(@Nonnull CraftPlayerProfile other) {
         this(other.uniqueId, other.name);
         this.properties.putAll(other.properties);
         this.textures.copyFrom(other.textures);
+        this.skinPatch = new CraftPlayerSkinPatch(other.skinPatch);
     }
 
     @Override
@@ -141,6 +149,20 @@ public final class CraftPlayerProfile implements PlayerProfile {
     }
 
     @Override
+    public PlayerSkinPatch getSkinPatch() {
+        return skinPatch;
+    }
+
+    @Override
+    public void setSkinPatch(PlayerSkinPatch patch) {
+        if (patch == null) {
+            this.skinPatch = new CraftPlayerSkinPatch();
+        } else {
+            this.skinPatch = new CraftPlayerSkinPatch(patch);
+        }
+    }
+
+    @Override
     public boolean isComplete() {
         return (getUniqueId() != null) && (getName() != null) && !textures.isEmpty();
     }
@@ -155,13 +177,13 @@ public final class CraftPlayerProfile implements PlayerProfile {
         GameProfile profile = this.buildGameProfile();
 
         // If missing, look up the uuid by name:
-        if (profile.getId().equals(SystemUtils.NIL_UUID)) {
-            profile = server.getProfileCache().get(profile.getName()).orElse(profile);
+        if (profile.id().equals(SystemUtils.NIL_UUID)) {
+            profile = server.services().nameToIdCache().get(profile.name()).map((resolved) -> new GameProfile(resolved.id(), resolved.name())).orElse(profile);
         }
 
         // Look up properties such as the textures:
-        if (!profile.getId().equals(SystemUtils.NIL_UUID)) {
-            ProfileResult newProfile = server.getSessionService().fetchProfile(profile.getId(), true);
+        if (!profile.id().equals(SystemUtils.NIL_UUID)) {
+            ProfileResult newProfile = server.services().sessionService().fetchProfile(profile.id(), true);
             if (newProfile != null) {
                 profile = newProfile.profile();
             }
@@ -175,7 +197,7 @@ public final class CraftPlayerProfile implements PlayerProfile {
     @Nonnull
     public ResolvableProfile buildResolvableProfile() {
         rebuildDirtyProperties();
-        return new ResolvableProfile(Optional.ofNullable(this.name), Optional.ofNullable(this.uniqueId), this.properties);
+        return new ResolvableProfile.Static(Either.left(buildGameProfile()), skinPatch.toMinecraft());
     }
 
     // This always returns a new GameProfile instance to ensure that property changes to the original or previously
@@ -183,9 +205,13 @@ public final class CraftPlayerProfile implements PlayerProfile {
     @Nonnull
     public GameProfile buildGameProfile() {
         rebuildDirtyProperties();
-        GameProfile profile = new GameProfile(uniqueId, name);
-        profile.getProperties().putAll(properties);
+        GameProfile profile = new GameProfile(uniqueId, name, new PropertyMap(properties));
         return profile;
+    }
+
+    @Nonnull
+    public NameAndId buildNameAndId() {
+        return new NameAndId(uniqueId, name);
     }
 
     @Override
@@ -197,20 +223,10 @@ public final class CraftPlayerProfile implements PlayerProfile {
         builder.append(", name=");
         builder.append(name);
         builder.append(", properties=");
-        builder.append(toString(properties));
+        builder.append(properties);
+        builder.append(", skinPatch=");
+        builder.append(skinPatch);
         builder.append("]");
-        return builder.toString();
-    }
-
-    private static String toString(@Nonnull PropertyMap propertyMap) {
-        StringBuilder builder = new StringBuilder();
-        builder.append("{");
-        propertyMap.asMap().forEach((propertyName, properties) -> {
-            builder.append(propertyName);
-            builder.append("=");
-            builder.append(properties.stream().map(CraftProfileProperty::toString).collect(Collectors.joining(",", "[", "]")));
-        });
-        builder.append("}");
         return builder.toString();
     }
 
@@ -223,25 +239,9 @@ public final class CraftPlayerProfile implements PlayerProfile {
 
         rebuildDirtyProperties();
         other.rebuildDirtyProperties();
-        if (!equals(properties, other.properties)) return false;
+        if (!Objects.equals(properties, other.properties)) return false;
+        if (!Objects.equals(skinPatch, other.skinPatch)) return false;
         return true;
-    }
-
-    private static boolean equals(@Nonnull PropertyMap propertyMap, @Nonnull PropertyMap other) {
-        if (propertyMap.size() != other.size()) return false;
-        // We take the order of properties into account here, because it is
-        // also relevant in the serialized and NBT forms of GameProfiles.
-        Iterator<Property> iterator1 = propertyMap.values().iterator();
-        Iterator<Property> iterator2 = other.values().iterator();
-        while (iterator1.hasNext()) {
-            if (!iterator2.hasNext()) return false;
-            Property property1 = iterator1.next();
-            Property property2 = iterator2.next();
-            if (!CraftProfileProperty.equals(property1, property2)) {
-                return false;
-            }
-        }
-        return !iterator2.hasNext();
     }
 
     @Override
@@ -250,15 +250,8 @@ public final class CraftPlayerProfile implements PlayerProfile {
         int result = 1;
         result = 31 * result + Objects.hashCode(uniqueId);
         result = 31 * result + Objects.hashCode(name);
-        result = 31 * result + hashCode(properties);
-        return result;
-    }
-
-    private static int hashCode(PropertyMap propertyMap) {
-        int result = 1;
-        for (Property property : propertyMap.values()) {
-            result = 31 * result + CraftProfileProperty.hashCode(property);
-        }
+        result = 31 * result + Objects.hashCode(properties);
+        result = 31 * result + Objects.hashCode(skinPatch);
         return result;
     }
 
@@ -282,6 +275,9 @@ public final class CraftPlayerProfile implements PlayerProfile {
             this.properties.forEach((propertyName, property) -> propertiesData.add(CraftProfileProperty.serialize(property)));
             map.put("properties", propertiesData);
         }
+        if (!this.skinPatch.isEmpty()) {
+            map.put("patch", this.skinPatch);
+        }
         return map;
     }
 
@@ -298,6 +294,11 @@ public final class CraftPlayerProfile implements PlayerProfile {
                 Property property = CraftProfileProperty.deserialize((Map<?, ?>) propertyData);
                 profile.properties.put(property.name(), property);
             }
+        }
+
+        PlayerSkinPatch patch = ConfigSerializationUtil.getObject(PlayerSkinPatch.class, map, "patch", true);
+        if (patch != null) {
+            profile.skinPatch = new CraftPlayerSkinPatch(patch);
         }
 
         return profile;

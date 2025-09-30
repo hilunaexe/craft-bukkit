@@ -2,13 +2,16 @@ package org.bukkit.craftbukkit.inventory;
 
 import com.google.common.collect.ImmutableMap.Builder;
 import com.google.common.collect.Sets;
+import com.mojang.serialization.Codec;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.DynamicOpsNBT;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.component.TypedEntityData;
 import org.bukkit.Material;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
 
@@ -24,8 +27,9 @@ public class CraftMetaEntityTag extends CraftMetaItem {
             Material.PAINTING
     );
 
-    static final ItemMetaKeyType<CustomData> ENTITY_TAG = new ItemMetaKeyType<>(DataComponents.ENTITY_DATA, "EntityTag", "entity-tag");
-    NBTTagCompound entityTag;
+    static final ItemMetaKeyType<TypedEntityData<EntityTypes<?>>> ENTITY_TAG = new ItemMetaKeyType<>(DataComponents.ENTITY_DATA, "EntityTag", "entity-tag");
+    static final Codec<TypedEntityData<EntityTypes<?>>> ENTITY_TAG_CODEC = TypedEntityData.codec(EntityTypes.CODEC);
+    TypedEntityData<EntityTypes<?>> entityTag;
 
     CraftMetaEntityTag(CraftMetaItem meta) {
         super(meta);
@@ -42,7 +46,7 @@ public class CraftMetaEntityTag extends CraftMetaItem {
         super(tag);
 
         getOrEmpty(tag, ENTITY_TAG).ifPresent((nbt) -> {
-            entityTag = nbt.copyTag();
+            entityTag = nbt;
         });
     }
 
@@ -55,14 +59,16 @@ public class CraftMetaEntityTag extends CraftMetaItem {
         super.deserializeInternal(tag, context);
 
         tag.getCompound(ENTITY_TAG.NBT).ifPresent((entityTag) -> {
-            this.entityTag = entityTag;
+            ENTITY_TAG_CODEC.decode(DynamicOpsNBT.INSTANCE, entityTag).ifSuccess((result) -> {
+                this.entityTag = result.getFirst();
+            });
         });
     }
 
     @Override
     void serializeInternal(Map<String, NBTBase> internalTags) {
-        if (entityTag != null && !entityTag.isEmpty()) {
-            internalTags.put(ENTITY_TAG.NBT, entityTag);
+        if (entityTag != null) {
+            internalTags.put(ENTITY_TAG.NBT, ENTITY_TAG_CODEC.encodeStart(DynamicOpsNBT.INSTANCE, entityTag).getOrThrow());
         }
     }
 
@@ -71,7 +77,7 @@ public class CraftMetaEntityTag extends CraftMetaItem {
         super.applyToItem(tag);
 
         if (entityTag != null) {
-            tag.put(ENTITY_TAG, CustomData.of(entityTag));
+            tag.put(ENTITY_TAG, entityTag);
         }
     }
 
@@ -131,7 +137,7 @@ public class CraftMetaEntityTag extends CraftMetaItem {
         CraftMetaEntityTag clone = (CraftMetaEntityTag) super.clone();
 
         if (entityTag != null) {
-            clone.entityTag = entityTag.copy();
+            clone.entityTag = TypedEntityData.of(entityTag.type(), entityTag.copyTagWithoutId());
         }
 
         return clone;

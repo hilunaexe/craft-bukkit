@@ -47,6 +47,8 @@ public class FieldRename {
             case "org/bukkit/attribute/Attribute" -> convertAttributeName(apiVersion, from).replace('.', '_');
             case "org/bukkit/map/MapCursor$Type" -> convertMapCursorTypeName(apiVersion, from);
             case "org/bukkit/inventory/ItemFlag" -> convertItemFlagName(apiVersion, from);
+            case "org/bukkit/inventory/BlockType" -> convertBlockTypeName(apiVersion, from);
+            case "org/bukkit/inventory/ItemType" -> convertItemTypeName(apiVersion, from);
             default -> from;
         };
     }
@@ -450,5 +452,33 @@ public class FieldRename {
     public static ItemFlag valueOf_ItemFlag(String name) {
         // We don't have version-specific changes, so just use current, and don't inject a version
         return ItemFlag.valueOf(convertItemFlagName(ApiVersion.CURRENT, name));
+    }
+
+    // BlockType
+    private static final FieldRenameData BLOCK_TYPE_DATA = FieldRenameData.Builder.newBuilder()
+            .forAllVersions()
+            .withKeyRename()
+            .change("CHAIN", "IRON_CHAIN")
+            .build();
+
+    public static final BiFunction<NamespacedKey, ApiVersion, NamespacedKey> BLOCK_TYPE_RENAME = BLOCK_TYPE_DATA::getReplacement;
+
+    @DoNotReroute
+    public static String convertBlockTypeName(ApiVersion version, String from) {
+        return BLOCK_TYPE_DATA.getReplacement(version, from);
+    }
+
+    // ItemType
+    private static final FieldRenameData ITEM_TYPE_DATA = FieldRenameData.Builder.newBuilder()
+            .forAllVersions()
+            .withKeyRename()
+            .change("CHAIN", "IRON_CHAIN")
+            .build();
+
+    public static final BiFunction<NamespacedKey, ApiVersion, NamespacedKey> ITEM_TYPE_RENAME = ITEM_TYPE_DATA::getReplacement;
+
+    @DoNotReroute
+    public static String convertItemTypeName(ApiVersion version, String from) {
+        return ITEM_TYPE_DATA.getReplacement(version, from);
     }
 }

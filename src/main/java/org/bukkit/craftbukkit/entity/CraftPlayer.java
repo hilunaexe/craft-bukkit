@@ -94,6 +94,7 @@ import net.minecraft.server.level.EntityPlayer;
 import net.minecraft.server.level.PlayerChunkMap;
 import net.minecraft.server.level.WorldServer;
 import net.minecraft.server.network.PlayerConnection;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.WhiteListEntry;
 import net.minecraft.sounds.SoundEffect;
 import net.minecraft.util.ProblemReporter;
@@ -115,8 +116,10 @@ import net.minecraft.world.level.border.IWorldBorderListener;
 import net.minecraft.world.level.saveddata.maps.MapIcon;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.WorldMap;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.WorldData;
 import org.bukkit.BanEntry;
 import org.bukkit.BanList;
 import org.bukkit.Bukkit;
@@ -209,6 +212,7 @@ import org.jetbrains.annotations.NotNull;
 public class CraftPlayer extends CraftHumanEntity implements Player {
     private long firstPlayed = 0;
     private long lastPlayed = 0;
+    private String lastKnownName;
     private boolean hasPlayedBefore = false;
     private final ConversationTracker conversationTracker = new ConversationTracker();
     private final Set<String> channels = new HashSet<String>();
@@ -231,6 +235,10 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
         return getHandle().getGameProfile();
     }
 
+    private NameAndId nameAndId() {
+        return getHandle().nameAndId();
+    }
+
     @Override
     public void remove() {
         // Will lead to an inconsistent player state if we remove the player as any other entity.
@@ -239,7 +247,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
 
     @Override
     public boolean isOp() {
-        return server.getHandle().isOp(getProfile());
+        return server.getHandle().isOp(nameAndId());
     }
 
     @Override
@@ -247,9 +255,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
         if (value == isOp()) return;
 
         if (value) {
-            server.getHandle().op(getProfile());
+            server.getHandle().op(nameAndId());
         } else {
-            server.getHandle().deop(getProfile());
+            server.getHandle().deop(nameAndId());
         }
 
         perm.recalculatePermissions();
@@ -262,7 +270,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
 
     @Override
     public PlayerProfile getPlayerProfile() {
-        return new CraftPlayerProfile(getProfile());
+        return new CraftPlayerProfile(nameAndId());
     }
 
     @Override
@@ -511,7 +519,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
         if (getHandle().connection == null) return;
 
         // Do not directly assign here, from the packethandler we'll assign it.
-        getHandle().connection.send(new PacketPlayOutSpawnPosition(CraftLocation.toBlockPosition(loc), loc.getYaw()));
+        getHandle().connection.send(new PacketPlayOutSpawnPosition(WorldData.a.of(((CraftWorld) loc.getWorld()).getHandle().dimension(), CraftLocation.toBlockPosition(loc), loc.getYaw(), loc.getPitch())));
     }
 
     @Override
@@ -935,35 +943,35 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
     private IWorldBorderListener createWorldBorderListener() {
         return new IWorldBorderListener() {
             @Override
-            public void onBorderSizeSet(net.minecraft.world.level.border.WorldBorder border, double size) {
+            public void onSetSize(net.minecraft.world.level.border.WorldBorder border, double size) {
                 getHandle().connection.send(new ClientboundSetBorderSizePacket(border));
             }
 
             @Override
-            public void onBorderSizeLerping(net.minecraft.world.level.border.WorldBorder border, double size, double newSize, long time) {
+            public void onLerpSize(net.minecraft.world.level.border.WorldBorder border, double size, double newSize, long time) {
                 getHandle().connection.send(new ClientboundSetBorderLerpSizePacket(border));
             }
 
             @Override
-            public void onBorderCenterSet(net.minecraft.world.level.border.WorldBorder border, double x, double z) {
+            public void onSetCenter(net.minecraft.world.level.border.WorldBorder border, double x, double z) {
                 getHandle().connection.send(new ClientboundSetBorderCenterPacket(border));
             }
 
             @Override
-            public void onBorderSetWarningTime(net.minecraft.world.level.border.WorldBorder border, int warningTime) {
+            public void onSetWarningTime(net.minecraft.world.level.border.WorldBorder border, int warningTime) {
                 getHandle().connection.send(new ClientboundSetBorderWarningDelayPacket(border));
             }
 
             @Override
-            public void onBorderSetWarningBlocks(net.minecraft.world.level.border.WorldBorder border, int warningBlocks) {
+            public void onSetWarningBlocks(net.minecraft.world.level.border.WorldBorder border, int warningBlocks) {
                 getHandle().connection.send(new ClientboundSetBorderWarningDistancePacket(border));
             }
 
             @Override
-            public void onBorderSetDamagePerBlock(net.minecraft.world.level.border.WorldBorder border, double damage) {} // NO OP
+            public void onSetDamagePerBlock(net.minecraft.world.level.border.WorldBorder border, double damage) {} // NO OP
 
             @Override
-            public void onBorderSetDamageSafeZOne(net.minecraft.world.level.border.WorldBorder border, double blocks) {} // NO OP
+            public void onSetSafeZone(net.minecraft.world.level.border.WorldBorder border, double blocks) {} // NO OP
         };
     }
 
@@ -1126,7 +1134,10 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
 
     @Override
     public void loadData() {
-        server.getHandle().playerIo.load(getHandle(), ProblemReporter.DISCARDING);
+        Optional<ValueInput> optional = server.getHandle().playerIo.load(nameAndId()).map((nbttagcompound) -> {
+            return TagValueInput.create(ProblemReporter.DISCARDING, getHandle().registryAccess(), nbttagcompound);
+        });
+        optional.ifPresent(getHandle()::load);
     }
 
     @Override
@@ -1163,14 +1174,14 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
             return null;
         }
 
-        WorldServer world = getHandle().server.getLevel(respawnConfig.dimension());
-        BlockPosition bed = respawnConfig.pos();
+        WorldServer world = getHandle().server.getLevel(respawnConfig.respawnData().dimension());
+        BlockPosition bed = respawnConfig.respawnData().pos();
 
         if (world != null && bed != null) {
             Optional<EntityPlayer.RespawnPosAngle> spawnLoc = EntityPlayer.findRespawnAndUseSpawnBlock(world, respawnConfig, true);
             if (spawnLoc.isPresent()) {
                 EntityPlayer.RespawnPosAngle vec = spawnLoc.get();
-                return CraftLocation.toBukkit(vec.position(), world.getWorld(), vec.yaw(), 0);
+                return CraftLocation.toBukkit(vec.position(), world.getWorld(), vec.yaw(), vec.pitch());
             }
         }
         return null;
@@ -1196,7 +1207,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
         if (location == null) {
             getHandle().setRespawnPosition(null, override, PlayerSpawnChangeEvent.Cause.PLUGIN);
         } else {
-            getHandle().setRespawnPosition(new EntityPlayer.RespawnConfig(((CraftWorld) location.getWorld()).getHandle().dimension(), CraftLocation.toBlockPosition(location), location.getYaw(), false), override, PlayerSpawnChangeEvent.Cause.PLUGIN);
+            getHandle().setRespawnPosition(new EntityPlayer.RespawnConfig(WorldData.a.of(((CraftWorld) location.getWorld()).getHandle().dimension(), CraftLocation.toBlockPosition(location), location.getYaw(), location.getPitch()), false), override, PlayerSpawnChangeEvent.Cause.PLUGIN);
         }
     }
 
@@ -1433,15 +1444,15 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
 
     @Override
     public boolean isWhitelisted() {
-        return server.getHandle().getWhiteList().isWhiteListed(getProfile());
+        return server.getHandle().getWhiteList().isWhiteListed(nameAndId());
     }
 
     @Override
     public void setWhitelisted(boolean value) {
         if (value) {
-            server.getHandle().getWhiteList().add(new WhiteListEntry(getProfile()));
+            server.getHandle().getWhiteList().add(new WhiteListEntry(nameAndId()));
         } else {
-            server.getHandle().getWhiteList().remove(getProfile());
+            server.getHandle().getWhiteList().remove(nameAndId());
         }
     }
 
@@ -1764,6 +1775,10 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
         return hasPlayedBefore;
     }
 
+    public String getLastKnownName() {
+        return lastKnownName;
+    }
+
     public void setFirstPlayed(long firstPlayed) {
         this.firstPlayed = firstPlayed;
     }
@@ -1773,6 +1788,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
         valueinput.child("bukkit").ifPresent((data) -> {
             firstPlayed = data.getLongOr("firstPlayed", firstPlayed);
             lastPlayed = data.getLongOr("lastPlayed", lastPlayed);
+            lastKnownName = data.getStringOr("lastKnownName", "");
 
             EntityPlayer handle = getHandle();
             handle.newExp = data.getIntOr("newExp", handle.newExp);

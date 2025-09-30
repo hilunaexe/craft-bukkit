@@ -4,6 +4,7 @@ import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Sets;
+import com.mojang.serialization.Codec;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPosition;
@@ -13,12 +14,15 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.PatchedDataComponentMap;
 import net.minecraft.core.component.TypedDataComponent;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.DynamicOpsNBT;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.EnumColor;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.block.entity.TileEntity;
+import net.minecraft.world.level.block.entity.TileEntityTypes;
 import net.minecraft.world.level.storage.TagValueOutput;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
@@ -53,7 +57,8 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
     );
 
     @ItemMetaKey.Specific(ItemMetaKey.Specific.To.NBT)
-    static final ItemMetaKeyType<CustomData> BLOCK_ENTITY_TAG = new ItemMetaKeyType<>(DataComponents.BLOCK_ENTITY_DATA, "BlockEntityTag");
+    static final ItemMetaKeyType<TypedEntityData<TileEntityTypes<?>>> BLOCK_ENTITY_TAG = new ItemMetaKeyType<>(DataComponents.BLOCK_ENTITY_DATA, "BlockEntityTag");
+    static final Codec<TypedEntityData<TileEntityTypes<?>>> BLOCK_ENTITY_TAG_CODEC = TypedEntityData.codec(BuiltInRegistries.BLOCK_ENTITY_TYPE.byNameCodec());
 
     final Material material;
     private CraftBlockEntityState<?> blockEntityTag;
@@ -80,7 +85,7 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
         this.material = material;
 
         getOrEmpty(tag, BLOCK_ENTITY_TAG).ifPresent((blockTag) -> {
-            NBTTagCompound nbt = blockTag.copyTag();
+            NBTTagCompound nbt = (NBTTagCompound) BLOCK_ENTITY_TAG_CODEC.encodeStart(DynamicOpsNBT.INSTANCE, blockTag).getOrThrow();
 
             blockEntityTag = getBlockState(material, nbt);
             if (nbt.contains("x") && nbt.contains("y") && nbt.contains("z")) {
@@ -150,11 +155,7 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
         }
 
         if (nbt != null && !nbt.isEmpty()) {
-            CraftBlockEntityState<?> tile = (blockEntityTag != null) ? blockEntityTag : getBlockState(material, null);
-            // See ItemBlock#setBlockEntityData
-            tile.addEntityType(nbt);
-
-            tag.put(BLOCK_ENTITY_TAG, CustomData.of(nbt.buildResult()));
+            tag.put(BLOCK_ENTITY_TAG, TypedEntityData.of(blockEntityTag.getEntityType(), nbt.buildResult()));
         }
     }
 

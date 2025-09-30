@@ -13,6 +13,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.GeneratorAccess;
 import net.minecraft.world.level.block.entity.TileEntity;
+import net.minecraft.world.level.block.entity.TileEntityTypes;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
@@ -141,8 +142,8 @@ public class CraftBlockEntityState<T extends TileEntity> extends CraftBlockState
         return output;
     }
 
-    public void addEntityType(TagValueOutput nbt) {
-        TileEntity.addEntityType(nbt, snapshot.getType());
+    public TileEntityTypes<?> getEntityType() {
+        return snapshot.getType();
     }
 
     // gets the packet data of the TileEntity represented by this block state

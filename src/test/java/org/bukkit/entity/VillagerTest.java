@@ -3,6 +3,7 @@ package org.bukkit.entity;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 import java.util.UUID;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.WorldServer;
 import net.minecraft.world.entity.ai.gossip.Reputation;
 import net.minecraft.world.entity.ai.gossip.ReputationType;
@@ -101,6 +102,8 @@ public class VillagerTest {
         when(worldServer.getMinecraftWorld()).thenReturn(worldServer);
         when(worldServer.enabledFeatures()).thenReturn(FeatureFlags.VANILLA_SET);
         when(worldServer.registryAccess()).thenReturn(CraftRegistry.getMinecraftRegistry());
+        MinecraftServer server = mock(withSettings().stubOnly());
+        when(worldServer.getServer()).thenReturn(server);
         Location location = new Location(world, 0, 0, 0, 0, 0);
         CraftEntityTypes.SpawnData spawnData = new CraftEntityTypes.SpawnData(worldServer, location, false, false);
         EntityVillager entityVillager = (EntityVillager) CraftEntityTypes.getEntityTypeData(EntityType.VILLAGER).spawnFunction().apply(spawnData);

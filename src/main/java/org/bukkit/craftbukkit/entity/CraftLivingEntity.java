@@ -750,7 +750,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
             float actualYaw = yaw + 90;
             ClientboundHurtAnimationPacket packet = new ClientboundHurtAnimationPacket(getEntityId(), actualYaw);
 
-            world.getChunkSource().broadcastAndSend(getHandle(), packet);
+            world.getChunkSource().sendToTrackingPlayersAndSelf(getHandle(), packet);
         }
     }
 

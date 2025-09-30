@@ -11,8 +11,10 @@ import net.minecraft.core.particles.ParticleParamBlock;
 import net.minecraft.core.particles.ParticleParamItem;
 import net.minecraft.core.particles.ParticleParamRedstone;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.PowerParticleOption;
 import net.minecraft.core.particles.SculkChargeParticleOptions;
 import net.minecraft.core.particles.ShriekParticleOption;
+import net.minecraft.core.particles.SpellParticleOption;
 import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.core.particles.VibrationParticleOption;
 import net.minecraft.core.registries.Registries;
@@ -98,8 +100,12 @@ public class ParticleTest {
             return;
         }
 
-        if (bukkit.getDataType().equals(Float.class)) {
-            testFloat(bukkit, minecraft);
+        if (bukkit == Particle.SCULK_CHARGE) {
+            testSculkCharge(bukkit, minecraft);
+            return;
+        }
+        if (bukkit == Particle.DRAGON_BREATH) {
+            testPower(bukkit, minecraft);
             return;
         }
 
@@ -115,6 +121,11 @@ public class ParticleTest {
 
         if (bukkit.getDataType().equals(Particle.Trail.class)) {
             testTrail(bukkit, minecraft);
+            return;
+        }
+
+        if (bukkit.getDataType().equals(Particle.Spell.class)) {
+            testSpell(bukkit, minecraft);
             return;
         }
 
@@ -214,12 +225,22 @@ public class ParticleTest {
                 """, bukkit.getKey()));
     }
 
-    private <T extends ParticleParam> void testFloat(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+    private <T extends ParticleParam> void testSculkCharge(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
         float role = 0.1205f;
         SculkChargeParticleOptions param = createAndTest(bukkit, minecraft, role, SculkChargeParticleOptions.class);
 
         assertEquals(role, param.roll(), 0.001, String.format("""
                 Float role for particle %s do not match.
+                Did something change in the implementation or minecraft?
+                """, bukkit.getKey()));
+    }
+
+    private <T extends ParticleParam> void testPower(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+        float power = 0.1205f;
+        PowerParticleOption param = createAndTest(bukkit, minecraft, power, PowerParticleOption.class);
+
+        assertEquals(power, param.getPower(), 0.001, String.format("""
+                Float power for particle %s do not match.
                 Did something change in the implementation or minecraft?
                 """, bukkit.getKey()));
     }
@@ -268,6 +289,19 @@ public class ParticleTest {
                 Expected: %s.
                 Got: %s.
                 """, bukkit.getKey(), expected, actual)); // Print expected and got since we use assert true
+    }
+
+    private <T extends ParticleParam> void testSpell(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+        Color color = Color.fromRGB(236, 28, 36);
+        float power = 20f;
+        Particle.Spell spell = new Particle.Spell(color, power);
+
+        SpellParticleOption param = createAndTest(bukkit, minecraft, spell, SpellParticleOption.class);
+
+        assertEquals(power, param.getPower(), 0.001, String.format("""
+                Float power for particle %s do not match.
+                Did something change in the implementation or minecraft?
+                """, bukkit.getKey()));
     }
 
     private <D extends ParticleParam, T extends ParticleParam> D createAndTest(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft, Object data, Class<D> paramClass) {

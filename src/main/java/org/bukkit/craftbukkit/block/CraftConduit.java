@@ -100,7 +100,7 @@ public class CraftConduit extends CraftBlockEntityState<TileEntityConduit> imple
                 return false;
             }
 
-            conduit.destroyTarget = new EntityReference<>(newTarget);
+            conduit.destroyTarget = EntityReference.of(newTarget);
         }
 
         TileEntityConduit.updateAndAttackTarget((WorldServer) conduit.getLevel(), getPosition(), data, conduit, conduit.effectBlocks.size() >= 42, false);

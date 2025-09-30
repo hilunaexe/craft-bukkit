@@ -11,6 +11,7 @@ import net.minecraft.commands.CommandDispatcher;
 import net.minecraft.commands.CommandListenerWrapper;
 import net.minecraft.server.level.WorldServer;
 import net.minecraft.world.entity.vehicle.EntityMinecartCommandBlock;
+import net.minecraft.world.level.CommandBlockListenerAbstract;
 import org.bukkit.Location;
 import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.CommandSender;
@@ -65,7 +66,8 @@ public final class VanillaCommandWrapper extends BukkitCommand {
     public static CommandListenerWrapper getListener(CommandSender sender) {
         if (sender instanceof CraftEntity entity) {
             if (sender instanceof CommandMinecart) {
-                return ((EntityMinecartCommandBlock) ((CraftMinecartCommand) sender).getHandle()).getCommandBlock().createCommandSourceStack();
+                CommandBlockListenerAbstract commandBlock = ((EntityMinecartCommandBlock) ((CraftMinecartCommand) sender).getHandle()).getCommandBlock();
+                return commandBlock.createCommandSourceStack(commandBlock.createSource());
             }
 
             if (sender instanceof CraftPlayer player) {

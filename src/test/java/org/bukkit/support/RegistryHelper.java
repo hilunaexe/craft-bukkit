@@ -9,7 +9,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.IRegistry;
 import net.minecraft.core.IRegistryCustom;
 import net.minecraft.core.LayeredRegistryAccess;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.server.DataPackResources;
 import net.minecraft.server.DispenserRegistry;
@@ -22,7 +21,6 @@ import net.minecraft.server.packs.resources.IResourceManager;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagDataPack;
 import net.minecraft.world.flag.FeatureFlagSet;
-import net.minecraft.world.level.biome.BiomeBase;
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
 
@@ -30,7 +28,6 @@ public final class RegistryHelper {
 
     private static DataPackResources dataPack;
     private static IRegistryCustom.Dimension registry;
-    private static IRegistry<BiomeBase> biomes;
 
     private RegistryHelper() {
     }
@@ -47,13 +44,6 @@ public final class RegistryHelper {
             throwError("registry");
         }
         return registry;
-    }
-
-    public static IRegistry<BiomeBase> getBiomes() {
-        if (biomes == null) {
-            throwError("biomes");
-        }
-        return biomes;
     }
 
     public static IRegistryCustom.Dimension createRegistry(FeatureFlagSet featureFlagSet) {
@@ -86,8 +76,6 @@ public final class RegistryHelper {
         dataPack = DataPackResources.loadResources(ireloadableresourcemanager, layers, list, featureFlagSet, CommandDispatcher.ServerType.DEDICATED, 0, MoreExecutors.directExecutor(), MoreExecutors.directExecutor()).join();
         // Bind tags
         dataPack.updateStaticRegistryTags();
-        // Biome shortcut
-        biomes = registry.lookupOrThrow(Registries.BIOME);
     }
 
     public static <T extends Keyed> Class<T> updateClass(Class<T> aClass, NamespacedKey key) {

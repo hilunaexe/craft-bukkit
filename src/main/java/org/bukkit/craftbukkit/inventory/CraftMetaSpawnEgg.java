@@ -2,12 +2,15 @@ package org.bukkit.craftbukkit.inventory;
 
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap.Builder;
+import com.mojang.serialization.Codec;
 import java.util.Map;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.DynamicOpsNBT;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.component.TypedEntityData;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
 import org.bukkit.craftbukkit.entity.CraftEntitySnapshot;
 import org.bukkit.entity.EntitySnapshot;
@@ -17,11 +20,10 @@ import org.bukkit.inventory.meta.SpawnEggMeta;
 @DelegateDeserialization(SerializableMeta.class)
 public class CraftMetaSpawnEgg extends CraftMetaItem implements SpawnEggMeta {
 
-    static final ItemMetaKeyType<CustomData> ENTITY_TAG = new ItemMetaKeyType<>(DataComponents.ENTITY_DATA, "entity-tag");
-    @ItemMetaKey.Specific(ItemMetaKey.Specific.To.NBT)
-    static final ItemMetaKey ENTITY_ID = new ItemMetaKey("id");
+    static final ItemMetaKeyType<TypedEntityData<EntityTypes<?>>> ENTITY_TAG = new ItemMetaKeyType<>(DataComponents.ENTITY_DATA, "entity-tag");
+    static final Codec<TypedEntityData<EntityTypes<?>>> ENTITY_TAG_CODEC = TypedEntityData.codec(EntityTypes.CODEC);
 
-    private NBTTagCompound entityTag;
+    private TypedEntityData<EntityTypes<?>> entityTag;
 
     CraftMetaSpawnEgg(CraftMetaItem meta) {
         super(meta);
@@ -37,7 +39,7 @@ public class CraftMetaSpawnEgg extends CraftMetaItem implements SpawnEggMeta {
         super(tag);
 
         getOrEmpty(tag, ENTITY_TAG).ifPresent((nbt) -> {
-            entityTag = nbt.copyTag();
+            entityTag = nbt;
         });
     }
 
@@ -50,7 +52,9 @@ public class CraftMetaSpawnEgg extends CraftMetaItem implements SpawnEggMeta {
         super.deserializeInternal(tag, context);
 
         tag.getCompound(ENTITY_TAG.NBT).ifPresent((entityTag) -> {
-            this.entityTag = entityTag;
+            ENTITY_TAG_CODEC.decode(DynamicOpsNBT.INSTANCE, tag).ifSuccess((result) -> {
+                this.entityTag = result.getFirst();
+            });
 
             // Tag still has some other data, lets try our luck with a conversion
             if (!entityTag.isEmpty()) {
@@ -62,8 +66,8 @@ public class CraftMetaSpawnEgg extends CraftMetaItem implements SpawnEggMeta {
 
     @Override
     void serializeInternal(Map<String, NBTBase> internalTags) {
-        if (entityTag != null && !entityTag.isEmpty()) {
-            internalTags.put(ENTITY_TAG.NBT, entityTag);
+        if (entityTag != null) {
+            internalTags.put(ENTITY_TAG.NBT, ENTITY_TAG_CODEC.encodeStart(DynamicOpsNBT.INSTANCE, entityTag).getOrThrow());
         }
     }
 
@@ -72,7 +76,7 @@ public class CraftMetaSpawnEgg extends CraftMetaItem implements SpawnEggMeta {
         super.applyToItem(tag);
 
         if (entityTag != null) {
-            tag.put(ENTITY_TAG, CustomData.of(entityTag));
+            tag.put(ENTITY_TAG, entityTag);
         }
     }
 
@@ -103,7 +107,7 @@ public class CraftMetaSpawnEgg extends CraftMetaItem implements SpawnEggMeta {
     @Override
     public void setSpawnedEntity(EntitySnapshot snapshot) {
         Preconditions.checkArgument(snapshot.getEntityType().isSpawnable(), "Entity is not spawnable");
-        this.entityTag = ((CraftEntitySnapshot) snapshot).getData();
+        this.entityTag = ((CraftEntitySnapshot) snapshot).getEntityTag();
     }
 
     @Override
@@ -148,7 +152,7 @@ public class CraftMetaSpawnEgg extends CraftMetaItem implements SpawnEggMeta {
         CraftMetaSpawnEgg clone = (CraftMetaSpawnEgg) super.clone();
 
         if (entityTag != null) {
-            clone.entityTag = entityTag.copy();
+            clone.entityTag = TypedEntityData.of(entityTag.type(), entityTag.copyTagWithoutId());
         }
 
         return clone;

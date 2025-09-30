@@ -3,12 +3,12 @@ package com.mojang.authlib.yggdrasil;
 import com.google.common.base.Strings;
 import com.google.common.collect.Iterables;
 import com.mojang.authlib.Environment;
-import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.GameProfileRepository;
 import com.mojang.authlib.HttpAuthenticationService;
 import com.mojang.authlib.ProfileLookupCallback;
 import com.mojang.authlib.exceptions.MinecraftClientException;
 import com.mojang.authlib.minecraft.client.MinecraftClient;
+import com.mojang.authlib.yggdrasil.response.NameAndId;
 import com.mojang.authlib.yggdrasil.response.ProfileSearchResultsResponse;
 import java.net.Proxy;
 import java.net.URL;
@@ -36,8 +36,8 @@ public class YggdrasilGameProfileRepository implements GameProfileRepository {
     public YggdrasilGameProfileRepository(final Proxy proxy, final Environment environment) {
         this.client = MinecraftClient.unauthenticated(proxy);
         searchPageUrl = HttpAuthenticationService.constantURL(
-            environment.servicesHost() + "/minecraft/profile/lookup/bulk/byname");
-        nameLookupUrl = environment.servicesHost() + "/minecraft/profile/lookup/name/";
+            environment.profilesHost() + "/minecraft/profile/lookup/bulk/byname");
+        nameLookupUrl = environment.profilesHost() + "/minecraft/profile/lookup/name/";
     }
 
     @Override
@@ -59,16 +59,16 @@ public class YggdrasilGameProfileRepository implements GameProfileRepository {
 
                 try {
                     final ProfileSearchResultsResponse response = client.post(searchPageUrl, normalizedRequest, ProfileSearchResultsResponse.class);
-                    final List<GameProfile> profiles = response != null ? response.profiles() : List.of();
+                    final List<NameAndId> results = response != null ? response.profiles() : List.of();
                     failCount = 0;
 
-                    LOGGER.debug("Page {} returned {} results, parsing", page, profiles.size());
+                    LOGGER.debug("Page {} returned {} results, parsing", page, results.size());
 
-                    final Set<String> received = new HashSet<>(profiles.size());
-                    for (final GameProfile profile : profiles) {
+                    final Set<String> received = new HashSet<>(results.size());
+                    for (final NameAndId profile : results) {
                         LOGGER.debug("Successfully looked up profile {}", profile);
-                        received.add(normalizeName(profile.getName()));
-                        callback.onProfileLookupSucceeded(profile);
+                        received.add(normalizeName(profile.name()));
+                        callback.onProfileLookupSucceeded(profile.name(), profile.id());
                     }
 
                     for (final String name : request) {
@@ -104,9 +104,9 @@ public class YggdrasilGameProfileRepository implements GameProfileRepository {
     }
 
     @Override
-    public Optional<GameProfile> findProfileByName(final String name) {
+    public Optional<NameAndId> findProfileByName(final String name) {
         try {
-            return Optional.ofNullable(client.get(HttpAuthenticationService.constantURL(nameLookupUrl + normalizeName(name)), GameProfile.class));
+            return Optional.ofNullable(client.get(HttpAuthenticationService.constantURL(nameLookupUrl + normalizeName(name)), NameAndId.class));
         } catch (final MinecraftClientException e) {
             LOGGER.debug("Couldn't find profile with name: {}", name, e); // CraftBukkit - SPIGOT-8048: warn -> debug
             return Optional.empty();

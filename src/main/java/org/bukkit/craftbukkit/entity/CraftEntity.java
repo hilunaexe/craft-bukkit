@@ -360,7 +360,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
         Preconditions.checkArgument(passenger != null, "Entity passenger cannot be null");
         Preconditions.checkArgument(!this.equals(passenger), "Entity cannot ride itself.");
 
-        return ((CraftEntity) passenger).getHandle().startRiding(getHandle(), true);
+        return ((CraftEntity) passenger).getHandle().startRiding(getHandle(), true, true);
     }
 
     @Override
@@ -859,7 +859,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
             return;
         }
 
-        entityTracker.broadcast(getHandle().getAddEntityPacket(entityTracker.serverEntity));
+        entityTracker.sendToTrackingPlayers(getHandle().getAddEntityPacket(entityTracker.serverEntity));
     }
 
     public void update(EntityPlayer player) {

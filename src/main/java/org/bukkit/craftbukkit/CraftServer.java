@@ -8,7 +8,6 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterators;
 import com.google.common.collect.Lists;
 import com.google.common.collect.MapMaker;
-import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
@@ -71,6 +70,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.server.level.WorldServer;
 import net.minecraft.server.players.GameProfileBanEntry;
 import net.minecraft.server.players.IpBanEntry;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.OpListEntry;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.server.players.WhiteListEntry;
@@ -190,6 +190,7 @@ import org.bukkit.craftbukkit.metadata.WorldMetadataStore;
 import org.bukkit.craftbukkit.packs.CraftDataPackManager;
 import org.bukkit.craftbukkit.packs.CraftResourcePack;
 import org.bukkit.craftbukkit.profile.CraftPlayerProfile;
+import org.bukkit.craftbukkit.profile.CraftPlayerSkinPatch;
 import org.bukkit.craftbukkit.scheduler.CraftScheduler;
 import org.bukkit.craftbukkit.scoreboard.CraftCriteria;
 import org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager;
@@ -313,6 +314,7 @@ public final class CraftServer implements Server {
     static {
         ConfigurationSerialization.registerClass(CraftOfflinePlayer.class);
         ConfigurationSerialization.registerClass(CraftPlayerProfile.class);
+        ConfigurationSerialization.registerClass(CraftPlayerSkinPatch.class);
         CraftItemFactory.instance();
     }
 
@@ -674,7 +676,7 @@ public final class CraftServer implements Server {
     public void setMaxPlayers(int maxPlayers) {
         Preconditions.checkArgument(maxPlayers >= 0, "maxPlayers must be >= 0");
 
-        playerList.maxPlayers = maxPlayers;
+        console.setMaxPlayers(maxPlayers);
     }
 
     // NOTE: These are dependent on the corresponding call in MinecraftServer
@@ -686,12 +688,12 @@ public final class CraftServer implements Server {
 
     @Override
     public int getViewDistance() {
-        return this.getProperties().viewDistance;
+        return console.viewDistance();
     }
 
     @Override
     public int getSimulationDistance() {
-        return this.getProperties().simulationDistance;
+        return console.simulationDistance();
     }
 
     @Override
@@ -721,7 +723,7 @@ public final class CraftServer implements Server {
 
     @Override
     public boolean getAllowNether() {
-        return this.getProperties().allowNether;
+        return this.configuration.getBoolean("settings.allow-nether");
     }
 
     @Override
@@ -755,6 +757,11 @@ public final class CraftServer implements Server {
     @Override
     public ServerTickManager getServerTickManager() {
         return this.serverTickManager;
+    }
+
+    @Override
+    public Map<String, String> getCodeOfConducts() {
+        return this.getServer().getCodeOfConducts();
     }
 
     @Override
@@ -923,9 +930,6 @@ public final class CraftServer implements Server {
         console.settings = new DedicatedServerSettings(console.options);
         DedicatedServerProperties config = console.settings.getProperties();
 
-        console.setPvpAllowed(config.pvp);
-        console.setFlightAllowed(config.allowFlight);
-        console.setMotd(config.motd);
         overrideSpawnLimits();
         warningState = WarningState.value(configuration.getString("settings.deprecated-verbose"));
         TicketType.pluginTimeout = configuration.getInt("chunk-gc.period-in-ticks");
@@ -948,8 +952,7 @@ public final class CraftServer implements Server {
         }
 
         for (WorldServer world : console.getAllLevels()) {
-            world.serverLevelData.setDifficulty(config.difficulty);
-            world.setSpawnSettings(config.spawnMonsters);
+            world.serverLevelData.setDifficulty(config.difficulty.get());
 
             for (SpawnCategory spawnCategory : SpawnCategory.values()) {
                 if (CraftSpawnCategory.isValidForLimits(spawnCategory)) {
@@ -1222,11 +1225,7 @@ public final class CraftServer implements Server {
             worldKey = ResourceKey.create(Registries.DIMENSION, MinecraftKey.withDefaultNamespace(name.toLowerCase(Locale.ROOT)));
         }
 
-        // If set to not keep spawn in memory (changed from default) then adjust rule accordingly
-        if (!creator.keepSpawnInMemory()) {
-            worlddata.getGameRules().getRule(GameRules.RULE_SPAWN_CHUNK_RADIUS).set(0, null);
-        }
-        WorldServer internal = (WorldServer) new WorldServer(console, console.executor, worldSession, worlddata, worldKey, worlddimension, getServer().progressListenerFactory.create(worlddata.getGameRules().getInt(GameRules.RULE_SPAWN_CHUNK_RADIUS)),
+        WorldServer internal = (WorldServer) new WorldServer(console, console.executor, worldSession, worlddata, worldKey, worlddimension,
                 worlddata.isDebugWorld(), j, creator.environment() == Environment.NORMAL ? list : ImmutableList.of(), true, console.overworld().getRandomSequences(), creator.environment(), generator, biomeProvider);
 
         if (!(worlds.containsKey(name.toLowerCase(Locale.ROOT)))) {
@@ -1238,7 +1237,7 @@ public final class CraftServer implements Server {
         internal.setSpawnSettings(true);
         console.addLevel(internal);
 
-        getServer().prepareLevels(internal.getChunkSource().chunkMap.progressListener, internal);
+        getServer().prepareLevels(internal);
         internal.entityManager.tick(); // SPIGOT-6526: Load pending entities so they are available to the API
 
         pluginManager.callEvent(new WorldLoadEvent(internal.getWorld()));
@@ -1611,7 +1610,7 @@ public final class CraftServer implements Server {
 
     @Override
     public int getSpawnRadius() {
-        return this.getServer().getSpawnProtectionRadius();
+        return this.getServer().spawnProtectionRadius();
     }
 
     @Override
@@ -1647,7 +1646,7 @@ public final class CraftServer implements Server {
 
     @Override
     public boolean getAllowFlight() {
-        return console.isFlightAllowed();
+        return console.allowFlight();
     }
 
     @Override
@@ -1743,7 +1742,7 @@ public final class CraftServer implements Server {
 
         WorldServer minecraftWorld = ((CraftWorld) world).getHandle();
         // creates a new map at world spawn with the scale of 3, with out tracking position and unlimited tracking
-        BlockPosition spawn = minecraftWorld.getLevelData().getSpawnPos();
+        BlockPosition spawn = minecraftWorld.getRespawnData().pos();
         MapId newId = ItemWorldMap.createNewSavedData(minecraftWorld, spawn.getX(), spawn.getZ(), 3, false, false, minecraftWorld.dimension());
         return minecraftWorld.getMapData(newId).mapView;
     }
@@ -1810,16 +1809,16 @@ public final class CraftServer implements Server {
 
         OfflinePlayer result = getPlayerExact(name);
         if (result == null) {
-            GameProfile profile = null;
+            NameAndId profile = null;
             // Only fetch an online UUID in online mode
             if (getOnlineMode()) {
                 // This is potentially blocking :(
-                profile = console.getProfileCache().get(name).orElse(null);
+                profile = console.services().nameToIdCache().get(name).orElse(null);
             }
 
             if (profile == null) {
                 // Make an OfflinePlayer using an offline mode UUID since the name has no profile
-                result = getOfflinePlayer(new GameProfile(UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(Charsets.UTF_8)), name));
+                result = getOfflinePlayer(NameAndId.createOffline(name));
             } else {
                 // Use the GameProfile even when we get a UUID so we ensure we still have a name
                 result = getOfflinePlayer(profile);
@@ -1839,7 +1838,7 @@ public final class CraftServer implements Server {
         if (result == null) {
             result = offlinePlayers.get(id);
             if (result == null) {
-                result = new CraftOfflinePlayer(this, new GameProfile(id, ""));
+                result = new CraftOfflinePlayer(this, new NameAndId(id, ""));
                 offlinePlayers.put(id, result);
             }
         } else {
@@ -1864,9 +1863,9 @@ public final class CraftServer implements Server {
         return new CraftPlayerProfile(null, name);
     }
 
-    public OfflinePlayer getOfflinePlayer(GameProfile profile) {
+    public OfflinePlayer getOfflinePlayer(NameAndId profile) {
         OfflinePlayer player = new CraftOfflinePlayer(this, profile);
-        offlinePlayers.put(profile.getId(), player);
+        offlinePlayers.put(profile.id(), player);
         return player;
     }
 
@@ -1927,8 +1926,7 @@ public final class CraftServer implements Server {
 
     @Override
     public void setWhitelist(boolean value) {
-        playerList.setUsingWhiteList(value);
-        console.storeUsingWhiteList(value);
+        console.setUsingWhitelist(value);
     }
 
     @Override
@@ -2294,24 +2292,24 @@ public final class CraftServer implements Server {
 
     @Override
     public int getIdleTimeout() {
-        return console.getPlayerIdleTimeout();
+        return console.playerIdleTimeout();
     }
 
     @Override
     public int getPauseWhenEmptyTime() {
-        return this.getProperties().pauseWhenEmptySeconds;
+        return console.pauseWhenEmptySeconds();
     }
 
     @Override
     public void setPauseWhenEmptyTime(int seconds) {
-        this.getProperties().pauseWhenEmptySeconds = seconds;
+        console.setPauseWhenEmptySeconds(seconds);
     }
 
     @Override
     public ChunkGenerator.ChunkData createChunkData(World world) {
         Preconditions.checkArgument(world != null, "World cannot be null");
         WorldServer handle = ((CraftWorld) world).getHandle();
-        return new OldCraftChunkData(world.getMinHeight(), world.getMaxHeight(), handle.registryAccess().lookupOrThrow(Registries.BIOME));
+        return new OldCraftChunkData(world.getMinHeight(), world.getMaxHeight(), handle.palettedContainerFactory());
     }
 
     @Override

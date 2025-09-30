@@ -96,7 +96,7 @@ public abstract class CraftAbstractHorse extends CraftAnimals implements Abstrac
     }
 
     public void setOwnerUUID(UUID uuid) {
-        getHandle().owner = (uuid != null) ? new EntityReference<>(uuid) : null;
+        getHandle().owner = (uuid != null) ? EntityReference.of(uuid) : null;
     }
 
     @Override

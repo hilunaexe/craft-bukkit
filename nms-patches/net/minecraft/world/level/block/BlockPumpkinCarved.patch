@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/BlockPumpkinCarved.java
 +++ b/net/minecraft/world/level/block/BlockPumpkinCarved.java
-@@ -24,6 +24,10 @@
+@@ -29,6 +29,10 @@
  import net.minecraft.world.level.block.state.predicate.BlockStatePredicate;
  import net.minecraft.world.level.block.state.properties.BlockStateEnum;
  
@@ -11,7 +11,7 @@
  public class BlockPumpkinCarved extends BlockFacingHorizontal {
  
      public static final MapCodec<BlockPumpkinCarved> CODEC = simpleCodec(BlockPumpkinCarved::new);
-@@ -86,9 +90,14 @@
+@@ -124,9 +128,14 @@
      }
  
      private static void spawnGolemInWorld(World world, ShapeDetector.ShapeDetectorCollection shapedetector_shapedetectorcollection, Entity entity, BlockPosition blockposition) {
@@ -20,7 +20,7 @@
          entity.snapTo((double) blockposition.getX() + 0.5D, (double) blockposition.getY() + 0.05D, (double) blockposition.getZ() + 0.5D, 0.0F, 0.0F);
 -        world.addFreshEntity(entity);
 +        // CraftBukkit start
-+        if (!world.addFreshEntity(entity, (entity.getType() == EntityTypes.SNOW_GOLEM) ? SpawnReason.BUILD_SNOWMAN : SpawnReason.BUILD_IRONGOLEM)) {
++        if (!world.addFreshEntity(entity, (entity.getType() == EntityTypes.SNOW_GOLEM) ? SpawnReason.BUILD_SNOWMAN : ((entity.getType() == EntityTypes.IRON_GOLEM) ? SpawnReason.BUILD_IRONGOLEM : SpawnReason.BUILD_COPPERGOLEM))) {
 +            return;
 +        }
 +        clearPatternBlocks(world, shapedetector_shapedetectorcollection); // CraftBukkit - from above

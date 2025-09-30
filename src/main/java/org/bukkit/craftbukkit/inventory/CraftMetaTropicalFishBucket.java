@@ -1,12 +1,16 @@
 package org.bukkit.craftbukkit.inventory;
 
 import com.google.common.collect.ImmutableMap;
+import com.mojang.serialization.Codec;
 import java.util.Map;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.DynamicOpsNBT;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TypedEntityData;
 import org.bukkit.DyeColor;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
 import org.bukkit.craftbukkit.entity.CraftTropicalFish;
@@ -17,11 +21,12 @@ import org.bukkit.inventory.meta.TropicalFishBucketMeta;
 class CraftMetaTropicalFishBucket extends CraftMetaItem implements TropicalFishBucketMeta {
 
     static final ItemMetaKey VARIANT = new ItemMetaKey("BucketVariantTag", "fish-variant");
-    static final ItemMetaKeyType<CustomData> ENTITY_TAG = new ItemMetaKeyType<>(DataComponents.ENTITY_DATA, "entity-tag");
+    static final ItemMetaKeyType<TypedEntityData<EntityTypes<?>>> ENTITY_TAG = new ItemMetaKeyType<>(DataComponents.ENTITY_DATA, "entity-tag");
     static final ItemMetaKeyType<CustomData> BUCKET_ENTITY_TAG = new ItemMetaKeyType<>(DataComponents.BUCKET_ENTITY_DATA, "bucket-entity-tag");
+    static final Codec<TypedEntityData<EntityTypes<?>>> ENTITY_TAG_CODEC = TypedEntityData.codec(EntityTypes.CODEC);
 
     private Integer variant;
-    private NBTTagCompound entityTag;
+    private TypedEntityData<EntityTypes<?>> entityTag;
     private NBTTagCompound bucketEntityTag;
 
     CraftMetaTropicalFishBucket(CraftMetaItem meta) {
@@ -41,9 +46,9 @@ class CraftMetaTropicalFishBucket extends CraftMetaItem implements TropicalFishB
         super(tag);
 
         getOrEmpty(tag, ENTITY_TAG).ifPresent((nbt) -> {
-            entityTag = nbt.copyTag();
+            entityTag = nbt;
 
-            entityTag.getInt(VARIANT.NBT).ifPresent((variant) -> {
+            entityTag.copyTagWithoutId().getInt(VARIANT.NBT).ifPresent((variant) -> {
                 this.variant = variant;
             });
         });
@@ -69,14 +74,16 @@ class CraftMetaTropicalFishBucket extends CraftMetaItem implements TropicalFishB
     void deserializeInternal(NBTTagCompound tag, Object context) {
         super.deserializeInternal(tag, context);
 
-        entityTag = tag.getCompound(ENTITY_TAG.NBT).orElse(entityTag);
+        ENTITY_TAG_CODEC.decode(DynamicOpsNBT.INSTANCE, tag).ifSuccess((result) -> {
+            entityTag = result.getFirst();
+        });
         bucketEntityTag = tag.getCompound(BUCKET_ENTITY_TAG.NBT).orElse(bucketEntityTag);
     }
 
     @Override
     void serializeInternal(Map<String, NBTBase> internalTags) {
-        if (entityTag != null && !entityTag.isEmpty()) {
-            internalTags.put(ENTITY_TAG.NBT, entityTag);
+        if (entityTag != null) {
+            internalTags.put(ENTITY_TAG.NBT, ENTITY_TAG_CODEC.encodeStart(DynamicOpsNBT.INSTANCE, entityTag).getOrThrow());
         }
         if (bucketEntityTag != null && !bucketEntityTag.isEmpty()) {
             internalTags.put(BUCKET_ENTITY_TAG.NBT, bucketEntityTag);
@@ -88,7 +95,7 @@ class CraftMetaTropicalFishBucket extends CraftMetaItem implements TropicalFishB
         super.applyToItem(tag);
 
         if (entityTag != null) {
-            tag.put(ENTITY_TAG, CustomData.of(entityTag));
+            tag.put(ENTITY_TAG, entityTag);
         }
 
         NBTTagCompound bucketEntityTag = (this.bucketEntityTag != null) ? this.bucketEntityTag.copy() : null;
@@ -200,7 +207,7 @@ class CraftMetaTropicalFishBucket extends CraftMetaItem implements TropicalFishB
         CraftMetaTropicalFishBucket clone = (CraftMetaTropicalFishBucket) super.clone();
 
         if (entityTag != null) {
-            clone.entityTag = entityTag.copy();
+            clone.entityTag = TypedEntityData.of(entityTag.type(), entityTag.copyTagWithoutId());
         }
         if (bucketEntityTag != null) {
             clone.bucketEntityTag = bucketEntityTag.copy();

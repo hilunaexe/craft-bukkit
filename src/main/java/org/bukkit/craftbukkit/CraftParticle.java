@@ -13,8 +13,10 @@ import net.minecraft.core.particles.ParticleParamBlock;
 import net.minecraft.core.particles.ParticleParamItem;
 import net.minecraft.core.particles.ParticleParamRedstone;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.PowerParticleOption;
 import net.minecraft.core.particles.SculkChargeParticleOptions;
 import net.minecraft.core.particles.ShriekParticleOption;
+import net.minecraft.core.particles.SpellParticleOption;
 import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.core.particles.VibrationParticleOption;
 import net.minecraft.core.registries.Registries;
@@ -170,10 +172,17 @@ public abstract class CraftParticle<D> implements Keyed {
                 }
             };
 
-            BiFunction<NamespacedKey, net.minecraft.core.particles.Particle<?>, CraftParticle<?>> floatFunction = (name, particle) -> new CraftParticle<>(name, particle, Float.class) {
+            BiFunction<NamespacedKey, net.minecraft.core.particles.Particle<?>, CraftParticle<?>> sculkChargeFunction = (name, particle) -> new CraftParticle<>(name, particle, Float.class) {
                 @Override
                 public ParticleParam createParticleParam(Float data) {
                     return new SculkChargeParticleOptions(data);
+                }
+            };
+
+            BiFunction<NamespacedKey, net.minecraft.core.particles.Particle<?>, CraftParticle<?>> powerParticleFunction = (name, particle) -> new CraftParticle<>(name, particle, Float.class) {
+                @Override
+                public ParticleParam createParticleParam(Float data) {
+                    return PowerParticleOption.create((net.minecraft.core.particles.Particle<PowerParticleOption>) getHandle(), data);
                 }
             };
 
@@ -198,20 +207,31 @@ public abstract class CraftParticle<D> implements Keyed {
                 }
             };
 
+            BiFunction<NamespacedKey, net.minecraft.core.particles.Particle<?>, CraftParticle<?>> spellFunction = (name, particle) -> new CraftParticle<>(name, particle, Particle.Spell.class) {
+                @Override
+                public ParticleParam createParticleParam(Particle.Spell data) {
+                    return SpellParticleOption.create((net.minecraft.core.particles.Particle<SpellParticleOption>) getHandle(), data.getColor().asARGB(), data.getPower());
+                }
+            };
+
             add("dust", dustOptionsFunction);
             add("item", itemStackFunction);
             add("block", blockDataFunction);
             add("falling_dust", blockDataFunction);
             add("dust_color_transition", dustTransitionFunction);
             add("vibration", vibrationFunction);
-            add("sculk_charge", floatFunction);
+            add("sculk_charge", sculkChargeFunction);
+            add("dragon_breath", powerParticleFunction);
             add("shriek", integerFunction);
             add("block_marker", blockDataFunction);
             add("entity_effect", colorFunction);
             add("tinted_leaves", colorFunction);
+            add("flash", colorFunction);
             add("dust_pillar", blockDataFunction);
             add("block_crumble", blockDataFunction);
             add("trail", trailFunction);
+            add("effect", spellFunction);
+            add("instant_effect", spellFunction);
         }
 
         private static void add(String name, BiFunction<NamespacedKey, net.minecraft.core.particles.Particle<?>, CraftParticle<?>> function) {

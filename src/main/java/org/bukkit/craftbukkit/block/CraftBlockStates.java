@@ -17,6 +17,7 @@ import net.minecraft.world.level.IWorldReader;
 import net.minecraft.world.level.block.entity.BrushableBlockEntity;
 import net.minecraft.world.level.block.entity.CalibratedSculkSensorBlockEntity;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
+import net.minecraft.world.level.block.entity.CopperGolemStatueBlockEntity;
 import net.minecraft.world.level.block.entity.CrafterBlockEntity;
 import net.minecraft.world.level.block.entity.CreakingHeartBlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
@@ -24,6 +25,7 @@ import net.minecraft.world.level.block.entity.HangingSignBlockEntity;
 import net.minecraft.world.level.block.entity.SculkCatalystBlockEntity;
 import net.minecraft.world.level.block.entity.SculkSensorBlockEntity;
 import net.minecraft.world.level.block.entity.SculkShriekerBlockEntity;
+import net.minecraft.world.level.block.entity.ShelfBlockEntity;
 import net.minecraft.world.level.block.entity.TestBlockEntity;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
 import net.minecraft.world.level.block.entity.TileEntity;
@@ -312,12 +314,53 @@ public final class CraftBlockStates {
                 ), CraftCampfire.class, CraftCampfire::new, TileEntityCampfire::new
         );
 
+        register(
+                Arrays.asList(
+                        Material.ACACIA_SHELF,
+                        Material.BAMBOO_SHELF,
+                        Material.BIRCH_SHELF,
+                        Material.CHERRY_SHELF,
+                        Material.CRIMSON_SHELF,
+                        Material.DARK_OAK_SHELF,
+                        Material.JUNGLE_SHELF,
+                        Material.MANGROVE_SHELF,
+                        Material.OAK_SHELF,
+                        Material.PALE_OAK_SHELF,
+                        Material.SPRUCE_SHELF,
+                        Material.WARPED_SHELF
+                ), CraftShelf.class, CraftShelf::new, ShelfBlockEntity::new
+        );
+
+        register(
+                Arrays.asList(
+                        Material.COPPER_GOLEM_STATUE,
+                        Material.EXPOSED_COPPER_GOLEM_STATUE,
+                        Material.WEATHERED_COPPER_GOLEM_STATUE,
+                        Material.OXIDIZED_COPPER_GOLEM_STATUE,
+                        Material.WAXED_COPPER_GOLEM_STATUE,
+                        Material.WAXED_EXPOSED_COPPER_GOLEM_STATUE,
+                        Material.WAXED_WEATHERED_COPPER_GOLEM_STATUE,
+                        Material.WAXED_OXIDIZED_COPPER_GOLEM_STATUE
+                ), CraftCopperGolemStatue.class, CraftCopperGolemStatue::new, CopperGolemStatueBlockEntity::new
+        );
+
         register(Material.BARREL, CraftBarrel.class, CraftBarrel::new, TileEntityBarrel::new);
         register(Material.BEACON, CraftBeacon.class, CraftBeacon::new, TileEntityBeacon::new);
         register(Material.BELL, CraftBell.class, CraftBell::new, TileEntityBell::new);
         register(Material.BLAST_FURNACE, CraftBlastFurnace.class, CraftBlastFurnace::new, TileEntityBlastFurnace::new);
         register(Material.BREWING_STAND, CraftBrewingStand.class, CraftBrewingStand::new, TileEntityBrewingStand::new);
-        register(Material.CHEST, CraftChest.class, CraftChest::new, TileEntityChest::new);
+        register(
+                Arrays.asList(
+                        Material.CHEST,
+                        Material.COPPER_CHEST,
+                        Material.EXPOSED_COPPER_CHEST,
+                        Material.WEATHERED_COPPER_CHEST,
+                        Material.OXIDIZED_COPPER_CHEST,
+                        Material.WAXED_COPPER_CHEST,
+                        Material.WAXED_EXPOSED_COPPER_CHEST,
+                        Material.WAXED_WEATHERED_COPPER_CHEST,
+                        Material.WAXED_OXIDIZED_COPPER_CHEST
+                ), CraftChest.class, CraftChest::new, TileEntityChest::new);
         register(Material.CHISELED_BOOKSHELF, CraftChiseledBookshelf.class, CraftChiseledBookshelf::new, ChiseledBookShelfBlockEntity::new);
         register(Material.COMPARATOR, CraftComparator.class, CraftComparator::new, TileEntityComparator::new);
         register(Material.CONDUIT, CraftConduit.class, CraftConduit::new, TileEntityConduit::new);

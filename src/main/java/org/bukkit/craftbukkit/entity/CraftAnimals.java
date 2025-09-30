@@ -35,7 +35,7 @@ public class CraftAnimals extends CraftAgeable implements Animals {
 
     @Override
     public void setBreedCause(UUID uuid) {
-        getHandle().loveCause = (uuid != null) ? new EntityReference<>(uuid) : null;
+        getHandle().loveCause = (uuid != null) ? EntityReference.of(uuid) : null;
     }
 
     @Override

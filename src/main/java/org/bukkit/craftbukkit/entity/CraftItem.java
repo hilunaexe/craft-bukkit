@@ -77,7 +77,7 @@ public class CraftItem extends CraftEntity implements Item {
 
     @Override
     public void setThrower(UUID uuid) {
-        getHandle().thrower = (uuid != null) ? new EntityReference<>(uuid) : null;
+        getHandle().thrower = (uuid != null) ? EntityReference.of(uuid) : null;
     }
 
     @Override

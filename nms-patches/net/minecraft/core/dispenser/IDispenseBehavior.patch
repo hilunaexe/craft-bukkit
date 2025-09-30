@@ -23,52 +23,52 @@
  public interface IDispenseBehavior {
  
      Logger LOGGER = LogUtils.getLogger();
-@@ -93,14 +109,42 @@
-                 EnumDirection enumdirection = (EnumDirection) sourceblock.state().getValue(BlockDispenser.FACING);
-                 EntityTypes<?> entitytypes = ((ItemMonsterEgg) itemstack.getItem()).getType(sourceblock.level().registryAccess(), itemstack);
- 
-+                // CraftBukkit start
-+                WorldServer worldserver = sourceblock.level();
-+                ItemStack itemstack1 = itemstack.split(1);
-+                org.bukkit.block.Block block = CraftBlock.at(worldserver, sourceblock.pos());
-+                CraftItemStack craftItem = CraftItemStack.asCraftMirror(itemstack1);
+@@ -96,14 +112,42 @@
+                 if (entitytypes == null) {
+                     return itemstack;
+                 } else {
++                    // CraftBukkit start
++                    WorldServer worldserver = sourceblock.level();
++                    ItemStack itemstack1 = itemstack.split(1);
++                    org.bukkit.block.Block block = CraftBlock.at(worldserver, sourceblock.pos());
++                    CraftItemStack craftItem = CraftItemStack.asCraftMirror(itemstack1);
 +
-+                BlockDispenseEvent event = new BlockDispenseEvent(block, craftItem.clone(), new org.bukkit.util.Vector(0, 0, 0));
-+                if (!BlockDispenser.eventFired) {
-+                    worldserver.getCraftServer().getPluginManager().callEvent(event);
-+                }
++                    BlockDispenseEvent event = new BlockDispenseEvent(block, craftItem.clone(), new org.bukkit.util.Vector(0, 0, 0));
++                    if (!BlockDispenser.eventFired) {
++                        worldserver.getCraftServer().getPluginManager().callEvent(event);
++                    }
 +
-+                if (event.isCancelled()) {
-+                    itemstack.grow(1);
-+                    return itemstack;
-+                }
-+
-+                if (!event.getItem().equals(craftItem)) {
-+                    itemstack.grow(1);
-+                    // Chain to handler for new item
-+                    ItemStack eventStack = CraftItemStack.asNMSCopy(event.getItem());
-+                    IDispenseBehavior idispensebehavior = (IDispenseBehavior) BlockDispenser.DISPENSER_REGISTRY.get(eventStack.getItem());
-+                    if (idispensebehavior != IDispenseBehavior.NOOP && idispensebehavior != this) {
-+                        idispensebehavior.dispense(sourceblock, eventStack);
++                    if (event.isCancelled()) {
++                        itemstack.grow(1);
 +                        return itemstack;
 +                    }
-+                }
 +
-                 try {
-                     entitytypes.spawn(sourceblock.level(), itemstack, (EntityLiving) null, sourceblock.pos().relative(enumdirection), EntitySpawnReason.DISPENSER, enumdirection != EnumDirection.UP, false);
-                 } catch (Exception exception) {
--                    null.LOGGER.error("Error while dispensing spawn egg from dispenser at {}", sourceblock.pos(), exception);
-+                    LOGGER.error("Error while dispensing spawn egg from dispenser at {}", sourceblock.pos(), exception); // CraftBukkit - decompile error
-                     return ItemStack.EMPTY;
-                 }
++                    if (!event.getItem().equals(craftItem)) {
++                        itemstack.grow(1);
++                        // Chain to handler for new item
++                        ItemStack eventStack = CraftItemStack.asNMSCopy(event.getItem());
++                        IDispenseBehavior idispensebehavior = (IDispenseBehavior) BlockDispenser.DISPENSER_REGISTRY.get(eventStack.getItem());
++                        if (idispensebehavior != IDispenseBehavior.NOOP && idispensebehavior != this) {
++                            idispensebehavior.dispense(sourceblock, eventStack);
++                            return itemstack;
++                        }
++                    }
++
+                     try {
+                         entitytypes.spawn(sourceblock.level(), itemstack, (EntityLiving) null, sourceblock.pos().relative(enumdirection), EntitySpawnReason.DISPENSER, enumdirection != EnumDirection.UP, false);
+                     } catch (Exception exception) {
+-                        null.LOGGER.error("Error while dispensing spawn egg from dispenser at {}", sourceblock.pos(), exception);
++                        LOGGER.error("Error while dispensing spawn egg from dispenser at {}", sourceblock.pos(), exception); // CraftBukkit - decompile error
+                         return ItemStack.EMPTY;
+                     }
  
--                itemstack.shrink(1);
-+                // itemstack.shrink(1); // Handled during event processing
-+                // CraftBukkit end
-                 sourceblock.level().gameEvent((Entity) null, (Holder) GameEvent.ENTITY_PLACE, sourceblock.pos());
-                 return itemstack;
-             }
-@@ -116,13 +160,41 @@
+-                    itemstack.shrink(1);
++                    // itemstack.shrink(1); // Handled during event processing
++                    // CraftBukkit end
+                     sourceblock.level().gameEvent((Entity) null, (Holder) GameEvent.ENTITY_PLACE, sourceblock.pos());
+                     return itemstack;
+                 }
+@@ -120,13 +164,41 @@
                  EnumDirection enumdirection = (EnumDirection) sourceblock.state().getValue(BlockDispenser.FACING);
                  BlockPosition blockposition = sourceblock.pos().relative(enumdirection);
                  WorldServer worldserver = sourceblock.level();
@@ -111,7 +111,7 @@
                  }
  
                  return itemstack;
-@@ -136,11 +208,35 @@
+@@ -140,11 +212,35 @@
                  for (EntityHorseChestedAbstract entityhorsechestedabstract : sourceblock.level().getEntitiesOfClass(EntityHorseChestedAbstract.class, new AxisAlignedBB(blockposition), (entityhorsechestedabstract1) -> {
                      return entityhorsechestedabstract1.isAlive() && !entityhorsechestedabstract1.hasChest();
                  })) {
@@ -150,7 +150,7 @@
                  }
  
                  return super.execute(sourceblock, itemstack);
-@@ -175,6 +271,40 @@
+@@ -179,6 +275,40 @@
                  BlockPosition blockposition = sourceblock.pos().relative((EnumDirection) sourceblock.state().getValue(BlockDispenser.FACING));
                  World world = sourceblock.level();
  
@@ -191,7 +191,7 @@
                  if (dispensiblecontaineritem.emptyContents((EntityLiving) null, world, blockposition, (MovingObjectPositionBlock) null)) {
                      dispensiblecontaineritem.checkExtraContent((EntityLiving) null, world, itemstack, blockposition);
                      return this.consumeWithRemainder(sourceblock, itemstack, new ItemStack(Items.BUCKET));
-@@ -202,7 +332,7 @@
+@@ -206,7 +336,7 @@
                  Block block = iblockdata.getBlock();
  
                  if (block instanceof IFluidSource ifluidsource) {
@@ -200,7 +200,7 @@
  
                      if (itemstack1.isEmpty()) {
                          return super.execute(sourceblock, itemstack);
-@@ -210,6 +340,32 @@
+@@ -214,6 +344,32 @@
                          generatoraccess.gameEvent((Entity) null, (Holder) GameEvent.FLUID_PICKUP, blockposition);
                          Item item = itemstack1.getItem();
  
@@ -233,7 +233,7 @@
                          return this.consumeWithRemainder(sourceblock, itemstack, new ItemStack(item));
                      }
                  } else {
-@@ -222,16 +378,44 @@
+@@ -226,16 +382,44 @@
              protected ItemStack execute(SourceBlock sourceblock, ItemStack itemstack) {
                  WorldServer worldserver = sourceblock.level();
  
@@ -281,7 +281,7 @@
                          if (BlockTNT.prime(worldserver, blockposition)) {
                              worldserver.removeBlock(blockposition, false);
                          } else {
-@@ -259,12 +443,62 @@
+@@ -263,12 +447,62 @@
                  this.setSuccess(true);
                  World world = sourceblock.level();
                  BlockPosition blockposition = sourceblock.pos().relative((EnumDirection) sourceblock.state().getValue(BlockDispenser.FACING));
@@ -313,7 +313,7 @@
  
                  if (!ItemBoneMeal.growCrop(itemstack, world, blockposition) && !ItemBoneMeal.growWaterPlant(itemstack, world, blockposition, (EnumDirection) null)) {
                      this.setSuccess(false);
-                 } else if (!world.isClientSide) {
+                 } else if (!world.isClientSide()) {
                      world.levelEvent(1505, blockposition, 15);
                  }
 +                // CraftBukkit start
@@ -344,7 +344,7 @@
  
                  return itemstack;
              }
-@@ -279,12 +513,41 @@
+@@ -283,12 +517,41 @@
                      return itemstack;
                  } else {
                      BlockPosition blockposition = sourceblock.pos().relative((EnumDirection) sourceblock.state().getValue(BlockDispenser.FACING));
@@ -388,7 +388,7 @@
                      this.setSuccess(true);
                      return itemstack;
                  }
-@@ -297,6 +560,30 @@
+@@ -301,6 +564,30 @@
                  EnumDirection enumdirection = (EnumDirection) sourceblock.state().getValue(BlockDispenser.FACING);
                  BlockPosition blockposition = sourceblock.pos().relative(enumdirection);
  
@@ -419,7 +419,7 @@
                  if (world.isEmptyBlock(blockposition) && BlockWitherSkull.canSpawnMob(world, blockposition, itemstack)) {
                      world.setBlock(blockposition, (IBlockData) Blocks.WITHER_SKELETON_SKULL.defaultBlockState().setValue(BlockSkull.ROTATION, RotationSegment.convertToSegment(enumdirection)), 3);
                      world.gameEvent((Entity) null, (Holder) GameEvent.BLOCK_PLACE, blockposition);
-@@ -322,6 +609,30 @@
+@@ -326,6 +613,30 @@
                  BlockPosition blockposition = sourceblock.pos().relative((EnumDirection) sourceblock.state().getValue(BlockDispenser.FACING));
                  BlockPumpkinCarved blockpumpkincarved = (BlockPumpkinCarved) Blocks.CARVED_PUMPKIN;
  
@@ -448,9 +448,9 @@
 +                // CraftBukkit end
 +
                  if (world.isEmptyBlock(blockposition) && blockpumpkincarved.canSpawnGolem(world, blockposition)) {
-                     if (!world.isClientSide) {
+                     if (!world.isClientSide()) {
                          world.setBlock(blockposition, blockpumpkincarved.defaultBlockState(), 3);
-@@ -356,6 +667,30 @@
+@@ -360,6 +671,30 @@
                  BlockPosition blockposition = sourceblock.pos().relative((EnumDirection) sourceblock.state().getValue(BlockDispenser.FACING));
                  IBlockData iblockdata = worldserver.getBlockState(blockposition);
  
@@ -481,7 +481,7 @@
                  if (iblockdata.is(TagsBlock.BEEHIVES, (blockbase_blockdata) -> {
                      return blockbase_blockdata.hasProperty(BlockBeehive.HONEY_LEVEL) && blockbase_blockdata.getBlock() instanceof BlockBeehive;
                  }) && (Integer) iblockdata.getValue(BlockBeehive.HONEY_LEVEL) >= 5) {
-@@ -405,6 +740,31 @@
+@@ -409,6 +744,31 @@
                      this.setSuccess(false);
                      return itemstack;
                  } else {
@@ -511,5 +511,5 @@
 +                    }
 +                    // CraftBukkit end
                      for (Armadillo armadillo : list) {
-                         if (armadillo.brushOffScute()) {
+                         if (armadillo.brushOffScute((Entity) null, itemstack)) {
                              itemstack.hurtAndBreak(16, worldserver, (EntityPlayer) null, (item) -> {

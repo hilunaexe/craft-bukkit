@@ -15,7 +15,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.bukkit.craftbukkit.configuration.ConfigSerializationUtil;
@@ -97,22 +96,6 @@ final class CraftProfileProperty {
         builder.append(property.signature());
         builder.append("}");
         return builder.toString();
-    }
-
-    public static int hashCode(@Nonnull Property property) {
-        int result = 1;
-        result = 31 * result + Objects.hashCode(property.name());
-        result = 31 * result + Objects.hashCode(property.value());
-        result = 31 * result + Objects.hashCode(property.signature());
-        return result;
-    }
-
-    public static boolean equals(@Nullable Property property, @Nullable Property other) {
-        if (property == null || other == null) return (property == other);
-        if (!Objects.equals(property.value(), other.value())) return false;
-        if (!Objects.equals(property.name(), other.name())) return false;
-        if (!Objects.equals(property.signature(), other.signature())) return false;
-        return true;
     }
 
     public static Map<String, Object> serialize(@Nonnull Property property) {

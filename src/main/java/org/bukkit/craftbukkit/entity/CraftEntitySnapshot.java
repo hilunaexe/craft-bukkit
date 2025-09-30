@@ -6,6 +6,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
@@ -70,6 +71,10 @@ public class CraftEntitySnapshot implements EntitySnapshot {
         return data;
     }
 
+    public TypedEntityData<EntityTypes<?>> getEntityTag() {
+        return TypedEntityData.of(CraftEntityType.bukkitToMinecraft(type), data);
+    }
+
     public static CraftEntitySnapshot create(CraftEntity entity) {
         TagValueOutput tag = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.getHandle().registryAccess());
         if (!entity.getHandle().saveAsPassenger(tag, false)) {
@@ -90,5 +95,9 @@ public class CraftEntitySnapshot implements EntitySnapshot {
     public static CraftEntitySnapshot create(NBTTagCompound tag) {
         EntityType type = tag.read("id", EntityTypes.CODEC).map(CraftEntityType::minecraftToBukkit).orElse(null);
         return create(tag, type);
+    }
+
+    public static CraftEntitySnapshot create(TypedEntityData<EntityTypes<?>> tag) {
+        return create(tag.copyTagWithoutId(), CraftEntityType.minecraftToBukkit(tag.type()));
     }
 }

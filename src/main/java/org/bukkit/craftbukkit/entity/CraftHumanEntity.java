@@ -54,6 +54,7 @@ import org.bukkit.craftbukkit.util.CraftLocation;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Villager;
+import org.bukkit.entity.model.PlayerModelPart;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.Inventory;
@@ -100,6 +101,14 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
     @Override
     public MainHand getMainHand() {
         return getHandle().getMainArm() == EnumMainHand.LEFT ? MainHand.LEFT : MainHand.RIGHT;
+    }
+
+    @Override
+    public boolean isModelPartShown(PlayerModelPart part) {
+        Preconditions.checkArgument(part != null, "part cannot be null");
+        net.minecraft.world.entity.player.PlayerModelPart nms = net.minecraft.world.entity.player.PlayerModelPart.valueOf(part.name());
+
+        return getHandle().isModelPartShown(nms);
     }
 
     @Override
@@ -591,8 +600,11 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
 
     @Override
     public org.bukkit.entity.Entity getShoulderEntityLeft() {
-        if (!getHandle().getShoulderEntityLeft().isEmpty()) {
-            Entity shoulder = getHandle().getEntityOnShoulder(getHandle().getShoulderEntityLeft());
+        if (!(getHandle() instanceof EntityPlayer handle)) {
+            return null;
+        }
+        if (!handle.getShoulderEntityLeft().isEmpty()) {
+            Entity shoulder = handle.getEntityOnShoulder(handle.getShoulderEntityLeft());
 
             return (shoulder == null) ? null : shoulder.getBukkitEntity();
         }
@@ -602,7 +614,10 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
 
     @Override
     public void setShoulderEntityLeft(org.bukkit.entity.Entity entity) {
-        getHandle().setShoulderEntityLeft(entity == null ? new NBTTagCompound() : ((CraftEntity) entity).save());
+        if (!(getHandle() instanceof EntityPlayer handle)) {
+            return;
+        }
+        handle.setShoulderEntityLeft(entity == null ? new NBTTagCompound() : ((CraftEntity) entity).save());
         if (entity != null) {
             entity.remove();
         }
@@ -610,8 +625,11 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
 
     @Override
     public org.bukkit.entity.Entity getShoulderEntityRight() {
-        if (!getHandle().getShoulderEntityRight().isEmpty()) {
-            Entity shoulder = getHandle().getEntityOnShoulder(getHandle().getShoulderEntityRight());
+        if (!(getHandle() instanceof EntityPlayer handle)) {
+            return null;
+        }
+        if (!handle.getShoulderEntityRight().isEmpty()) {
+            Entity shoulder = handle.getEntityOnShoulder(handle.getShoulderEntityRight());
 
             return (shoulder == null) ? null : shoulder.getBukkitEntity();
         }
@@ -621,7 +639,10 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
 
     @Override
     public void setShoulderEntityRight(org.bukkit.entity.Entity entity) {
-        getHandle().setShoulderEntityRight(entity == null ? new NBTTagCompound() : ((CraftEntity) entity).save());
+        if (!(getHandle() instanceof EntityPlayer handle)) {
+            return;
+        }
+        handle.setShoulderEntityRight(entity == null ? new NBTTagCompound() : ((CraftEntity) entity).save());
         if (entity != null) {
             entity.remove();
         }

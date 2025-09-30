@@ -5,6 +5,7 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.SystemUtils;
 import net.minecraft.resources.MinecraftKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.block.entity.TileEntitySkull;
 import org.bukkit.Bukkit;
@@ -63,20 +64,20 @@ public class CraftSkull extends CraftBlockEntityState<TileEntitySkull> implement
             return false;
         }
 
-        GameProfile profile = MinecraftServer.getServer().getProfileCache().get(name).orElse(null);
+        NameAndId profile = MinecraftServer.getServer().services().nameToIdCache().get(name).orElse(null);
         if (profile == null) {
             return false;
         }
 
-        this.profile = new ResolvableProfile(profile);
+        this.profile = ResolvableProfile.createResolved(new GameProfile(profile.id(), profile.name()));
         return true;
     }
 
     @Override
     public OfflinePlayer getOwningPlayer() {
         if (hasOwner()) {
-            if (profile.id().filter(u -> !u.equals(SystemUtils.NIL_UUID)).isPresent()) {
-                return Bukkit.getOfflinePlayer(profile.id().get());
+            if (!profile.partialProfile().id().equals(SystemUtils.NIL_UUID)) {
+                return Bukkit.getOfflinePlayer(profile.partialProfile().id());
             }
 
             if (profile.name().filter(s -> !s.isEmpty()).isPresent()) {
@@ -92,9 +93,9 @@ public class CraftSkull extends CraftBlockEntityState<TileEntitySkull> implement
         Preconditions.checkNotNull(player, "player");
 
         if (player instanceof CraftPlayer craftPlayer) {
-            this.profile = new ResolvableProfile(craftPlayer.getProfile());
+            this.profile = ResolvableProfile.createResolved(craftPlayer.getProfile());
         } else {
-            this.profile = new ResolvableProfile(new GameProfile(player.getUniqueId(), (player.getName() == null) ? "" : player.getName()));
+            this.profile = ResolvableProfile.createResolved(new GameProfile(player.getUniqueId(), (player.getName() == null) ? "" : player.getName()));
         }
     }
 
@@ -187,7 +188,7 @@ public class CraftSkull extends CraftBlockEntityState<TileEntitySkull> implement
         super.applyTo(skull);
 
         if (getSkullType() == SkullType.PLAYER) {
-            skull.setOwner(hasOwner() ? profile : null);
+            skull.owner = hasOwner() ? profile : null;
         }
     }
 

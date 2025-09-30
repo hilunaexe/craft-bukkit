@@ -9,9 +9,11 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemBlock;
 import net.minecraft.world.item.ItemBlockWallable;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ITileEntity;
 import org.bukkit.Bukkit;
@@ -363,8 +365,9 @@ public class ItemMetaTest {
             new StackProvider(Material.ARMOR_STAND) {
                 @Override ItemStack operate(ItemStack cleanStack) {
                     final CraftMetaArmorStand meta = (CraftMetaArmorStand) cleanStack.getItemMeta();
-                    meta.entityTag = new NBTTagCompound();
-                    meta.entityTag.putBoolean("Small", true);
+                    NBTTagCompound entityTag = new NBTTagCompound();
+                    entityTag.putBoolean("Small", true);
+                    meta.entityTag = TypedEntityData.of(EntityTypes.ARMOR_STAND, entityTag);
                     cleanStack.setItemMeta(meta);
                     return cleanStack;
                 }
@@ -380,8 +383,9 @@ public class ItemMetaTest {
             new StackProvider(Material.ITEM_FRAME) {
                 @Override ItemStack operate(ItemStack cleanStack) {
                     final CraftMetaEntityTag meta = ((CraftMetaEntityTag) cleanStack.getItemMeta());
-                    meta.entityTag = new NBTTagCompound();
-                    meta.entityTag.putBoolean("Invisible", true);
+                    NBTTagCompound entityTag = new NBTTagCompound();
+                    entityTag.putBoolean("Invisible", true);
+                    meta.entityTag = TypedEntityData.of(EntityTypes.ITEM_FRAME, entityTag);
                     cleanStack.setItemMeta(meta);
                     return cleanStack;
                 }

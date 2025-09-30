@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemSign;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BlockShulkerBox;
+import net.minecraft.world.level.block.ShelfBlock;
 import org.bukkit.inventory.ItemType;
 import org.bukkit.inventory.meta.ArmorMeta;
 import org.bukkit.inventory.meta.AxolotlBucketMeta;
@@ -246,7 +247,8 @@ public final class CraftItemMetas {
                 || itemType == ItemType.DECORATED_POT || itemType == ItemType.SUSPICIOUS_SAND
                 || itemType == ItemType.SUSPICIOUS_GRAVEL || itemType == ItemType.CRAFTER
                 || itemType == ItemType.TRIAL_SPAWNER || itemType == ItemType.VAULT
-                || itemType == ItemType.CREAKING_HEART || itemType == ItemType.TEST_BLOCK || itemType == ItemType.TEST_INSTANCE_BLOCK) {
+                || itemType == ItemType.CREAKING_HEART || itemType == ItemType.TEST_BLOCK || itemType == ItemType.TEST_INSTANCE_BLOCK
+                || blockHandle instanceof ShelfBlock) {
             return asType(BLOCK_STATE_META_DATA);
         }
         if (itemType == ItemType.SHIELD) {
