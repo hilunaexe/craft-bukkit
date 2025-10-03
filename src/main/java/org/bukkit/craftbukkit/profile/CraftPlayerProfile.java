@@ -197,7 +197,13 @@ public final class CraftPlayerProfile implements PlayerProfile {
     @Nonnull
     public ResolvableProfile buildResolvableProfile() {
         rebuildDirtyProperties();
-        return new ResolvableProfile.Static(Either.left(buildGameProfile()), skinPatch.toMinecraft());
+        if (!textures.isEmpty()) {
+            return new ResolvableProfile.Static(Either.left(buildGameProfile()), skinPatch.toMinecraft());
+        } else if (getUniqueId() != null) {
+            return new ResolvableProfile.Dynamic(Either.right(getUniqueId()), skinPatch.toMinecraft());
+        } else {
+            return new ResolvableProfile.Dynamic(Either.left(getName()), skinPatch.toMinecraft());
+        }
     }
 
     // This always returns a new GameProfile instance to ensure that property changes to the original or previously
