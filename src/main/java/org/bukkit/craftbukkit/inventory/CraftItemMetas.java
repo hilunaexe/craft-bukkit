@@ -187,6 +187,8 @@ public final class CraftItemMetas {
                 || itemType == ItemType.IRON_LEGGINGS || itemType == ItemType.IRON_BOOTS
                 || itemType == ItemType.NETHERITE_HELMET || itemType == ItemType.NETHERITE_CHESTPLATE
                 || itemType == ItemType.NETHERITE_LEGGINGS || itemType == ItemType.NETHERITE_BOOTS
+                || itemType == ItemType.COPPER_HELMET || itemType == ItemType.COPPER_CHESTPLATE
+                || itemType == ItemType.COPPER_LEGGINGS || itemType == ItemType.COPPER_BOOTS
                 || itemType == ItemType.TURTLE_HELMET) {
             return asType(ARMOR_META_DATA);
         }
