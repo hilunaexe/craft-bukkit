@@ -211,7 +211,7 @@ public final class CraftPlayerProfile implements PlayerProfile {
     @Nonnull
     public GameProfile buildGameProfile() {
         rebuildDirtyProperties();
-        GameProfile profile = new GameProfile(uniqueId, name, new PropertyMap(properties));
+        GameProfile profile = new GameProfile((uniqueId != null) ? uniqueId : SystemUtils.NIL_UUID, (name != null) ? name : "", new PropertyMap(properties));
         return profile;
     }
 

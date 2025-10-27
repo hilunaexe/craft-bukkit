@@ -126,6 +126,26 @@ public class PlayerProfileTest {
     }
 
     @Test
+    public void testBuildGameProfileNameOnly() {
+        CraftPlayerProfile profile = new CraftPlayerProfile(null, NAME);
+        GameProfile gameProfile = profile.buildGameProfile();
+        assertNotNull(gameProfile, "GameProfile is null");
+
+        assertEquals(NAME, gameProfile.name(), "Names are not the same");
+        assertEquals(SystemUtils.NIL_UUID, gameProfile.id(), "Null unique id should be replaced with NIL_UUID");
+    }
+
+    @Test
+    public void testBuildGameProfileIdOnly() {
+        CraftPlayerProfile profile = new CraftPlayerProfile(UNIQUE_ID, null);
+        GameProfile gameProfile = profile.buildGameProfile();
+        assertNotNull(gameProfile, "GameProfile is null");
+
+        assertEquals("", gameProfile.name(), "Null name should be replaced with empty string");
+        assertEquals(UNIQUE_ID, gameProfile.id(), "Unique ids are not the same");
+    }
+
+    @Test
     @EnableIfMojangServerAvailable
     public void testBuildGameProfile() {
         CraftPlayerProfile profile = buildPlayerProfile();
