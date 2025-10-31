@@ -1,5 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
+import com.google.common.base.Preconditions;
 import java.util.stream.Collectors;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.vehicle.AbstractBoat;
@@ -82,6 +83,44 @@ public abstract class CraftBoat extends CraftVehicle implements Boat {
     @Override
     public Status getStatus() {
         return boatStatusFromNms(getHandle().status);
+    }
+
+    @Override
+    public boolean isLeashed() {
+        return getHandle().getLeashHolder() != null;
+    }
+
+    @Override
+    public Entity getLeashHolder() throws IllegalStateException {
+        Preconditions.checkState(isLeashed(), "Entity not leashed");
+        return getHandle().getLeashHolder().getBukkitEntity();
+    }
+
+    private boolean unleash() {
+        if (!isLeashed()) {
+            return false;
+        }
+        getHandle().removeLeash();
+        return true;
+    }
+
+    @Override
+    public boolean setLeashHolder(Entity holder) {
+        if (getHandle().generation) {
+            return false;
+        }
+
+        if (holder == null) {
+            return unleash();
+        }
+
+        if (holder.isDead()) {
+            return false;
+        }
+
+        unleash();
+        getHandle().setLeashedTo(((CraftEntity) holder).getHandle(), true);
+        return true;
     }
 
     @Override
