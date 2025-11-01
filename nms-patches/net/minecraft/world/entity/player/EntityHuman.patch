@@ -200,6 +200,24 @@
                      if (iprojectile.deflect(ProjectileDeflection.AIM_DEFLECT, this, EntityReference.of(this), true)) {
                          this.level().playSound((Entity) null, this.getX(), this.getY(), this.getZ(), SoundEffects.PLAYER_ATTACK_NODAMAGE, this.getSoundSource());
                          return;
+@@ -1002,7 +1068,7 @@
+                             if (entity instanceof EntityLiving) {
+                                 EntityLiving entityliving1 = (EntityLiving) entity;
+ 
+-                                entityliving1.knockback((double) (f5 * 0.5F), (double) MathHelper.sin(this.getYRot() * ((float) Math.PI / 180F)), (double) (-MathHelper.cos(this.getYRot() * ((float) Math.PI / 180F))));
++                                entityliving1.knockback((double) (f5 * 0.5F), (double) MathHelper.sin(this.getYRot() * ((float) Math.PI / 180F)), (double) (-MathHelper.cos(this.getYRot() * ((float) Math.PI / 180F))), this, org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.ENTITY_ATTACK); // CraftBukkit
+                             } else {
+                                 entity.push((double) (-MathHelper.sin(this.getYRot() * ((float) Math.PI / 180F)) * f5 * 0.5F), 0.1D, (double) (MathHelper.cos(this.getYRot() * ((float) Math.PI / 180F)) * f5 * 0.5F));
+                             }
+@@ -1032,7 +1098,7 @@
+                                             WorldServer worldserver = (WorldServer) world;
+ 
+                                             if (entityliving2.hurtServer(worldserver, damagesource, f7)) {
+-                                                entityliving2.knockback((double) 0.4F, (double) MathHelper.sin(this.getYRot() * ((float) Math.PI / 180F)), (double) (-MathHelper.cos(this.getYRot() * ((float) Math.PI / 180F))));
++                                                entityliving2.knockback((double) 0.4F, (double) MathHelper.sin(this.getYRot() * ((float) Math.PI / 180F)), (double) (-MathHelper.cos(this.getYRot() * ((float) Math.PI / 180F))), this, org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.SWEEP_ATTACK); // CraftBukkit
+                                                 EnchantmentManager.doPostAttackEffects(worldserver, entityliving2, damagesource);
+                                             }
+                                         }
 @@ -1045,9 +1111,26 @@
                          }
  
