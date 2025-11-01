@@ -1,13 +1,14 @@
 package org.bukkit.entity.memory;
 
 import static org.junit.jupiter.api.Assertions.*;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.entity.memory.CraftMemoryKey;
 import org.bukkit.support.environment.AllFeatures;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 @AllFeatures
@@ -66,10 +67,10 @@ public class CraftMemoryKeyTest {
     }
 
     @Test
-    @Disabled("Unit type not yet implemented")
     public void shouldReturnAnInstanceOfMemoryKeyWhenBukkitRepresentationOfKeyisAvailableAndSerializerIsPresent() {
         for (MemoryModuleType<?> memoryModuleType : BuiltInRegistries.MEMORY_MODULE_TYPE) {
-            if (memoryModuleType.getCodec().isPresent()) {
+            Codec<?> codec = memoryModuleType.rawCodec.orElse(null);
+            if (codec == Codec.BOOL || codec == Codec.INT || codec == Codec.LONG || codec == GlobalPos.CODEC || codec == UUIDUtil.CODEC) {
                 MemoryKey bukkitNoKey = CraftMemoryKey.minecraftToBukkit(memoryModuleType);
                 assertNotNull(bukkitNoKey, "MemoryModuleType should not be null " + BuiltInRegistries.MEMORY_MODULE_TYPE.getKey(memoryModuleType));
             }
