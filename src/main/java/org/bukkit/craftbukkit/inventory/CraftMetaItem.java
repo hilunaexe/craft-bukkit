@@ -2017,7 +2017,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
         hash = 61 * hash + (hasBreakSound() ? this.breakSound.hashCode() : 0);
         hash = 61 * hash + (hasEquippable() ? this.equippable.hashCode() : 0);
         hash = 61 * hash + (hasDamage() ? this.damage : 0);
-        hash = 61 * hash + (hasMaxDamage() ? 1231 : 1237);
+        hash = 61 * hash + (hasMaxDamage() ? this.maxDamage.hashCode() : 0);
         hash = 61 * hash + (hasAttributeModifiers() ? this.attributeModifiers.hashCode() : 0);
         hash = 61 * hash + version;
         return hash;
