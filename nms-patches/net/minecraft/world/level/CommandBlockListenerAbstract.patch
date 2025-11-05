@@ -19,7 +19,20 @@
                          }
                      } catch (Throwable throwable) {
                          CrashReport crashreport = CrashReport.forThrowable(throwable, "Executing command block");
-@@ -205,6 +208,13 @@
+@@ -148,7 +151,11 @@
+ 
+     @Nullable
+     public CommandBlockListenerAbstract.CloseableCommandBlockSource createSource() {
+-        return this.trackOutput ? new CommandBlockListenerAbstract.CloseableCommandBlockSource() : null;
++        // CraftBukkit start - don't use a null source with no output as we still need the Bukkit sender, just close it immediately to give the same effect
++        CommandBlockListenerAbstract.CloseableCommandBlockSource source = new CommandBlockListenerAbstract.CloseableCommandBlockSource();
++        source.closed = !this.trackOutput;
++        return source;
++        // CraftBukkit end
+     }
+ 
+     public IChatBaseComponent getName() {
+@@ -205,6 +212,13 @@
  
          protected CloseableCommandBlockSource() {}
  
