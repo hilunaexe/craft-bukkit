@@ -207,7 +207,7 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
     private ValueInput getData() {
         return storage.load(profile).map((nbttagcompound) -> {
             return TagValueInput.create(ProblemReporter.DISCARDING, server.console.registryAccess(), nbttagcompound);
-        }).get();
+        }).orElse(null);
     }
 
     private ValueInput getBukkitData() {
@@ -271,7 +271,12 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
 
     @Override
     public Location getLastDeathLocation() {
-        return getData().read("LastDeathLocation", GlobalPos.CODEC).map(CraftMemoryMapper::fromNms).orElse(null);
+        ValueInput data = getData();
+        if (data == null) {
+            return null;
+        }
+
+        return data.read("LastDeathLocation", GlobalPos.CODEC).map(CraftMemoryMapper::fromNms).orElse(null);
     }
 
     @Override
