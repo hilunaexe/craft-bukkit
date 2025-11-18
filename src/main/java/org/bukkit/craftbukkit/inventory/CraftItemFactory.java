@@ -33,6 +33,7 @@ import org.bukkit.craftbukkit.inventory.components.CraftJukeboxComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftToolComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftUseCooldownComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftWeaponComponent;
+import org.bukkit.craftbukkit.inventory.components.consumable.CraftConsumableComponent;
 import org.bukkit.craftbukkit.util.CraftLegacy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
@@ -58,6 +59,7 @@ public final class CraftItemFactory implements ItemFactory {
         ConfigurationSerialization.registerClass(CraftJukeboxComponent.class);
         ConfigurationSerialization.registerClass(CraftUseCooldownComponent.class);
         ConfigurationSerialization.registerClass(CraftWeaponComponent.class);
+        ConfigurationSerialization.registerClass(CraftConsumableComponent.class);
     }
 
     private CraftItemFactory() {
