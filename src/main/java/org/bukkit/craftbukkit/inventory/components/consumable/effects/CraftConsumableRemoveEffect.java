@@ -9,12 +9,14 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import net.minecraft.core.HolderSet;
 import net.minecraft.world.item.consume_effects.RemoveStatusEffectsConsumeEffect;
+import org.bukkit.configuration.serialization.SerializableAs;
 import org.bukkit.craftbukkit.inventory.ItemMetaKey;
 import org.bukkit.craftbukkit.inventory.SerializableMeta;
 import org.bukkit.craftbukkit.potion.CraftPotionEffectType;
 import org.bukkit.inventory.meta.components.consumable.effects.ConsumableRemoveEffect;
 import org.bukkit.potion.PotionEffectType;
 
+@SerializableAs("ConsumableRemoveEffect")
 public class CraftConsumableRemoveEffect extends CraftConsumableEffect<RemoveStatusEffectsConsumeEffect> implements ConsumableRemoveEffect {
 
     static final ItemMetaKey POTION_TYPES = new ItemMetaKey("effects");

@@ -8,12 +8,14 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
+import org.bukkit.configuration.serialization.SerializableAs;
 import org.bukkit.craftbukkit.inventory.ItemMetaKey;
 import org.bukkit.craftbukkit.inventory.SerializableMeta;
 import org.bukkit.craftbukkit.potion.CraftPotionUtil;
 import org.bukkit.inventory.meta.components.consumable.effects.ConsumableApplyEffects;
 import org.bukkit.potion.PotionEffect;
 
+@SerializableAs("ConsumableApplyEffects")
 public class CraftConsumableApplyEffects extends CraftConsumableEffect<ApplyStatusEffectsConsumeEffect> implements ConsumableApplyEffects {
 
     static final ItemMetaKey POTIONS = new ItemMetaKey("effects");

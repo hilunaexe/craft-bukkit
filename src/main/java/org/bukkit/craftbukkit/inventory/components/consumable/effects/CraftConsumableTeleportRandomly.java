@@ -3,10 +3,12 @@ package org.bukkit.craftbukkit.inventory.components.consumable.effects;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect;
+import org.bukkit.configuration.serialization.SerializableAs;
 import org.bukkit.craftbukkit.inventory.SerializableMeta;
 import org.bukkit.inventory.meta.components.consumable.effects.ConsumableTeleportRandomly;
 import org.jetbrains.annotations.NotNull;
 
+@SerializableAs("ConsumableTeleportRandomly")
 public class CraftConsumableTeleportRandomly extends CraftConsumableEffect<TeleportRandomlyConsumeEffect> implements ConsumableTeleportRandomly {
 
     private TeleportRandomlyConsumeEffect handle;

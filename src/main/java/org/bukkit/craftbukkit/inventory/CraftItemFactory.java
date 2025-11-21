@@ -34,6 +34,11 @@ import org.bukkit.craftbukkit.inventory.components.CraftToolComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftUseCooldownComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftWeaponComponent;
 import org.bukkit.craftbukkit.inventory.components.consumable.CraftConsumableComponent;
+import org.bukkit.craftbukkit.inventory.components.consumable.effects.CraftConsumableApplyEffects;
+import org.bukkit.craftbukkit.inventory.components.consumable.effects.CraftConsumableClearEffects;
+import org.bukkit.craftbukkit.inventory.components.consumable.effects.CraftConsumablePlaySound;
+import org.bukkit.craftbukkit.inventory.components.consumable.effects.CraftConsumableRemoveEffect;
+import org.bukkit.craftbukkit.inventory.components.consumable.effects.CraftConsumableTeleportRandomly;
 import org.bukkit.craftbukkit.util.CraftLegacy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
@@ -60,6 +65,11 @@ public final class CraftItemFactory implements ItemFactory {
         ConfigurationSerialization.registerClass(CraftUseCooldownComponent.class);
         ConfigurationSerialization.registerClass(CraftWeaponComponent.class);
         ConfigurationSerialization.registerClass(CraftConsumableComponent.class);
+        ConfigurationSerialization.registerClass(CraftConsumableApplyEffects.class);
+        ConfigurationSerialization.registerClass(CraftConsumableClearEffects.class);
+        ConfigurationSerialization.registerClass(CraftConsumablePlaySound.class);
+        ConfigurationSerialization.registerClass(CraftConsumableRemoveEffect.class);
+        ConfigurationSerialization.registerClass(CraftConsumableTeleportRandomly.class);
     }
 
     private CraftItemFactory() {
