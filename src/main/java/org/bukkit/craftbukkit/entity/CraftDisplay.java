@@ -140,7 +140,7 @@ public class CraftDisplay extends CraftEntity implements Display {
     public Color getGlowColorOverride() {
         int color = getHandle().getGlowColorOverride();
 
-        return (color == -1) ? null : Color.fromARGB(color);
+        return (color == -1) ? null : Color.fromRGB(color);
     }
 
     @Override
@@ -148,7 +148,7 @@ public class CraftDisplay extends CraftEntity implements Display {
         if (color == null) {
             getHandle().setGlowColorOverride(-1);
         } else {
-            getHandle().setGlowColorOverride(color.asARGB());
+            getHandle().setGlowColorOverride(color.asRGB());
         }
     }
 
