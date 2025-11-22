@@ -113,7 +113,7 @@ public class CraftSkull extends CraftBlockEntityState<TileEntitySkull> implement
         if (profile == null) {
             this.profile = null;
         } else {
-            this.profile = CraftPlayerProfile.validateSkullProfile(((CraftPlayerProfile) profile).buildResolvableProfile());
+            this.profile = ((CraftPlayerProfile) profile).buildResolvableProfile();
         }
     }
 

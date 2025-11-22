@@ -201,7 +201,7 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
     @Override
     public void setOwnerProfile(PlayerProfile profile) {
         if (profile instanceof CraftPlayerProfile craftPlayerProfile) {
-            setProfile(CraftPlayerProfile.validateSkullProfile(craftPlayerProfile.buildResolvableProfile()));
+            setProfile(craftPlayerProfile.buildResolvableProfile());
         } else {
             setProfile(null);
         }

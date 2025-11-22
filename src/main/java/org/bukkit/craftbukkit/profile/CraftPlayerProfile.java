@@ -35,25 +35,6 @@ import org.jetbrains.annotations.ApiStatus;
 @SerializableAs("PlayerProfile")
 public final class CraftPlayerProfile implements PlayerProfile {
 
-    @Nonnull
-    public static GameProfile validateSkullProfile(@Nonnull GameProfile gameProfile) {
-        // The GameProfile needs to contain either both a uuid and textures, or a name.
-        // The GameProfile always has a name or a uuid, so checking if it has a name is sufficient.
-        boolean isValidSkullProfile = (gameProfile.name() != null)
-                || gameProfile.properties().containsKey(CraftPlayerTextures.PROPERTY_NAME);
-        Preconditions.checkArgument(isValidSkullProfile, "The skull profile is missing a name or textures!");
-        return gameProfile;
-    }
-
-    @Nonnull
-    public static ResolvableProfile validateSkullProfile(@Nonnull ResolvableProfile resolvableProfile) {
-        // The ResolvableProfile needs to contain either both a uuid and textures, or a name.
-        boolean isValidSkullProfile = (resolvableProfile.name().isPresent())
-                || (resolvableProfile.partialProfile().id().equals(SystemUtils.NIL_UUID) || resolvableProfile.partialProfile().properties().containsKey(CraftPlayerTextures.PROPERTY_NAME));
-        Preconditions.checkArgument(isValidSkullProfile, "The skull profile is missing a name or textures!");
-        return resolvableProfile;
-    }
-
     @Nullable
     public static Property getProperty(@Nonnull GameProfile profile, String propertyName) {
         return Iterables.getFirst(profile.properties().get(propertyName), null);
@@ -85,14 +66,18 @@ public final class CraftPlayerProfile implements PlayerProfile {
     // The ResolvableProfile used in Components can have just the properties then need ignore all checks internally
     @ApiStatus.Internal
     public CraftPlayerProfile(@Nonnull ResolvableProfile resolvableProfile) {
-        this(resolvableProfile.partialProfile());
+        this(resolvableProfile.partialProfile(), false);
         this.skinPatch = new CraftPlayerSkinPatch(resolvableProfile.skinPatch());
+    }
+
+    public CraftPlayerProfile(@Nonnull GameProfile gameProfile) {
+        this(gameProfile, true);
     }
 
     // The Map of properties of the given GameProfile is not immutable. This captures a snapshot of the properties of
     // the given GameProfile at the time this CraftPlayerProfile is created.
-    public CraftPlayerProfile(@Nonnull GameProfile gameProfile) {
-        this(gameProfile.id(), gameProfile.name());
+    private CraftPlayerProfile(@Nonnull GameProfile gameProfile, boolean applyPreconditions) {
+        this(gameProfile.id(), gameProfile.name(), applyPreconditions);
         this.properties.putAll(gameProfile.properties());
     }
 
@@ -201,8 +186,10 @@ public final class CraftPlayerProfile implements PlayerProfile {
             return new ResolvableProfile.Static(Either.left(buildGameProfile()), skinPatch.toMinecraft());
         } else if (getUniqueId() != null) {
             return new ResolvableProfile.Dynamic(Either.right(getUniqueId()), skinPatch.toMinecraft());
-        } else {
+        } else if (getName() != null) {
             return new ResolvableProfile.Dynamic(Either.left(getName()), skinPatch.toMinecraft());
+        } else {
+            throw new IllegalArgumentException("The skull profile is missing a name, UUID and textures!");
         }
     }
 
