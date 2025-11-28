@@ -140,7 +140,9 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
             nbt = blockEntityTag.getItemNBT();
 
             for (TypedDataComponent<?> component : blockEntityTag.collectComponents()) {
-                tag.putIfAbsent(component);
+                if (!getHandledTags().contains(component.type())) {
+                    tag.putIfAbsent(component);
+                }
             }
         }
 
