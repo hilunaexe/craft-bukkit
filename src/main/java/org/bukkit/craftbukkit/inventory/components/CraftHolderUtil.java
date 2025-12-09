@@ -18,7 +18,7 @@ final class CraftHolderUtil {
     public static void serialize(Map<String, Object> result, String key, HolderSet<?> handle) {
         handle.unwrap()
                 .ifLeft(tag -> result.put(key, "#" + tag.location().toString())) // Tag
-                .ifRight(list -> result.put(key, list.stream().map((entry) -> entry.unwrapKey().orElseThrow().location().toString()).toList())); // List
+                .ifRight(list -> result.put(key, list.stream().map((entry) -> entry.unwrapKey().orElseThrow().identifier().toString()).toList())); // List
     }
 
     public static <T> HolderSet<T> parse(Object parseObject, ResourceKey<IRegistry<T>> registryKey, IRegistry<T> registry) {

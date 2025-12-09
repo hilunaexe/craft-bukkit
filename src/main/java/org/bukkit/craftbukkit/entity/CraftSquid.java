@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.world.entity.animal.EntitySquid;
+import net.minecraft.world.entity.animal.squid.EntitySquid;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.Squid;
 

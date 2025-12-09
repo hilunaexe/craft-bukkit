@@ -3,7 +3,7 @@ package org.bukkit.craftbukkit.inventory.util;
 import java.util.function.Supplier;
 import net.minecraft.network.protocol.game.PacketPlayOutOpenWindow;
 import net.minecraft.server.level.EntityPlayer;
-import net.minecraft.world.entity.npc.EntityVillager;
+import net.minecraft.world.entity.npc.villager.EntityVillager;
 import net.minecraft.world.inventory.ContainerAnvil;
 import net.minecraft.world.inventory.ContainerCartography;
 import net.minecraft.world.inventory.ContainerEnchantTable;

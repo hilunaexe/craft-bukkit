@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
 import com.google.common.base.Preconditions;
-import net.minecraft.world.entity.projectile.EntityFireball;
+import net.minecraft.world.entity.projectile.hurtingprojectile.EntityFireball;
 import net.minecraft.world.phys.Vec3D;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.Fireball;

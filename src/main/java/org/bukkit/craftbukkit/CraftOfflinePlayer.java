@@ -344,7 +344,7 @@ public class CraftOfflinePlayer implements OfflinePlayer, ConfigurationSerializa
     }
 
     private ServerStatisticManager getStatisticManager() {
-        return server.getHandle().getPlayerStats(getUniqueId(), getName());
+        return server.getHandle().getPlayerStats(profile);
     }
 
     @Override

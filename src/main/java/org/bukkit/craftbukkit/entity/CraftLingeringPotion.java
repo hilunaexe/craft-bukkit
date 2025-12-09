@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.world.entity.projectile.EntityPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.EntityPotion;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.LingeringPotion;
 

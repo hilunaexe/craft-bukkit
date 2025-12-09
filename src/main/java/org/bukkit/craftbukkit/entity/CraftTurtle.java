@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.world.entity.animal.EntityTurtle;
+import net.minecraft.world.entity.animal.turtle.EntityTurtle;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.Turtle;
 

@@ -2,7 +2,7 @@ package org.bukkit.craftbukkit.entity;
 
 import com.google.common.base.Preconditions;
 import net.minecraft.core.BlockPosition;
-import net.minecraft.world.entity.animal.EntityBee;
+import net.minecraft.world.entity.animal.bee.EntityBee;
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.util.CraftLocation;
@@ -70,12 +70,13 @@ public class CraftBee extends CraftAnimals implements Bee {
 
     @Override
     public int getAnger() {
-        return getHandle().getRemainingPersistentAngerTime();
+        int remainingAnger = (int) (getHandle().getPersistentAngerEndTime() - getWorld().getGameTime());
+        return (remainingAnger > 0) ? remainingAnger : 0;
     }
 
     @Override
     public void setAnger(int anger) {
-        getHandle().setRemainingPersistentAngerTime(anger);
+        getHandle().setTimeToRemainAngry(anger);
     }
 
     @Override

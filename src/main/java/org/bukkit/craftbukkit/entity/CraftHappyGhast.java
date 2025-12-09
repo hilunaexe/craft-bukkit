@@ -5,13 +5,13 @@ import org.bukkit.entity.HappyGhast;
 
 public class CraftHappyGhast extends CraftAnimals implements HappyGhast {
 
-    public CraftHappyGhast(CraftServer server, net.minecraft.world.entity.animal.HappyGhast entity) {
+    public CraftHappyGhast(CraftServer server, net.minecraft.world.entity.animal.happyghast.HappyGhast entity) {
         super(server, entity);
     }
 
     @Override
-    public net.minecraft.world.entity.animal.HappyGhast getHandle() {
-        return (net.minecraft.world.entity.animal.HappyGhast) entity;
+    public net.minecraft.world.entity.animal.happyghast.HappyGhast getHandle() {
+        return (net.minecraft.world.entity.animal.happyghast.HappyGhast) entity;
     }
 
     @Override

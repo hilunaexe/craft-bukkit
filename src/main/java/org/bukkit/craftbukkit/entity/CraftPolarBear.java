@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.world.entity.animal.EntityPolarBear;
+import net.minecraft.world.entity.animal.polarbear.EntityPolarBear;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.PolarBear;
 

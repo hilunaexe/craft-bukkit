@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundCategory;
 import net.minecraft.sounds.SoundEffect;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyDamageScaler;
+import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.EntityHuman;
 import net.minecraft.world.flag.FeatureFlagSet;
@@ -241,5 +242,10 @@ public class DummyGeneratorAccess implements GeneratorAccessSeed {
     @Override
     public boolean destroyBlock(BlockPosition blockposition, boolean flag, Entity entity, int i) {
         return false; // SPIGOT-6515
+    }
+
+    @Override
+    public EnvironmentAttributeReader environmentAttributes() {
+        throw new UnsupportedOperationException("Not supported yet.");
     }
 }

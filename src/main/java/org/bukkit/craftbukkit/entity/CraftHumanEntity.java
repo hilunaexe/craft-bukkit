@@ -651,7 +651,7 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
     @Override
     public boolean dropItem(boolean dropAll) {
         if (!(getHandle() instanceof EntityPlayer)) return false;
-        return ((EntityPlayer) getHandle()).drop(dropAll);
+        return ((EntityPlayer) getHandle()).dropItem(dropAll) != null;
     }
 
     @Override

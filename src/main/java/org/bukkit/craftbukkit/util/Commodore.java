@@ -93,6 +93,7 @@ public class Commodore {
             Map.entry("org/bukkit/attribute/Attribute", "NOP"),
             Map.entry("org/bukkit/block/Biome", "NOP"),
             Map.entry("org/bukkit/Fluid", "NOP"),
+            Map.entry("org/bukkit/GameRule", "NOP"),
             Map.entry("org/bukkit/Sound", "NOP")
     );
 

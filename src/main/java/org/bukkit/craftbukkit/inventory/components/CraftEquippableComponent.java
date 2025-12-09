@@ -147,7 +147,7 @@ public final class CraftEquippableComponent implements EquippableComponent {
 
     @Override
     public NamespacedKey getModel() {
-        return handle.assetId().map((a) -> CraftNamespacedKey.fromMinecraft(a.location())).orElse(null);
+        return handle.assetId().map((a) -> CraftNamespacedKey.fromMinecraft(a.identifier())).orElse(null);
     }
 
     @Override

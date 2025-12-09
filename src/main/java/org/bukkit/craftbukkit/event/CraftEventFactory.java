@@ -44,16 +44,16 @@ import net.minecraft.world.entity.EntityLiving;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EnumItemSlot;
 import net.minecraft.world.entity.animal.EntityAnimal;
-import net.minecraft.world.entity.animal.EntityFish;
+import net.minecraft.world.entity.animal.fish.EntityFish;
 import net.minecraft.world.entity.item.EntityItem;
-import net.minecraft.world.entity.monster.EntityIllagerWizard;
 import net.minecraft.world.entity.monster.EntityStrider;
+import net.minecraft.world.entity.monster.illager.EntityIllagerWizard;
 import net.minecraft.world.entity.monster.piglin.EntityPiglin;
-import net.minecraft.world.entity.npc.EntityVillager;
+import net.minecraft.world.entity.npc.villager.EntityVillager;
 import net.minecraft.world.entity.player.EntityHuman;
 import net.minecraft.world.entity.projectile.EntityFireworks;
-import net.minecraft.world.entity.projectile.EntityPotion;
 import net.minecraft.world.entity.projectile.IProjectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.EntityPotion;
 import net.minecraft.world.entity.raid.EntityRaider;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.inventory.Container;
@@ -324,22 +324,8 @@ public class CraftEventFactory {
      * PlayerBedEnterEvent
      */
     public static Either<EntityHuman.EnumBedResult, Unit> callPlayerBedEnterEvent(EntityHuman player, BlockPosition bed, Either<EntityHuman.EnumBedResult, Unit> nmsBedResult) {
-        BedEnterResult bedEnterResult = nmsBedResult.mapBoth(new Function<EntityHuman.EnumBedResult, BedEnterResult>() {
-            @Override
-            public BedEnterResult apply(EntityHuman.EnumBedResult t) {
-                switch (t) {
-                    case NOT_POSSIBLE_HERE:
-                        return BedEnterResult.NOT_POSSIBLE_HERE;
-                    case NOT_POSSIBLE_NOW:
-                        return BedEnterResult.NOT_POSSIBLE_NOW;
-                    case TOO_FAR_AWAY:
-                        return BedEnterResult.TOO_FAR_AWAY;
-                    case NOT_SAFE:
-                        return BedEnterResult.NOT_SAFE;
-                    default:
-                        return BedEnterResult.OTHER_PROBLEM;
-                }
-            }
+        BedEnterResult bedEnterResult = nmsBedResult.mapBoth((t) -> {
+           return t.bukkit();
         }, t -> BedEnterResult.OK).map(java.util.function.Function.identity(), java.util.function.Function.identity());
 
         PlayerBedEnterEvent event = new PlayerBedEnterEvent((Player) player.getBukkitEntity(), CraftBlock.at(player.level(), bed), bedEnterResult);
@@ -1548,6 +1534,7 @@ public class CraftEventFactory {
                 case TIME_SINCE_REST:
                 case AVIATE_ONE_CM:
                 case STRIDER_ONE_CM:
+                case NAUTILUS_ONE_CM:
                     // Do not process event for these - too spammy
                     return null;
                 default:

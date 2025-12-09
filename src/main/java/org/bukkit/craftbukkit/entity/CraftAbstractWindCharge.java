@@ -5,7 +5,7 @@ import org.bukkit.entity.AbstractWindCharge;
 import org.bukkit.event.entity.EntityRemoveEvent;
 
 public abstract class CraftAbstractWindCharge extends CraftFireball implements AbstractWindCharge {
-    public CraftAbstractWindCharge(CraftServer server, net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge entity) {
+    public CraftAbstractWindCharge(CraftServer server, net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge entity) {
         super(server, entity);
     }
 
@@ -16,8 +16,8 @@ public abstract class CraftAbstractWindCharge extends CraftFireball implements A
     }
 
     @Override
-    public net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge getHandle() {
-        return (net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge) super.getHandle();
+    public net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge getHandle() {
+        return (net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge) super.getHandle();
     }
 
     @Override

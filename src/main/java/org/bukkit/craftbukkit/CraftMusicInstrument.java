@@ -30,7 +30,7 @@ public class CraftMusicInstrument extends MusicInstrument implements HolderHandl
         Preconditions.checkArgument(minecraft != null);
 
         if (minecraft instanceof Holder.c<Instrument> holder) {
-            MusicInstrument bukkit = Registry.INSTRUMENT.get(CraftNamespacedKey.fromMinecraft(holder.key().location()));
+            MusicInstrument bukkit = Registry.INSTRUMENT.get(CraftNamespacedKey.fromMinecraft(holder.key().identifier()));
 
             Preconditions.checkArgument(bukkit != null);
 

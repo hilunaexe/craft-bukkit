@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.world.entity.monster.EntityPigZombie;
+import net.minecraft.world.entity.monster.zombie.EntityPigZombie;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.PigZombie;
 
@@ -12,12 +12,13 @@ public class CraftPigZombie extends CraftZombie implements PigZombie {
 
     @Override
     public int getAnger() {
-        return getHandle().getRemainingPersistentAngerTime();
+        int remainingAnger = (int) (getHandle().getPersistentAngerEndTime() - getWorld().getGameTime());
+        return (remainingAnger > 0) ? remainingAnger : 0;
     }
 
     @Override
     public void setAnger(int level) {
-        getHandle().setRemainingPersistentAngerTime(level);
+        getHandle().setTimeToRemainAngry(level);
     }
 
     @Override

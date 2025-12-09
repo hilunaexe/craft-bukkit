@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.world.entity.monster.EntityVindicator;
+import net.minecraft.world.entity.monster.illager.EntityVindicator;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.Vindicator;
 

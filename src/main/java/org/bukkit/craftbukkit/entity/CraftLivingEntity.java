@@ -28,26 +28,26 @@ import net.minecraft.world.entity.ai.attributes.GenericAttributes;
 import net.minecraft.world.entity.decoration.EntityArmorStand;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.player.EntityHuman;
-import net.minecraft.world.entity.projectile.EntityArrow;
-import net.minecraft.world.entity.projectile.EntityDragonFireball;
-import net.minecraft.world.entity.projectile.EntityEgg;
-import net.minecraft.world.entity.projectile.EntityEnderPearl;
-import net.minecraft.world.entity.projectile.EntityFireball;
 import net.minecraft.world.entity.projectile.EntityFireworks;
 import net.minecraft.world.entity.projectile.EntityFishingHook;
-import net.minecraft.world.entity.projectile.EntityLargeFireball;
 import net.minecraft.world.entity.projectile.EntityLlamaSpit;
 import net.minecraft.world.entity.projectile.EntityProjectile;
 import net.minecraft.world.entity.projectile.EntityShulkerBullet;
-import net.minecraft.world.entity.projectile.EntitySmallFireball;
-import net.minecraft.world.entity.projectile.EntitySnowball;
-import net.minecraft.world.entity.projectile.EntitySpectralArrow;
-import net.minecraft.world.entity.projectile.EntityThrownExpBottle;
-import net.minecraft.world.entity.projectile.EntityThrownTrident;
-import net.minecraft.world.entity.projectile.EntityTippedArrow;
-import net.minecraft.world.entity.projectile.EntityWitherSkull;
-import net.minecraft.world.entity.projectile.ThrownLingeringPotion;
-import net.minecraft.world.entity.projectile.ThrownSplashPotion;
+import net.minecraft.world.entity.projectile.arrow.EntityArrow;
+import net.minecraft.world.entity.projectile.arrow.EntitySpectralArrow;
+import net.minecraft.world.entity.projectile.arrow.EntityThrownTrident;
+import net.minecraft.world.entity.projectile.arrow.EntityTippedArrow;
+import net.minecraft.world.entity.projectile.hurtingprojectile.EntityDragonFireball;
+import net.minecraft.world.entity.projectile.hurtingprojectile.EntityFireball;
+import net.minecraft.world.entity.projectile.hurtingprojectile.EntityLargeFireball;
+import net.minecraft.world.entity.projectile.hurtingprojectile.EntitySmallFireball;
+import net.minecraft.world.entity.projectile.hurtingprojectile.EntityWitherSkull;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.EntityEgg;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.EntityEnderPearl;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.EntitySnowball;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.EntityThrownExpBottle;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownLingeringPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.phys.Vec3D;
@@ -525,8 +525,8 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
                     launch = EntityTypes.WIND_CHARGE.create(world, EntitySpawnReason.TRIGGERED);
                 }
 
-                ((net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge) launch).setOwner(getHandle());
-                ((net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge) launch).shootFromRotation(getHandle(), getHandle().getXRot(), getHandle().getYRot(), 0.0F, 1.5F, 1.0F); // WindChargeItem
+                ((net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge) launch).setOwner(getHandle());
+                ((net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge) launch).shootFromRotation(getHandle(), getHandle().getXRot(), getHandle().getYRot(), 0.0F, 1.5F, 1.0F); // WindChargeItem
             } else {
                 launch = new EntityLargeFireball(world, getHandle(), vec, 1);
             }
@@ -864,7 +864,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     @Override
     public NamespacedKey getWaypointStyle() {
-        return CraftNamespacedKey.fromMinecraft(getHandle().waypointIcon().style.location());
+        return CraftNamespacedKey.fromMinecraft(getHandle().waypointIcon().style.identifier());
     }
 
     @Override

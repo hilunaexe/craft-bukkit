@@ -5,7 +5,7 @@ import java.util.UUID;
 import net.minecraft.world.entity.EntityLiving;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.ai.attributes.GenericAttributes;
-import net.minecraft.world.entity.animal.horse.EntityHorseAbstract;
+import net.minecraft.world.entity.animal.equine.EntityHorseAbstract;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.inventory.CraftInventoryAbstractHorse;
 import org.bukkit.entity.AbstractHorse;

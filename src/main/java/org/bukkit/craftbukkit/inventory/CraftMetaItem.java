@@ -54,6 +54,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.SnbtPrinterTagVisitor;
 import net.minecraft.network.chat.IChatBaseComponent;
 import net.minecraft.resources.MinecraftKey;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.sounds.SoundEffect;
 import net.minecraft.sounds.SoundEffects;
@@ -68,6 +69,7 @@ import net.minecraft.world.item.EnumItemRarity;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.JukeboxPlayable;
 import net.minecraft.world.item.JukeboxSongs;
+import net.minecraft.world.item.component.AttackRange;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.BlocksAttacks;
 import net.minecraft.world.item.component.Consumable;
@@ -76,9 +78,13 @@ import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.DamageResistant;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.KineticWeapon;
+import net.minecraft.world.item.component.PiercingWeapon;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.component.UseCooldown;
+import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.item.component.UseRemainder;
 import net.minecraft.world.item.component.Weapon;
 import net.minecraft.world.item.enchantment.Enchantable;
@@ -103,15 +109,21 @@ import org.bukkit.craftbukkit.attribute.CraftAttribute;
 import org.bukkit.craftbukkit.attribute.CraftAttributeInstance;
 import org.bukkit.craftbukkit.block.CraftBlockType;
 import org.bukkit.craftbukkit.block.data.CraftBlockData;
+import org.bukkit.craftbukkit.damage.CraftDamageType;
 import org.bukkit.craftbukkit.enchantments.CraftEnchantment;
 import org.bukkit.craftbukkit.inventory.ItemMetaKey.Specific;
+import org.bukkit.craftbukkit.inventory.components.CraftAttackRangeComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftBlocksAttacksComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftCustomModelDataComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftEquippableComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftFoodComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftJukeboxComponent;
+import org.bukkit.craftbukkit.inventory.components.CraftKineticWeaponComponent;
+import org.bukkit.craftbukkit.inventory.components.CraftPiercingWeaponComponent;
+import org.bukkit.craftbukkit.inventory.components.CraftSwingAnimationComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftToolComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftUseCooldownComponent;
+import org.bukkit.craftbukkit.inventory.components.CraftUseEffectsComponent;
 import org.bukkit.craftbukkit.inventory.components.CraftWeaponComponent;
 import org.bukkit.craftbukkit.inventory.components.consumable.CraftConsumableComponent;
 import org.bukkit.craftbukkit.inventory.tags.DeprecatedCustomTagContainer;
@@ -132,13 +144,18 @@ import org.bukkit.inventory.meta.BlockDataMeta;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.Repairable;
+import org.bukkit.inventory.meta.components.AttackRangeComponent;
 import org.bukkit.inventory.meta.components.BlocksAttacksComponent;
 import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import org.bukkit.inventory.meta.components.EquippableComponent;
 import org.bukkit.inventory.meta.components.FoodComponent;
 import org.bukkit.inventory.meta.components.JukeboxPlayableComponent;
+import org.bukkit.inventory.meta.components.KineticWeaponComponent;
+import org.bukkit.inventory.meta.components.PiercingWeaponComponent;
+import org.bukkit.inventory.meta.components.SwingAnimationComponent;
 import org.bukkit.inventory.meta.components.ToolComponent;
 import org.bukkit.inventory.meta.components.UseCooldownComponent;
+import org.bukkit.inventory.meta.components.UseEffectsComponent;
 import org.bukkit.inventory.meta.components.WeaponComponent;
 import org.bukkit.inventory.meta.components.consumable.ConsumableComponent;
 import org.bukkit.inventory.meta.tags.CustomItemTagContainer;
@@ -239,6 +256,8 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
     @Specific(Specific.To.NBT)
     static final ItemMetaKeyType<DamageResistant> DAMAGE_RESISTANT = new ItemMetaKeyType<>(DataComponents.DAMAGE_RESISTANT, "damage-resistant");
     @Specific(Specific.To.NBT)
+    static final ItemMetaKeyType<EitherHolder<net.minecraft.world.damagesource.DamageType>> DAMAGE_TYPE = new ItemMetaKeyType<>(DataComponents.DAMAGE_TYPE, "damage-type");
+    @Specific(Specific.To.NBT)
     static final ItemMetaKeyType<Integer> MAX_STACK_SIZE = new ItemMetaKeyType<>(DataComponents.MAX_STACK_SIZE, "max-stack-size");
     @Specific(Specific.To.NBT)
     static final ItemMetaKeyType<EnumItemRarity> RARITY = new ItemMetaKeyType<>(DataComponents.RARITY, "rarity");
@@ -246,6 +265,16 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
     static final ItemMetaKeyType<UseRemainder> USE_REMAINDER = new ItemMetaKeyType<>(DataComponents.USE_REMAINDER, "use-remainder");
     @Specific(Specific.To.NBT)
     static final ItemMetaKeyType<UseCooldown> USE_COOLDOWN = new ItemMetaKeyType<>(DataComponents.USE_COOLDOWN, "use-cooldown");
+    @Specific(Specific.To.NBT)
+    static final ItemMetaKeyType<UseEffects> USE_EFFECTS = new ItemMetaKeyType<>(DataComponents.USE_EFFECTS, "use-effects");
+    @Specific(Specific.To.NBT)
+    static final ItemMetaKeyType<SwingAnimation> SWING_ANIMATION = new ItemMetaKeyType<>(DataComponents.SWING_ANIMATION, "swing-animation");
+    @Specific(Specific.To.NBT)
+    static final ItemMetaKeyType<AttackRange> ATTACK_RANGE = new ItemMetaKeyType<>(DataComponents.ATTACK_RANGE, "attack-range");
+    @Specific(Specific.To.NBT)
+    static final ItemMetaKeyType<PiercingWeapon> PIERCING_WEAPON = new ItemMetaKeyType<>(DataComponents.PIERCING_WEAPON, "piercing-weapon");
+    @Specific(Specific.To.NBT)
+    static final ItemMetaKeyType<KineticWeapon> KINETIC_WEAPON = new ItemMetaKeyType<>(DataComponents.KINETIC_WEAPON, "kinetic-weapon");
     @Specific(Specific.To.NBT)
     static final ItemMetaKeyType<FoodInfo> FOOD = new ItemMetaKeyType<>(DataComponents.FOOD, "food");
     @Specific(Specific.To.NBT)
@@ -266,6 +295,8 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
     static final ItemMetaKeyType<Integer> DAMAGE = new ItemMetaKeyType<>(DataComponents.DAMAGE, "Damage");
     @Specific(Specific.To.NBT)
     static final ItemMetaKeyType<Integer> MAX_DAMAGE = new ItemMetaKeyType<>(DataComponents.MAX_DAMAGE, "max-damage");
+    @Specific(Specific.To.NBT)
+    static final ItemMetaKeyType<Float> MINIMUM_ATTACK_CHARGE = new ItemMetaKeyType<>(DataComponents.MINIMUM_ATTACK_CHARGE, "minimum-attack-charge");
     @Specific(Specific.To.NBT)
     static final ItemMetaKeyType<BlockItemStateProperties> BLOCK_DATA = new ItemMetaKeyType<>(DataComponents.BLOCK_STATE, "BlockStateTag");
     static final ItemMetaKey BUKKIT_CUSTOM_TAG = new ItemMetaKey("PublicBukkitValues");
@@ -290,10 +321,16 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
     private Boolean enchantmentGlintOverride;
     private boolean glider;
     private TagKey<net.minecraft.world.damagesource.DamageType> damageResistant;
+    private EitherHolder<net.minecraft.world.damagesource.DamageType> damageType;
     private Integer maxStackSize;
     private ItemRarity rarity;
     private ItemStack useRemainder;
     private CraftUseCooldownComponent useCooldown;
+    private CraftUseEffectsComponent useEffects;
+    private CraftSwingAnimationComponent swingAnimation;
+    private CraftAttackRangeComponent attackRange;
+    private CraftPiercingWeaponComponent piercingWeapon;
+    private CraftKineticWeaponComponent kineticWeapon;
     private CraftFoodComponent food;
     private CraftConsumableComponent consumable;
     private CraftToolComponent tool;
@@ -304,6 +341,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
     private Holder<SoundEffect> breakSound;
     private int damage;
     private Integer maxDamage;
+    private Float minimumAttackCharge;
 
     private static final Set<DataComponentType> HANDLED_TAGS = Sets.newHashSet();
     private static final CraftPersistentDataTypeRegistry DATA_TYPE_REGISTRY = new CraftPersistentDataTypeRegistry();
@@ -352,6 +390,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
         this.enchantmentGlintOverride = meta.enchantmentGlintOverride;
         this.glider = meta.glider;
         this.damageResistant = meta.damageResistant;
+        this.damageType = meta.damageType;
         this.maxStackSize = meta.maxStackSize;
         this.rarity = meta.rarity;
         if (meta.hasUseRemainder()) {
@@ -359,6 +398,21 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
         }
         if (meta.hasUseCooldown()) {
             this.useCooldown = new CraftUseCooldownComponent(meta.useCooldown);
+        }
+        if (meta.hasUseEffects()) {
+            this.useEffects = new CraftUseEffectsComponent(meta.useEffects);
+        }
+        if (meta.hasSwingAnimation()) {
+            this.swingAnimation = new CraftSwingAnimationComponent(meta.swingAnimation);
+        }
+        if (meta.hasAttackRange()) {
+            this.attackRange = new CraftAttackRangeComponent(meta.attackRange);
+        }
+        if (meta.hasPiercingWeapon()) {
+            this.piercingWeapon = new CraftPiercingWeaponComponent(meta.piercingWeapon);
+        }
+        if (meta.hasKineticWeapon()) {
+            this.kineticWeapon = new CraftKineticWeaponComponent(meta.kineticWeapon);
         }
         if (meta.hasFood()) {
             this.food = new CraftFoodComponent(meta.food);
@@ -384,6 +438,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
         this.breakSound = meta.breakSound;
         this.damage = meta.damage;
         this.maxDamage = meta.maxDamage;
+        this.minimumAttackCharge = meta.minimumAttackCharge;
         this.unhandledTags.copy(meta.unhandledTags.build());
         this.removedTags.addAll(meta.removedTags);
         this.persistentDataContainer.putAll(meta.persistentDataContainer.getRaw());
@@ -459,6 +514,9 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
         getOrEmpty(tag, DAMAGE_RESISTANT).ifPresent((tags) -> {
             damageResistant = tags.types();
         });
+        getOrEmpty(tag, DAMAGE_TYPE).ifPresent((tags) -> {
+            damageType = tags;
+        });
         getOrEmpty(tag, MAX_STACK_SIZE).ifPresent((i) -> {
             maxStackSize = i;
         });
@@ -470,6 +528,21 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
         });
         getOrEmpty(tag, USE_COOLDOWN).ifPresent((cooldown) -> {
             useCooldown = new CraftUseCooldownComponent(cooldown);
+        });
+        getOrEmpty(tag, USE_EFFECTS).ifPresent((effects) -> {
+            useEffects = new CraftUseEffectsComponent(effects);
+        });
+        getOrEmpty(tag, SWING_ANIMATION).ifPresent((animation) -> {
+            swingAnimation = new CraftSwingAnimationComponent(animation);
+        });
+        getOrEmpty(tag, ATTACK_RANGE).ifPresent((range) -> {
+            attackRange = new CraftAttackRangeComponent(range);
+        });
+        getOrEmpty(tag, PIERCING_WEAPON).ifPresent((piercing) -> {
+            piercingWeapon = new CraftPiercingWeaponComponent(piercing);
+        });
+        getOrEmpty(tag, KINETIC_WEAPON).ifPresent((kinetic) -> {
+            kineticWeapon = new CraftKineticWeaponComponent(kinetic);
         });
         getOrEmpty(tag, FOOD).ifPresent((foodInfo) -> {
             food = new CraftFoodComponent(foodInfo);
@@ -500,6 +573,9 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
         });
         getOrEmpty(tag, MAX_DAMAGE).ifPresent((i) -> {
             maxDamage = i;
+        });
+        getOrEmpty(tag, MINIMUM_ATTACK_CHARGE).ifPresent((f) -> {
+            minimumAttackCharge = f;
         });
         getOrEmpty(tag, CUSTOM_DATA).ifPresent((customData) -> {
             customTag = customData.copyTag();
@@ -690,6 +766,11 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
             }
         }
 
+        String damageType = SerializableMeta.getString(map, DAMAGE_TYPE.BUKKIT, true);
+        if (damageType != null) {
+            setDamageTypeKey(NamespacedKey.fromString(damageType));
+        }
+
         Integer maxStackSize = SerializableMeta.getObject(Integer.class, map, MAX_STACK_SIZE.BUKKIT, true);
         if (maxStackSize != null) {
             setMaxStackSize(maxStackSize);
@@ -708,6 +789,31 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
         CraftUseCooldownComponent cooldown = SerializableMeta.getObject(CraftUseCooldownComponent.class, map, USE_COOLDOWN.BUKKIT, true);
         if (cooldown != null) {
             setUseCooldown(cooldown);
+        }
+
+        CraftUseEffectsComponent useEffects = SerializableMeta.getObject(CraftUseEffectsComponent.class, map, USE_EFFECTS.BUKKIT, true);
+        if (useEffects != null) {
+            setUseEffects(useEffects);
+        }
+
+        CraftSwingAnimationComponent swingAnimation = SerializableMeta.getObject(CraftSwingAnimationComponent.class, map, SWING_ANIMATION.BUKKIT, true);
+        if (swingAnimation != null) {
+            setSwingAnimation(swingAnimation);
+        }
+
+        CraftAttackRangeComponent attackRange = SerializableMeta.getObject(CraftAttackRangeComponent.class, map, ATTACK_RANGE.BUKKIT, true);
+        if (attackRange != null) {
+            setAttackRange(attackRange);
+        }
+
+        CraftPiercingWeaponComponent piercingWeapon = SerializableMeta.getObject(CraftPiercingWeaponComponent.class, map, PIERCING_WEAPON.BUKKIT, true);
+        if (piercingWeapon != null) {
+            setPiercingWeapon(piercingWeapon);
+        }
+
+        CraftKineticWeaponComponent kineticWeapon = SerializableMeta.getObject(CraftKineticWeaponComponent.class, map, KINETIC_WEAPON.BUKKIT, true);
+        if (kineticWeapon != null) {
+            setKineticWeapon(kineticWeapon);
         }
 
         CraftFoodComponent food = SerializableMeta.getObject(CraftFoodComponent.class, map, FOOD.BUKKIT, true);
@@ -758,6 +864,11 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
         Integer maxDamage = SerializableMeta.getObject(Integer.class, map, MAX_DAMAGE.BUKKIT, true);
         if (maxDamage != null) {
             setMaxDamage(maxDamage);
+        }
+
+        Float minimumAttackCharge = SerializableMeta.getObject(Float.class, map, MINIMUM_ATTACK_CHARGE.BUKKIT, true);
+        if (minimumAttackCharge != null) {
+            setMinimumAttackCharge(minimumAttackCharge);
         }
 
         String internal = SerializableMeta.getString(map, "internal", true);
@@ -998,6 +1109,10 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
             itemTag.put(DAMAGE_RESISTANT, new DamageResistant(damageResistant));
         }
 
+        if (hasDamageType()) {
+            itemTag.put(DAMAGE_TYPE, damageType);
+        }
+
         if (hasMaxStackSize()) {
             itemTag.put(MAX_STACK_SIZE, maxStackSize);
         }
@@ -1012,6 +1127,26 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
 
         if (hasUseCooldown()) {
             itemTag.put(USE_COOLDOWN, useCooldown.getHandle());
+        }
+
+        if (hasUseEffects()) {
+            itemTag.put(USE_EFFECTS, useEffects.getHandle());
+        }
+
+        if (hasSwingAnimation()) {
+            itemTag.put(SWING_ANIMATION, swingAnimation.getHandle());
+        }
+
+        if (hasAttackRange()) {
+            itemTag.put(ATTACK_RANGE, attackRange.getHandle());
+        }
+
+        if (hasPiercingWeapon()) {
+            itemTag.put(PIERCING_WEAPON, piercingWeapon.getHandle());
+        }
+
+        if (hasKineticWeapon()) {
+            itemTag.put(KINETIC_WEAPON, kineticWeapon.getHandle());
         }
 
         if (hasFood()) {
@@ -1052,6 +1187,10 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
 
         if (hasMaxDamage()) {
             itemTag.put(MAX_DAMAGE, maxDamage);
+        }
+
+        if (hasMinimumAttackCharge()) {
+            itemTag.put(MINIMUM_ATTACK_CHARGE, minimumAttackCharge);
         }
 
         for (Map.Entry<DataComponentType<?>, Optional<?>> e : unhandledTags.build().entrySet()) {
@@ -1140,7 +1279,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
 
     @Overridden
     boolean isEmpty() {
-        return !(hasDisplayName() || hasItemName() || hasLocalizedName() || hasEnchants() || (lore != null) || hasCustomModelDataComponent() || hasEnchantable() || hasBlockData() || hasRepairCost() || !unhandledTags.build().isEmpty() || !removedTags.isEmpty() || !persistentDataContainer.isEmpty() || hasItemFlags() || isHideTooltip() || hasTooltipStyle() || hasItemModel() || isUnbreakable() || hasEnchantmentGlintOverride() || isGlider() || hasDamageResistant() || hasMaxStackSize() || hasRarity() || hasUseRemainder() || hasUseCooldown() || hasFood() || hasConsumable() || hasTool() || hasBlocksAttacks() || hasWeapon() || hasJukeboxPlayable() || hasBreakSound() || hasEquippable() || hasDamage() || hasMaxDamage() || hasAttributeModifiers() || customTag != null);
+        return !(hasDisplayName() || hasItemName() || hasLocalizedName() || hasEnchants() || (lore != null) || hasCustomModelDataComponent() || hasEnchantable() || hasBlockData() || hasRepairCost() || !unhandledTags.build().isEmpty() || !removedTags.isEmpty() || !persistentDataContainer.isEmpty() || hasItemFlags() || isHideTooltip() || hasTooltipStyle() || hasItemModel() || isUnbreakable() || hasEnchantmentGlintOverride() || isGlider() || hasDamageResistant() || hasDamageType() || hasMaxStackSize() || hasRarity() || hasUseRemainder() || hasUseCooldown() || hasUseEffects() || hasSwingAnimation() || hasAttackRange() || hasPiercingWeapon() || hasKineticWeapon() || hasFood() || hasConsumable() || hasTool() || hasBlocksAttacks() || hasWeapon() || hasJukeboxPlayable() || hasBreakSound() || hasEquippable() || hasDamage() || hasMaxDamage() || hasMinimumAttackCharge() || hasAttributeModifiers() || customTag != null);
     }
 
     @Override
@@ -1511,6 +1650,36 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
     }
 
     @Override
+    public boolean hasDamageType() {
+        return this.damageType != null;
+    }
+
+    @Override
+    public DamageType getDamageType() {
+        Preconditions.checkState(hasDamageType(), "We don't have damage_type! Check hasDamageType first!");
+
+        Optional<Holder<net.minecraft.world.damagesource.DamageType>> type = this.damageType.unwrap(CraftRegistry.getMinecraftRegistry());
+        return (type.isPresent()) ? CraftDamageType.minecraftHolderToBukkit(type.get()) : null;
+    }
+
+    @Override
+    public NamespacedKey getDamageTypeKey() {
+        Preconditions.checkState(hasDamageType(), "We don't have damage_type! Check hasDamageType first!");
+
+        return this.damageType.key().map(ResourceKey::identifier).map(CraftNamespacedKey::fromMinecraft).orElse(null);
+    }
+
+    @Override
+    public void setDamageType(DamageType type) {
+        this.damageType = (type != null) ? new EitherHolder<>(CraftDamageType.bukkitToMinecraftHolder(type)) : null;
+    }
+
+    @Override
+    public void setDamageTypeKey(NamespacedKey type) {
+        this.damageType = (type != null) ? new EitherHolder<>(ResourceKey.create(Registries.DAMAGE_TYPE, CraftNamespacedKey.toMinecraft(type))) : null;
+    }
+
+    @Override
     public boolean hasMaxStackSize() {
         return this.maxStackSize != null;
     }
@@ -1572,6 +1741,81 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
     @Override
     public void setUseCooldown(UseCooldownComponent cooldown) {
         this.useCooldown = (cooldown == null) ? null : new CraftUseCooldownComponent((CraftUseCooldownComponent) cooldown);
+    }
+
+    @Override
+    public boolean hasUseEffects() {
+        return this.useEffects != null;
+    }
+
+    @Override
+    public UseEffectsComponent getUseEffects() {
+        return (this.hasUseEffects()) ? new CraftUseEffectsComponent(this.useEffects) : new CraftUseEffectsComponent(UseEffects.DEFAULT);
+    }
+
+    @Override
+    public void setUseEffects(UseEffectsComponent effects) {
+        this.useEffects = (effects == null) ? null : new CraftUseEffectsComponent((CraftUseEffectsComponent) effects);
+    }
+
+    @Override
+    public boolean hasSwingAnimation() {
+        return this.swingAnimation != null;
+    }
+
+    @Override
+    public SwingAnimationComponent getSwingAnimation() {
+        return (this.hasSwingAnimation()) ? new CraftSwingAnimationComponent(this.swingAnimation) : new CraftSwingAnimationComponent(SwingAnimation.DEFAULT);
+    }
+
+    @Override
+    public void setSwingAnimation(SwingAnimationComponent animation) {
+        this.swingAnimation = (animation == null) ? null : new CraftSwingAnimationComponent((CraftSwingAnimationComponent) animation);
+    }
+
+    @Override
+    public boolean hasAttackRange() {
+        return this.attackRange != null;
+    }
+
+    @Override
+    public AttackRangeComponent getAttackRange() {
+        return (this.hasAttackRange()) ? new CraftAttackRangeComponent(this.attackRange) : new CraftAttackRangeComponent(new AttackRange(0.0F, 3.0F, 0.0F, 3.0F, 0.0F, 1.0F));
+    }
+
+    @Override
+    public void setAttackRange(AttackRangeComponent animation) {
+        this.attackRange = (animation == null) ? null : new CraftAttackRangeComponent((CraftAttackRangeComponent) animation);
+    }
+
+    @Override
+    public boolean hasPiercingWeapon() {
+        return this.piercingWeapon != null;
+    }
+
+    @Override
+    public PiercingWeaponComponent getPiercingWeapon() {
+        return (this.hasPiercingWeapon()) ? new CraftPiercingWeaponComponent(this.piercingWeapon) : new CraftPiercingWeaponComponent(new PiercingWeapon(true, false, Optional.empty(), Optional.empty()));
+    }
+
+    @Override
+    public void setPiercingWeapon(PiercingWeaponComponent animation) {
+        this.piercingWeapon = (animation == null) ? null : new CraftPiercingWeaponComponent((CraftPiercingWeaponComponent) animation);
+    }
+
+    @Override
+    public boolean hasKineticWeapon() {
+        return this.kineticWeapon != null;
+    }
+
+    @Override
+    public KineticWeaponComponent getKineticWeapon() {
+        return (this.hasKineticWeapon()) ? new CraftKineticWeaponComponent(this.kineticWeapon) : new CraftKineticWeaponComponent(new KineticWeapon(10, 0, Optional.empty(), Optional.empty(), Optional.empty(), 0.0F, 1.0F, Optional.empty(), Optional.empty()));
+    }
+
+    @Override
+    public void setKineticWeapon(KineticWeaponComponent animation) {
+        this.kineticWeapon = (animation == null) ? null : new CraftKineticWeaponComponent((CraftKineticWeaponComponent) animation);
     }
 
     @Override
@@ -1835,7 +2079,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
         for (Entry<DataComponentType<?>, Optional<?>> entry : patch.entrySet()) {
             DataComponentType<?> componentType = entry.getKey();
             Optional<?> componentValue = entry.getValue();
-            String componentKey = componentTypeRegistry.getResourceKey(componentType).orElseThrow().location().toString();
+            String componentKey = componentTypeRegistry.getResourceKey(componentType).orElseThrow().identifier().toString();
 
             if (componentValue.isPresent()) {
                 NBTBase componentValueAsNBT = (NBTBase) ((DataComponentType) componentType).codecOrThrow().encodeStart(ops, componentValue.get()).getOrThrow();
@@ -1908,6 +2152,23 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
     }
 
     @Override
+    public boolean hasMinimumAttackCharge() {
+        return this.minimumAttackCharge != null;
+    }
+
+    @Override
+    public float getMinimumAttackCharge() {
+        Preconditions.checkState(hasMinimumAttackCharge(), "We don't have minimum_attack_charge! Check hasMinimumAttackCharge first!");
+        return this.minimumAttackCharge;
+    }
+
+    @Override
+    public void setMinimumAttackCharge(Float minimumAttackCharge) {
+        Preconditions.checkArgument((minimumAttackCharge == null) || (0.0F <= minimumAttackCharge && minimumAttackCharge <= 1.0F), "minimumAttackCharge outside of range [0,1]");
+        this.minimumAttackCharge = minimumAttackCharge;
+    }
+
+    @Override
     public final boolean equals(Object object) {
         if (object == null) {
             return false;
@@ -1949,10 +2210,16 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
                 && (this.hasEnchantmentGlintOverride() ? that.hasEnchantmentGlintOverride() && this.enchantmentGlintOverride.equals(that.enchantmentGlintOverride) : !that.hasEnchantmentGlintOverride())
                 && (this.glider == that.glider)
                 && (this.hasDamageResistant() ? that.hasDamageResistant() && this.damageResistant.equals(that.damageResistant) : !that.hasDamageResistant())
+                && (this.hasDamageType() ? that.hasDamageType() && this.damageType.equals(that.damageType) : !that.hasDamageType())
                 && (this.hasMaxStackSize() ? that.hasMaxStackSize() && this.maxStackSize.equals(that.maxStackSize) : !that.hasMaxStackSize())
                 && (this.rarity == that.rarity)
                 && (this.hasUseRemainder() ? that.hasUseRemainder() && this.useRemainder.equals(that.useRemainder) : !that.hasUseRemainder())
                 && (this.hasUseCooldown() ? that.hasUseCooldown() && this.useCooldown.equals(that.useCooldown) : !that.hasUseCooldown())
+                && (this.hasUseEffects() ? that.hasUseEffects() && this.useEffects.equals(that.useEffects) : !that.hasUseEffects())
+                && (this.hasSwingAnimation() ? that.hasSwingAnimation() && this.swingAnimation.equals(that.swingAnimation) : !that.hasSwingAnimation())
+                && (this.hasAttackRange() ? that.hasAttackRange() && this.attackRange.equals(that.attackRange) : !that.hasAttackRange())
+                && (this.hasPiercingWeapon() ? that.hasPiercingWeapon() && this.piercingWeapon.equals(that.piercingWeapon) : !that.hasPiercingWeapon())
+                && (this.hasKineticWeapon() ? that.hasKineticWeapon() && this.kineticWeapon.equals(that.kineticWeapon) : !that.hasKineticWeapon())
                 && (this.hasFood() ? that.hasFood() && this.food.equals(that.food) : !that.hasFood())
                 && (this.hasConsumable() ? that.hasConsumable() && this.consumable.equals(that.consumable) : !that.hasConsumable())
                 && (this.hasTool() ? that.hasTool() && this.tool.equals(that.tool) : !that.hasTool())
@@ -1963,6 +2230,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
                 && (this.hasBreakSound() ? that.hasBreakSound() && this.breakSound.equals(that.breakSound) : !that.hasBreakSound())
                 && (this.hasDamage() ? that.hasDamage() && this.damage == that.damage : !that.hasDamage())
                 && (this.hasMaxDamage() ? that.hasMaxDamage() && this.maxDamage.equals(that.maxDamage) : !that.hasMaxDamage())
+                && (this.hasMinimumAttackCharge() ? that.hasMinimumAttackCharge() && this.minimumAttackCharge.equals(that.minimumAttackCharge) : !that.hasMinimumAttackCharge())
                 && (this.version == that.version);
     }
 
@@ -2004,10 +2272,16 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
         hash = 61 * hash + (hasEnchantmentGlintOverride() ? this.enchantmentGlintOverride.hashCode() : 0);
         hash = 61 * hash + (isGlider() ? 1231 : 1237);
         hash = 61 * hash + (hasDamageResistant() ? this.damageResistant.hashCode() : 0);
+        hash = 61 * hash + (hasDamageType() ? this.damageType.hashCode() : 0);
         hash = 61 * hash + (hasMaxStackSize() ? this.maxStackSize.hashCode() : 0);
         hash = 61 * hash + (hasRarity() ? this.rarity.hashCode() : 0);
         hash = 61 * hash + (hasUseRemainder() ? this.useRemainder.hashCode() : 0);
         hash = 61 * hash + (hasUseCooldown() ? this.useCooldown.hashCode() : 0);
+        hash = 61 * hash + (hasUseEffects() ? this.useEffects.hashCode() : 0);
+        hash = 61 * hash + (hasSwingAnimation() ? this.swingAnimation.hashCode() : 0);
+        hash = 61 * hash + (hasAttackRange() ? this.attackRange.hashCode() : 0);
+        hash = 61 * hash + (hasPiercingWeapon() ? this.piercingWeapon.hashCode() : 0);
+        hash = 61 * hash + (hasKineticWeapon() ? this.kineticWeapon.hashCode() : 0);
         hash = 61 * hash + (hasFood() ? this.food.hashCode() : 0);
         hash = 61 * hash + (hasConsumable() ? this.consumable.hashCode() : 0);
         hash = 61 * hash + (hasTool() ? this.tool.hashCode() : 0);
@@ -2018,6 +2292,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
         hash = 61 * hash + (hasEquippable() ? this.equippable.hashCode() : 0);
         hash = 61 * hash + (hasDamage() ? this.damage : 0);
         hash = 61 * hash + (hasMaxDamage() ? this.maxDamage.hashCode() : 0);
+        hash = 61 * hash + (hasMinimumAttackCharge() ? this.minimumAttackCharge.hashCode() : 0);
         hash = 61 * hash + (hasAttributeModifiers() ? this.attributeModifiers.hashCode() : 0);
         hash = 61 * hash + version;
         return hash;
@@ -2057,6 +2332,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
             clone.enchantmentGlintOverride = this.enchantmentGlintOverride;
             clone.glider = glider;
             clone.damageResistant = damageResistant;
+            clone.damageType = damageType;
             clone.maxStackSize = maxStackSize;
             clone.rarity = rarity;
             if (this.hasUseRemainder()) {
@@ -2064,6 +2340,21 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
             }
             if (this.hasUseCooldown()) {
                 clone.useCooldown = new CraftUseCooldownComponent(useCooldown);
+            }
+            if (this.hasUseEffects()) {
+                clone.useEffects = new CraftUseEffectsComponent(useEffects);
+            }
+            if (this.hasSwingAnimation()) {
+                clone.swingAnimation = new CraftSwingAnimationComponent(swingAnimation);
+            }
+            if (this.hasAttackRange()) {
+                clone.attackRange = new CraftAttackRangeComponent(attackRange);
+            }
+            if (this.hasPiercingWeapon()) {
+                clone.piercingWeapon = new CraftPiercingWeaponComponent(piercingWeapon);
+            }
+            if (this.hasKineticWeapon()) {
+                clone.kineticWeapon = new CraftKineticWeaponComponent(kineticWeapon);
             }
             if (this.hasFood()) {
                 clone.food = new CraftFoodComponent(food);
@@ -2089,6 +2380,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
             clone.breakSound = breakSound;
             clone.damage = this.damage;
             clone.maxDamage = this.maxDamage;
+            clone.minimumAttackCharge = this.minimumAttackCharge;
             clone.version = this.version;
             return clone;
         } catch (CloneNotSupportedException e) {
@@ -2178,6 +2470,10 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
             builder.put(DAMAGE_RESISTANT.BUKKIT, damageResistant.location().toString());
         }
 
+        if (hasDamageType()) {
+            builder.put(DAMAGE_TYPE.BUKKIT, getDamageTypeKey().toString());
+        }
+
         if (hasMaxStackSize()) {
             builder.put(MAX_STACK_SIZE.BUKKIT, maxStackSize);
         }
@@ -2192,6 +2488,26 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
 
         if (hasUseCooldown()) {
             builder.put(USE_COOLDOWN.BUKKIT, useCooldown);
+        }
+
+        if (hasUseEffects()) {
+            builder.put(USE_EFFECTS.BUKKIT, useEffects);
+        }
+
+        if (hasSwingAnimation()) {
+            builder.put(SWING_ANIMATION.BUKKIT, swingAnimation);
+        }
+
+        if (hasAttackRange()) {
+            builder.put(ATTACK_RANGE.BUKKIT, attackRange);
+        }
+
+        if (hasPiercingWeapon()) {
+            builder.put(PIERCING_WEAPON.BUKKIT, piercingWeapon);
+        }
+
+        if (hasKineticWeapon()) {
+            builder.put(KINETIC_WEAPON.BUKKIT, kineticWeapon);
         }
 
         if (hasFood()) {
@@ -2234,6 +2550,10 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
             builder.put(MAX_DAMAGE.BUKKIT, maxDamage);
         }
 
+        if (hasMinimumAttackCharge()) {
+            builder.put(MINIMUM_ATTACK_CHARGE.BUKKIT, minimumAttackCharge);
+        }
+
         final Map<String, NBTBase> internalTags = new HashMap<String, NBTBase>();
         serializeInternal(internalTags);
         if (!internalTags.isEmpty()) {
@@ -2267,7 +2587,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
 
             List<String> removedTags = new ArrayList<>();
             for (DataComponentType<?> removed : this.removedTags) {
-                String componentKey = componentTypeRegistry.getResourceKey(removed).orElseThrow().location().toString();
+                String componentKey = componentTypeRegistry.getResourceKey(removed).orElseThrow().identifier().toString();
 
                 removedTags.add(componentKey);
             }
@@ -2418,6 +2738,12 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
                         MAX_DAMAGE.TYPE,
                         CUSTOM_DATA.TYPE,
                         ATTRIBUTES.TYPE,
+                        MINIMUM_ATTACK_CHARGE.TYPE,
+                        DAMAGE_TYPE.TYPE,
+                        USE_EFFECTS.TYPE,
+                        SWING_ANIMATION.TYPE,
+                        PIERCING_WEAPON.TYPE,
+                        KINETIC_WEAPON.TYPE,
                         CraftMetaArmor.TRIM.TYPE,
                         CraftMetaArmorStand.ENTITY_TAG.TYPE,
                         CraftMetaBanner.PATTERNS.TYPE,

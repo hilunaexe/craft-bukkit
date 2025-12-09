@@ -7,7 +7,7 @@ import java.util.Optional;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.vehicle.EntityMinecartMobSpawner;
+import net.minecraft.world.entity.vehicle.minecart.EntityMinecartMobSpawner;
 import net.minecraft.world.level.MobSpawnerData;
 import org.bukkit.block.spawner.SpawnRule;
 import org.bukkit.block.spawner.SpawnerEntry;

@@ -1,6 +1,7 @@
 package org.bukkit.craftbukkit.legacy;
 
 import java.util.function.BiFunction;
+import org.bukkit.GameRule;
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
@@ -480,5 +481,114 @@ public class FieldRename {
     @DoNotReroute
     public static String convertItemTypeName(ApiVersion version, String from) {
         return ITEM_TYPE_DATA.getReplacement(version, from);
+    }
+
+    // Gamerule
+    private static final FieldRenameData GAME_RULE_DATA = FieldRenameData.Builder.newBuilder()
+            .forAllVersions()
+            .withKeyRename()
+            // 1.21.9 fields and rule names
+            .change("ENABLE_COMMAND_BLOCKS", "COMMAND_BLOCKS_WORK")
+            .change("enableCommandBlocks", "command_blocks_work")
+            // 1.21.10 fields to 1.21.11 fields
+            .change("ANNOUNCE_ADVANCEMENTS", "SHOW_ADVANCEMENT_MESSAGES")
+            .change("DISABLE_PLAYER_MOVEMENT_CHECK", "PLAYER_MOVEMENT_CHECK")
+            .change("DISABLE_ELYTRA_MOVEMENT_CHECK", "ELYTRA_MOVEMENT_CHECK")
+            .change("DO_DAYLIGHT_CYCLE", "ADVANCE_TIME")
+            .change("DO_ENTITY_DROPS", "ENTITY_DROPS")
+            .change("DO_LIMITED_CRAFTING", "LIMITED_CRAFTING")
+            .change("DO_MOB_LOOT", "MOB_DROPS")
+            .change("DO_MOB_SPAWNING", "SPAWN_MOBS")
+            .change("DO_TILE_DROPS", "BLOCK_DROPS")
+            .change("DO_WEATHER_CYCLE", "ADVANCE_WEATHER")
+            .change("NATURAL_REGENERATION", "NATURAL_HEALTH_REGENERATION")
+            .change("DISABLE_RAIDS", "RAIDS")
+            .change("DO_INSOMNIA", "SPAWN_PHANTOMS")
+            .change("DO_IMMEDIATE_RESPAWN", "IMMEDIATE_RESPAWN")
+            .change("DO_PATROL_SPAWNING", "SPAWN_PATROLS")
+            .change("DO_TRADER_SPAWNING", "SPAWN_WANDERING_TRADERS")
+            .change("DO_WARDEN_SPAWNING", "SPAWN_WARDENS")
+            .change("DO_VINES_SPREAD", "SPREAD_VINES")
+            .change("COMMAND_BLOCKS_ENABLED", "COMMAND_BLOCKS_WORK")
+            .change("SPAWNER_BLOCKS_ENABLED", "SPAWNER_BLOCKS_WORK")
+            .change("SPAWN_RADIUS", "RESPAWN_RADIUS")
+            .change("MAX_COMMAND_CHAIN_LENGTH", "MAX_COMMAND_SEQUENCE_LENGTH")
+            .change("MAX_COMMAND_FORK_COUNT", "MAX_COMMAND_FORKS")
+            .change("COMMAND_MODIFICATION_BLOCK_LIMIT", "MAX_BLOCK_MODIFICATIONS")
+            .change("SNOW_ACCUMULATION_HEIGHT", "MAX_SNOW_ACCUMULATION_HEIGHT")
+            .change("MINECART_MAX_SPEED", "MAX_MINECART_SPEED")
+            // 1.21.10 rule names to 1.21.11 rule names
+            .change("announceAdvancements", "show_advancement_messages")
+            .change("commandBlockOutput", "command_block_output")
+            .change("disablePlayerMovementCheck", "player_movement_check")
+            .change("disableElytraMovementCheck", "elytra_movement_check")
+            .change("doDaylightCycle", "advance_time")
+            .change("doEntityDrops", "entity_drops")
+            .change("doLimitedCrafting", "limited_crafting")
+            .change("doMobLoot", "mob_drops")
+            .change("projectilesCanBreakBlocks", "projectiles_can_break_blocks")
+            .change("doMobSpawning", "spawn_mobs")
+            .change("doTileDrops", "block_drops")
+            .change("doWeatherCycle", "advance_weather")
+            .change("keepInventory", "keep_inventory")
+            .change("logAdminCommands", "log_admin_commands")
+            .change("mobGriefing", "mob_griefing")
+            .change("naturalRegeneration", "natural_health_regeneration")
+            .change("reducedDebugInfo", "reduced_debug_info")
+            .change("sendCommandFeedback", "send_command_feedback")
+            .change("showDeathMessages", "show_death_messages")
+            .change("spectatorsGenerateChunks", "spectators_generate_chunks")
+            .change("disableRaids", "raids")
+            .change("doInsomnia", "spawn_phantoms")
+            .change("doImmediateRespawn", "immediate_respawn")
+            .change("drowningDamage", "drowning_damage")
+            .change("fallDamage", "fall_damage")
+            .change("fireDamage", "fire_damage")
+            .change("freezeDamage", "freeze_damage")
+            .change("doPatrolSpawning", "spawn_patrols")
+            .change("doTraderSpawning", "spawn_wandering_traders")
+            .change("doWardenSpawning", "spawn_wardens")
+            .change("forgiveDeadPlayers", "forgive_dead_players")
+            .change("universalAnger", "universal_anger")
+            .change("blockExplosionDropDecay", "block_explosion_drop_decay")
+            .change("mobExplosionDropDecay", "mob_explosion_drop_decay")
+            .change("tntExplosionDropDecay", "tnt_explosion_drop_decay")
+            .change("waterSourceConversion", "water_source_conversion")
+            .change("lavaSourceConversion", "lava_source_conversion")
+            .change("globalSoundEvents", "global_sound_events")
+            .change("doVinesSpread", "spread_vines")
+            .change("enderPearlsVanishOnDeath", "ender_pearls_vanish_on_death")
+            .change("tntExplodes", "tnt_explodes")
+            .change("locatorBar", "locator_bar")
+            .change("allowEnteringNetherUsingPortals", "allow_entering_nether_using_portals")
+            .change("spawnMonsters", "spawn_monsters")
+            .change("commandBlocksEnabled", "command_blocks_work")
+            .change("spawnerBlocksEnabled", "spawner_blocks_work")
+            .change("randomTickSpeed", "random_tick_speed")
+            .change("spawnRadius", "respawn_radius")
+            .change("maxEntityCramming", "max_entity_cramming")
+            .change("maxCommandChainLength", "max_command_sequence_length")
+            .change("maxCommandForkCount", "max_command_forks")
+            .change("commandModificationBlockLimit", "max_block_modifications")
+            .change("playersSleepingPercentage", "players_sleeping_percentage")
+            .change("snowAccumulationHeight", "max_snow_accumulation_height")
+            .change("playersNetherPortalDefaultDelay", "players_nether_portal_default_delay")
+            .change("playersNetherPortalCreativeDelay", "players_nether_portal_creative_delay")
+            .change("minecartMaxSpeed", "max_minecart_speed")
+            .change("fire_spread_radius_around_player", "fire_spread_radius_around_player")
+            .build();
+
+    public static final BiFunction<NamespacedKey, ApiVersion, NamespacedKey> GAME_RULE_RENAME = GAME_RULE_DATA::getReplacement;
+
+    @DoNotReroute
+    public static String convertGameRuleName(ApiVersion version, String from) {
+        return GAME_RULE_DATA.getReplacement(version, from);
+    }
+
+    @RerouteMethodName("getByName")
+    @RerouteStatic("org/bukkit/GameRule")
+    public static GameRule<?> getByName_GameRule(String name) {
+        // We don't have version-specific changes, so just use current, and don't inject a version
+        return GameRule.getByName(convertGameRuleName(ApiVersion.CURRENT, name));
     }
 }

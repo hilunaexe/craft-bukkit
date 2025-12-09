@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.world.entity.animal.EntityRabbit;
+import net.minecraft.world.entity.animal.rabbit.EntityRabbit;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.Rabbit;
 import org.bukkit.entity.Rabbit.Type;

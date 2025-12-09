@@ -21,7 +21,7 @@
                  this.dropItem(worldserver, damagesource.getEntity(), false);
                  this.gameEvent(GameEvent.BLOCK_CHANGE, damagesource.getEntity());
                  this.playSound(this.getRemoveItemSound(), 1.0F, 1.0F);
-@@ -294,13 +299,19 @@
+@@ -293,13 +298,19 @@
      }
  
      public void setItem(ItemStack itemstack, boolean flag) {

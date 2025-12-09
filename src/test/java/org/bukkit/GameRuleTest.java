@@ -3,12 +3,12 @@ package org.bukkit;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.Map;
 import net.minecraft.world.flag.FeatureFlags;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.bukkit.craftbukkit.CraftWorld;
-import org.bukkit.support.environment.Normal;
+import org.bukkit.support.environment.VanillaFeature;
 import org.junit.jupiter.api.Test;
 
-@Normal
+@VanillaFeature
 public class GameRuleTest {
 
     @Test
@@ -24,13 +24,13 @@ public class GameRuleTest {
 
     @Test
     public void testMinecraftRules() {
-        Map<String, GameRules.GameRuleKey<?>> minecraftRules = CraftWorld.getGameRulesNMS(new GameRules(FeatureFlags.REGISTRY.allFlags()));
+        Map<String, net.minecraft.world.level.gamerules.GameRule<?>> minecraftRules = CraftWorld.getGameRulesNMS(new GameRules(FeatureFlags.REGISTRY.allFlags()));
 
-        for (Map.Entry<String, GameRules.GameRuleKey<?>> entry : minecraftRules.entrySet()) {
+        for (Map.Entry<String, net.minecraft.world.level.gamerules.GameRule<?>> entry : minecraftRules.entrySet()) {
             GameRule<?> bukkitRule = GameRule.getByName(entry.getKey());
 
             assertNotNull(bukkitRule, "Missing " + entry.getKey());
-            assertEquals(bukkitRule.getName(), entry.getKey(), "Invalid GameRule Name");
+            assertEquals(bukkitRule.getKey().toString(), entry.getKey(), "Invalid GameRule Name");
         }
     }
 
@@ -51,9 +51,13 @@ public class GameRuleTest {
     }
 
     @Test
-    public void invalidCasing() {
-        assertNull(GameRule.getByName("CommandBlockOutput"));
-        assertNull(GameRule.getByName("spAwnRadius"));
-        assertNull(GameRule.getByName("rand0mTickSpeEd"));
+    public void legacyGameRuleName() {
+        assertNotNull(GameRule.getByName("enableCommandBlocks"));
+        assertNotNull(GameRule.getByName("commandBlocksEnabled"));
+    }
+
+    @Test
+    public void modernGameRuleName() {
+        assertNotNull(GameRule.getByName("command_blocks_work"));
     }
 }

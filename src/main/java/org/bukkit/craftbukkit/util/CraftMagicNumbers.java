@@ -237,7 +237,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
      * @return string
      */
     public String getMappingsVersion() {
-        return "614efe5192cd0510bc2ddc5feefa155d";
+        return "e3cd927e07e6ff434793a0474c51b2b9";
     }
 
     @Override

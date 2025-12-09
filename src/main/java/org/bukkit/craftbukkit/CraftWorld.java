@@ -49,17 +49,17 @@ import net.minecraft.sounds.SoundEffect;
 import net.minecraft.sounds.SoundEffects;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.EnumDifficulty;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.EntityLightning;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.EntityFallingBlock;
 import net.minecraft.world.entity.item.EntityItem;
 import net.minecraft.world.entity.player.EntityHuman;
-import net.minecraft.world.entity.projectile.EntityArrow;
+import net.minecraft.world.entity.projectile.arrow.EntityArrow;
 import net.minecraft.world.entity.raid.PersistentRaid;
 import net.minecraft.world.level.ChunkCoordIntPair;
 import net.minecraft.world.level.Explosion;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.RayTrace;
 import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.level.biome.BiomeBase;
@@ -67,6 +67,8 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.IChunkAccess;
 import net.minecraft.world.level.chunk.ProtoChunkExtension;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.gamerules.GameRuleTypeVisitor;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.storage.SavedFile;
 import net.minecraft.world.level.storage.WorldData;
@@ -663,7 +665,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public NamespacedKey getKey() {
-        return CraftNamespacedKey.fromMinecraft(world.dimension().location());
+        return CraftNamespacedKey.fromMinecraft(world.dimension().identifier());
     }
 
     @Override
@@ -706,7 +708,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             CraftPlayer cp = (CraftPlayer) p;
             if (cp.getHandle().connection == null) continue;
 
-            cp.getHandle().connection.send(new PacketPlayOutUpdateTime(cp.getHandle().level().getGameTime(), cp.getHandle().getPlayerTime(), cp.getHandle().level().getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)));
+            cp.getHandle().connection.send(new PacketPlayOutUpdateTime(cp.getHandle().level().getGameTime(), cp.getHandle().getPlayerTime(), cp.getHandle().level().getGameRules().get(GameRules.ADVANCE_TIME)));
         }
     }
 
@@ -1184,12 +1186,12 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public boolean getPVP() {
-        return world.getGameRules().getBoolean(GameRules.RULE_PVP);
+        return world.getGameRules().get(GameRules.PVP);
     }
 
     @Override
     public void setPVP(boolean pvp) {
-        world.getGameRules().getRule(GameRules.RULE_PVP).set(pvp, world);
+        world.getGameRules().set(GameRules.PVP, pvp, world);
     }
 
     public void playEffect(Player player, Effect effect, int data) {
@@ -1303,12 +1305,12 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public boolean isNatural() {
-        return world.dimensionType().natural();
+        return world.environmentAttributes().getDimensionValue(EnvironmentAttributes.NETHER_PORTAL_SPAWNS_PIGLINS);
     }
 
     @Override
     public boolean isBedWorks() {
-        return world.dimensionType().bedWorks();
+        return !world.environmentAttributes().getDimensionValue(EnvironmentAttributes.BED_RULE).explodes();
     }
 
     @Override
@@ -1323,22 +1325,22 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public boolean isPiglinSafe() {
-        return world.dimensionType().piglinSafe();
+        return !world.environmentAttributes().getDimensionValue(EnvironmentAttributes.PIGLINS_ZOMBIFY);
     }
 
     @Override
     public boolean isRespawnAnchorWorks() {
-        return world.dimensionType().respawnAnchorWorks();
+        return world.environmentAttributes().getDimensionValue(EnvironmentAttributes.RESPAWN_ANCHOR_WORKS);
     }
 
     @Override
     public boolean hasRaids() {
-        return world.dimensionType().hasRaids();
+        return world.environmentAttributes().getDimensionValue(EnvironmentAttributes.CAN_START_RAID);
     }
 
     @Override
     public boolean isUltraWarm() {
-        return world.dimensionType().ultraWarm();
+        return world.environmentAttributes().getDimensionValue(EnvironmentAttributes.WATER_EVAPORATES) || world.environmentAttributes().getDimensionValue(EnvironmentAttributes.FAST_LAVA);
     }
 
     @Override
@@ -1709,8 +1711,8 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         }
     }
 
-    private Map<String, GameRules.GameRuleKey<?>> gamerules;
-    public synchronized Map<String, GameRules.GameRuleKey<?>> getGameRulesNMS() {
+    private Map<String, net.minecraft.world.level.gamerules.GameRule<?>> gamerules;
+    public synchronized Map<String, net.minecraft.world.level.gamerules.GameRule<?>> getGameRulesNMS() {
         if (gamerules != null) {
             return gamerules;
         }
@@ -1718,56 +1720,15 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return this.gamerules = getGameRulesNMS(getHandle().getGameRules());
     }
 
-    public static Map<String, GameRules.GameRuleKey<?>> getGameRulesNMS(GameRules gameRules) {
-        Map<String, GameRules.GameRuleKey<?>> gamerules = new HashMap<>();
-        gameRules.visitGameRuleTypes(new GameRules.GameRuleVisitor() {
+    public static Map<String, net.minecraft.world.level.gamerules.GameRule<?>> getGameRulesNMS(GameRules gameRules) {
+        Map<String, net.minecraft.world.level.gamerules.GameRule<?>> gamerules = new HashMap<>();
+        gameRules.visitGameRuleTypes(new GameRuleTypeVisitor() {
             @Override
-            public <T extends GameRules.GameRuleValue<T>> void visit(GameRules.GameRuleKey<T> gamerules_gamerulekey, GameRules.GameRuleDefinition<T> gamerules_gameruledefinition) {
-                gamerules.put(gamerules_gamerulekey.getId(), gamerules_gamerulekey);
+            public <T> void visit(net.minecraft.world.level.gamerules.GameRule<T> gamerule) {
+                gamerules.put(gamerule.getIdentifier().toString(), gamerule);
             }
         });
         return gamerules;
-    }
-
-    private Map<String, GameRules.GameRuleDefinition<?>> gameruleDefinitions;
-    public synchronized Map<String, GameRules.GameRuleDefinition<?>> getGameRuleDefinitions() {
-        if (gameruleDefinitions != null) {
-            return gameruleDefinitions;
-        }
-
-        Map<String, GameRules.GameRuleDefinition<?>> gameruleDefinitions = new HashMap<>();
-        getHandle().getGameRules().visitGameRuleTypes(new GameRules.GameRuleVisitor() {
-            @Override
-            public <T extends GameRules.GameRuleValue<T>> void visit(GameRules.GameRuleKey<T> gamerules_gamerulekey, GameRules.GameRuleDefinition<T> gamerules_gameruledefinition) {
-                gameruleDefinitions.put(gamerules_gamerulekey.getId(), gamerules_gameruledefinition);
-            }
-        });
-
-        return this.gameruleDefinitions = gameruleDefinitions;
-    }
-
-    @Override
-    public String getGameRuleValue(String rule) {
-        // In method contract for some reason
-        if (rule == null) {
-            return null;
-        }
-
-        GameRules.GameRuleValue<?> value = getHandle().getGameRules().getRule(getGameRulesNMS().get(rule));
-        return value != null ? value.toString() : "";
-    }
-
-    @Override
-    public boolean setGameRuleValue(String rule, String value) {
-        // No null values allowed
-        if (rule == null || value == null) return false;
-
-        if (!isGameRule(rule)) return false;
-
-        GameRules.GameRuleValue<?> handle = getHandle().getGameRules().getRule(getGameRulesNMS().get(rule));
-        handle.deserialize(value);
-        handle.onChanged(getHandle());
-        return true;
     }
 
     @Override
@@ -1779,19 +1740,20 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public boolean isGameRule(String rule) {
         Preconditions.checkArgument(rule != null, "String rule cannot be null");
         Preconditions.checkArgument(!rule.isEmpty(), "String rule cannot be empty");
-        return getGameRulesNMS().containsKey(rule);
+        GameRule<?> resolved = GameRule.getByName(rule);
+        return resolved != null && getGameRulesNMS().containsKey(resolved.getKey().toString());
     }
 
     @Override
     public <T> T getGameRuleValue(GameRule<T> rule) {
         Preconditions.checkArgument(rule != null, "GameRule cannot be null");
-        return convert(rule, getHandle().getGameRules().getRule(getGameRulesNMS().get(rule.getName())));
+        return (T) getHandle().getGameRules().get(CraftGameRule.bukkitToMinecraft(rule));
     }
 
     @Override
     public <T> T getGameRuleDefault(GameRule<T> rule) {
         Preconditions.checkArgument(rule != null, "GameRule cannot be null");
-        return convert(rule, getGameRuleDefinitions().get(rule.getName()).createRule());
+        return (T) CraftGameRule.bukkitToMinecraft(rule).defaultValue();
     }
 
     @Override
@@ -1799,26 +1761,9 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         Preconditions.checkArgument(rule != null, "GameRule cannot be null");
         Preconditions.checkArgument(newValue != null, "GameRule value cannot be null");
 
-        if (!isGameRule(rule.getName())) return false;
-
-        GameRules.GameRuleValue<?> handle = getHandle().getGameRules().getRule(getGameRulesNMS().get(rule.getName()));
-        handle.deserialize(newValue.toString());
-        handle.onChanged(getHandle());
+        net.minecraft.world.level.gamerules.GameRule handle = CraftGameRule.bukkitToMinecraft(rule);
+        getHandle().getGameRules().set(handle, newValue, getHandle());
         return true;
-    }
-
-    private <T> T convert(GameRule<T> rule, GameRules.GameRuleValue<?> value) {
-        if (value == null) {
-            return null;
-        }
-
-        if (value instanceof GameRules.GameRuleBoolean) {
-            return rule.getType().cast(((GameRules.GameRuleBoolean) value).get());
-        } else if (value instanceof GameRules.GameRuleInt) {
-            return rule.getType().cast(value.getCommandResult());
-        } else {
-            throw new IllegalArgumentException("Invalid GameRule type (" + value + ") for GameRule " + rule.getName());
-        }
     }
 
     @Override

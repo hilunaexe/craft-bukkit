@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.world.entity.boss.EntityComplexPart;
+import net.minecraft.world.entity.boss.enderdragon.EntityComplexPart;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.entity.EnderDragon;

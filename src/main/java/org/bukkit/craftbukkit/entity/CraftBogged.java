@@ -6,13 +6,13 @@ import org.bukkit.entity.Skeleton;
 
 public class CraftBogged extends CraftAbstractSkeleton implements Bogged {
 
-    public CraftBogged(CraftServer server, net.minecraft.world.entity.monster.Bogged entity) {
+    public CraftBogged(CraftServer server, net.minecraft.world.entity.monster.skeleton.Bogged entity) {
         super(server, entity);
     }
 
     @Override
-    public net.minecraft.world.entity.monster.Bogged getHandle() {
-        return (net.minecraft.world.entity.monster.Bogged) entity;
+    public net.minecraft.world.entity.monster.skeleton.Bogged getHandle() {
+        return (net.minecraft.world.entity.monster.skeleton.Bogged) entity;
     }
 
     @Override

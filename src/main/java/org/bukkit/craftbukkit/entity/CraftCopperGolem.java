@@ -7,13 +7,13 @@ import org.bukkit.entity.CopperGolem;
 
 public class CraftCopperGolem extends CraftGolem implements CopperGolem {
 
-    public CraftCopperGolem(CraftServer server, net.minecraft.world.entity.animal.coppergolem.CopperGolem entity) {
+    public CraftCopperGolem(CraftServer server, net.minecraft.world.entity.animal.golem.CopperGolem entity) {
         super(server, entity);
     }
 
     @Override
-    public net.minecraft.world.entity.animal.coppergolem.CopperGolem getHandle() {
-        return (net.minecraft.world.entity.animal.coppergolem.CopperGolem) entity;
+    public net.minecraft.world.entity.animal.golem.CopperGolem getHandle() {
+        return (net.minecraft.world.entity.animal.golem.CopperGolem) entity;
     }
 
     @Override

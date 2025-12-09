@@ -8,7 +8,7 @@ import com.mojang.authlib.properties.PropertyMap;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.UUID;
-import net.minecraft.SystemUtils;
+import net.minecraft.util.SystemUtils;
 import net.minecraft.world.item.component.ResolvableProfile;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;

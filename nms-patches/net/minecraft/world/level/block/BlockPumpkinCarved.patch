@@ -1,8 +1,8 @@
 --- a/net/minecraft/world/level/block/BlockPumpkinCarved.java
 +++ b/net/minecraft/world/level/block/BlockPumpkinCarved.java
 @@ -29,6 +29,10 @@
- import net.minecraft.world.level.block.state.predicate.BlockStatePredicate;
  import net.minecraft.world.level.block.state.properties.BlockStateEnum;
+ import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
 +import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
@@ -11,7 +11,7 @@
  public class BlockPumpkinCarved extends BlockFacingHorizontal {
  
      public static final MapCodec<BlockPumpkinCarved> CODEC = simpleCodec(BlockPumpkinCarved::new);
-@@ -100,7 +104,11 @@
+@@ -94,7 +98,11 @@
              CopperGolem coppergolem = EntityTypes.COPPER_GOLEM.create(world, EntitySpawnReason.TRIGGERED);
  
              if (coppergolem != null) {
@@ -24,7 +24,7 @@
                  this.replaceCopperBlockWithChest(world, shapedetector_shapedetectorcollection2);
                  coppergolem.spawn(this.getWeatherStateFromPattern(shapedetector_shapedetectorcollection2));
              }
-@@ -123,16 +131,22 @@
+@@ -117,16 +125,22 @@
          }
      }
  

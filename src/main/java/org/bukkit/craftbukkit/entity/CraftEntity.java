@@ -16,12 +16,13 @@ import net.minecraft.server.level.WorldServer;
 import net.minecraft.server.network.ServerPlayerConnection;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityProcessor;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.boss.EntityComplexPart;
+import net.minecraft.world.entity.boss.enderdragon.EntityComplexPart;
 import net.minecraft.world.entity.boss.enderdragon.EntityEnderDragon;
 import net.minecraft.world.entity.player.EntityHuman;
-import net.minecraft.world.entity.projectile.EntityArrow;
+import net.minecraft.world.entity.projectile.arrow.EntityArrow;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
@@ -824,7 +825,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
         TagValueOutput compoundTag = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, getHandle().registryAccess());
         getHandle().saveAsPassenger(compoundTag, false);
 
-        return EntityTypes.loadEntityRecursive(compoundTag.buildResult(), level, EntitySpawnReason.LOAD, java.util.function.Function.identity());
+        return EntityTypes.loadEntityRecursive(compoundTag.buildResult(), level, EntitySpawnReason.LOAD, EntityProcessor.NOP);
     }
 
     public void storeBukkitValues(ValueOutput output) {

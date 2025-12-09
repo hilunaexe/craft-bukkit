@@ -18,7 +18,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 import net.minecraft.EnumChatFormat;
-import net.minecraft.SystemUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.ChatClickable;
 import net.minecraft.network.chat.ChatHexColor;
@@ -29,6 +28,7 @@ import net.minecraft.network.chat.IChatMutableComponent;
 import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.SystemUtils;
 import org.bukkit.ChatColor;
 
 public final class CraftChatMessage {

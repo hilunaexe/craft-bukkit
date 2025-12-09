@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.world.entity.animal.EntityOcelot;
+import net.minecraft.world.entity.animal.feline.EntityOcelot;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.Ocelot;
 import org.bukkit.entity.Ocelot.Type;

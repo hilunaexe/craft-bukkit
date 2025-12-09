@@ -19,6 +19,7 @@ import net.minecraft.server.packs.repository.ResourcePackRepository;
 import net.minecraft.server.packs.repository.ResourcePackSourceVanilla;
 import net.minecraft.server.packs.resources.IResourceManager;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.tags.TagDataPack;
 import net.minecraft.world.flag.FeatureFlagSet;
 import org.bukkit.Keyed;
@@ -73,7 +74,7 @@ public final class RegistryHelper {
         LayeredRegistryAccess<RegistryLayer> layers = layeredregistryaccess.replaceFrom(RegistryLayer.WORLDGEN, iregistrycustom_dimension1);
         registry = layers.compositeAccess().freeze();
         // Register vanilla pack
-        dataPack = DataPackResources.loadResources(ireloadableresourcemanager, layers, list, featureFlagSet, CommandDispatcher.ServerType.DEDICATED, 0, MoreExecutors.directExecutor(), MoreExecutors.directExecutor()).join();
+        dataPack = DataPackResources.loadResources(ireloadableresourcemanager, layers, list, featureFlagSet, CommandDispatcher.ServerType.DEDICATED, PermissionSet.NO_PERMISSIONS, MoreExecutors.directExecutor(), MoreExecutors.directExecutor()).join();
         // Bind tags
         dataPack.updateStaticRegistryTags();
     }

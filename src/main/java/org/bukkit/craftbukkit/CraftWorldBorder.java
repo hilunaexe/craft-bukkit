@@ -29,7 +29,7 @@ public class CraftWorldBorder implements WorldBorder {
 
     @Override
     public void reset() {
-        this.getHandle().applySettings(net.minecraft.world.level.border.WorldBorder.c.DEFAULT);
+        this.getHandle().applyInitialSettings(world.getGameTime(), true);
     }
 
     @Override
@@ -54,7 +54,7 @@ public class CraftWorldBorder implements WorldBorder {
         Preconditions.checkArgument(newSize >= 1.0D && newSize <= this.getMaxSize(), "newSize must be between 1.0D and %s", this.getMaxSize());
 
         if (time > 0L) {
-            this.handle.lerpSizeBetween(this.handle.getSize(), newSize, unit.toMillis(time));
+            this.handle.lerpSizeBetween(this.handle.getSize(), newSize, unit.toMillis(time), world.getGameTime());
         } else {
             this.handle.setSize(newSize);
         }

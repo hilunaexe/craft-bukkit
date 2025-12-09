@@ -104,7 +104,8 @@ public enum CraftStatistic {
     INTERACT_WITH_GRINDSTONE(StatisticList.INTERACT_WITH_GRINDSTONE),
     TARGET_HIT(StatisticList.TARGET_HIT),
     INTERACT_WITH_SMITHING_TABLE(StatisticList.INTERACT_WITH_SMITHING_TABLE),
-    STRIDER_ONE_CM(StatisticList.STRIDER_ONE_CM);
+    STRIDER_ONE_CM(StatisticList.STRIDER_ONE_CM),
+    NAUTILUS_ONE_CM(StatisticList.NAUTILUS_ONE_CM);
     private final MinecraftKey minecraftKey;
     private final org.bukkit.Statistic bukkit;
     private static final BiMap<MinecraftKey, org.bukkit.Statistic> statistics;

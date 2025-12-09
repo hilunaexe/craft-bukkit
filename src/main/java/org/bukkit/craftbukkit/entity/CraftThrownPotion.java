@@ -5,7 +5,7 @@ import com.google.common.collect.ImmutableList;
 import java.util.Collection;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.entity.projectile.EntityPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.EntityPotion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftServer;

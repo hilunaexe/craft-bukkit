@@ -37,7 +37,7 @@ public class CraftMetaKnowledgeBook extends CraftMetaItem implements KnowledgeBo
 
         getOrEmpty(tag, BOOK_RECIPES).ifPresent((pages) -> {
             for (int i = 0; i < pages.size(); i++) {
-                MinecraftKey recipe = pages.get(i).location();
+                MinecraftKey recipe = pages.get(i).identifier();
 
                 addRecipe(CraftNamespacedKey.fromMinecraft(recipe));
             }

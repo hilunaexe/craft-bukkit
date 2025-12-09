@@ -13,6 +13,7 @@ import java.util.zip.ZipEntry;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.AbstractCow;
 import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.AbstractNautilus;
 import org.bukkit.entity.AbstractSkeleton;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.AbstractWindCharge;
@@ -75,6 +76,7 @@ public class EntityTypesTest {
             AbstractArrow.class,
             AbstractCow.class,
             AbstractHorse.class,
+            AbstractNautilus.class,
             AbstractSkeleton.class,
             AbstractVillager.class,
             AbstractWindCharge.class,

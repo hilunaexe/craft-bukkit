@@ -1,8 +1,8 @@
 package org.bukkit.craftbukkit.entity;
 
 import net.minecraft.core.Holder;
-import net.minecraft.world.entity.decoration.EntityPainting;
-import net.minecraft.world.entity.decoration.PaintingVariant;
+import net.minecraft.world.entity.decoration.painting.EntityPainting;
+import net.minecraft.world.entity.decoration.painting.PaintingVariant;
 import org.bukkit.Art;
 import org.bukkit.block.BlockFace;
 import org.bukkit.craftbukkit.CraftArt;

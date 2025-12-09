@@ -2,9 +2,9 @@ package org.bukkit.craftbukkit.block;
 
 import java.util.Collections;
 import java.util.Optional;
-import net.minecraft.advancements.critereon.CriterionConditionItem;
-import net.minecraft.advancements.critereon.CriterionConditionValue;
-import net.minecraft.advancements.critereon.DataComponentMatchers;
+import net.minecraft.advancements.criterion.CriterionConditionItem;
+import net.minecraft.advancements.criterion.CriterionConditionValue;
+import net.minecraft.advancements.criterion.DataComponentMatchers;
 import net.minecraft.core.component.DataComponentExactPredicate;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.IChatBaseComponent;

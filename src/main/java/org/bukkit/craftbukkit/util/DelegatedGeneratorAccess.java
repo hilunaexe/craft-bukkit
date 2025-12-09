@@ -21,6 +21,7 @@ import net.minecraft.sounds.SoundEffect;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyDamageScaler;
 import net.minecraft.world.EnumDifficulty;
+import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.EntityHuman;
 import net.minecraft.world.flag.FeatureFlagSet;
@@ -103,11 +104,6 @@ public abstract class DelegatedGeneratorAccess implements GeneratorAccessSeed {
     @Override
     public WorldServer getMinecraftWorld() {
         return handle.getMinecraftWorld();
-    }
-
-    @Override
-    public long dayTime() {
-        return handle.dayTime();
     }
 
     @Override
@@ -238,21 +234,6 @@ public abstract class DelegatedGeneratorAccess implements GeneratorAccessSeed {
     @Override
     public BlockPosition getHeightmapPos(HeightMap.Type heightmap_type, BlockPosition blockposition) {
         return handle.getHeightmapPos(heightmap_type, blockposition);
-    }
-
-    @Override
-    public float getMoonBrightness() {
-        return handle.getMoonBrightness();
-    }
-
-    @Override
-    public float getTimeOfDay(float f) {
-        return handle.getTimeOfDay(f);
-    }
-
-    @Override
-    public int getMoonPhase() {
-        return handle.getMoonPhase();
     }
 
     @Override
@@ -798,5 +779,10 @@ public abstract class DelegatedGeneratorAccess implements GeneratorAccessSeed {
     @Override
     public boolean isFluidAtPosition(BlockPosition blockposition, Predicate<Fluid> predicate) {
         return handle.isFluidAtPosition(blockposition, predicate);
+    }
+
+    @Override
+    public EnvironmentAttributeReader environmentAttributes() {
+        return handle.environmentAttributes();
     }
 }

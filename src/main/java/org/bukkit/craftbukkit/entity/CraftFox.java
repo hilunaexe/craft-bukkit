@@ -4,7 +4,7 @@ import com.google.common.base.Preconditions;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.world.entity.EntityReference;
-import net.minecraft.world.entity.animal.EntityFox;
+import net.minecraft.world.entity.animal.fox.EntityFox;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.AnimalTamer;
 import org.bukkit.entity.Fox;

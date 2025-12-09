@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/level/block/entity/ShelfBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/ShelfBlockEntity.java
-@@ -28,6 +28,13 @@
- import net.minecraft.world.phys.Vec3D;
+@@ -29,6 +29,13 @@
+ import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
 +// CraftBukkit start
@@ -14,7 +14,7 @@
  public class ShelfBlockEntity extends TileEntity implements ItemOwner, ListBackedContainer {
  
      public static final int MAX_ITEMS = 3;
-@@ -35,6 +42,46 @@
+@@ -36,6 +43,46 @@
      private static final String ALIGN_ITEMS_TO_BOTTOM_TAG = "align_items_to_bottom";
      private final NonNullList<ItemStack> items;
      private boolean alignItemsToBottom;

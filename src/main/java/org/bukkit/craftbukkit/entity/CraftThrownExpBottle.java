@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.world.entity.projectile.EntityThrownExpBottle;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.EntityThrownExpBottle;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.ThrownExpBottle;
 

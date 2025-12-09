@@ -2,7 +2,7 @@ package org.bukkit.craftbukkit.entity;
 
 import java.util.Optional;
 import net.minecraft.server.level.WorldServer;
-import net.minecraft.world.entity.vehicle.EntityMinecartAbstract;
+import net.minecraft.world.entity.vehicle.minecart.EntityMinecartAbstract;
 import net.minecraft.world.level.block.state.IBlockData;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.craftbukkit.CraftServer;

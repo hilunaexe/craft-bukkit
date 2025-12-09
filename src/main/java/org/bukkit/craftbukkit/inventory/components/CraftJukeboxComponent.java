@@ -58,7 +58,7 @@ public final class CraftJukeboxComponent implements JukeboxPlayableComponent {
 
     @Override
     public NamespacedKey getSongKey() {
-        return handle.song().key().map(ResourceKey::location).map(CraftNamespacedKey::fromMinecraft).orElse(null);
+        return handle.song().key().map(ResourceKey::identifier).map(CraftNamespacedKey::fromMinecraft).orElse(null);
     }
 
     @Override

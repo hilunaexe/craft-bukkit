@@ -948,7 +948,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
             }
 
             @Override
-            public void onLerpSize(net.minecraft.world.level.border.WorldBorder border, double size, double newSize, long time) {
+            public void onLerpSize(net.minecraft.world.level.border.WorldBorder border, double size, double newSize, long time, long gameTime) {
                 getHandle().connection.send(new ClientboundSetBorderLerpSizePacket(border));
             }
 
@@ -1238,7 +1238,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
     @Override
     public Set<NamespacedKey> getDiscoveredRecipes() {
         ImmutableSet.Builder<NamespacedKey> bukkitRecipeKeys = ImmutableSet.builder();
-        getHandle().getRecipeBook().known.forEach(key -> bukkitRecipeKeys.add(CraftNamespacedKey.fromMinecraft(key.location())));
+        getHandle().getRecipeBook().known.forEach(key -> bukkitRecipeKeys.add(CraftNamespacedKey.fromMinecraft(key.identifier())));
         return bukkitRecipeKeys.build();
     }
 
