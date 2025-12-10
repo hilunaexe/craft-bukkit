@@ -504,11 +504,11 @@
          } else {
 -            return TeleportTransition.createDefault(this, teleporttransition_a);
 +            teleportTransition = TeleportTransition.createDefault(this, teleporttransition_a); // CraftBukkit
-+        }
+         }
 +        // CraftBukkit start
 +        if (reason == null) {
 +            return teleportTransition;
-         }
++        }
 +
 +        Player respawnPlayer = this.getBukkitEntity();
 +        Location location = CraftLocation.toBukkit(teleportTransition.position(), teleportTransition.newLevel().getWorld(), teleportTransition.yRot(), teleportTransition.xRot());
@@ -850,7 +850,7 @@
                  return OptionalInt.of(this.containerCounter);
              }
          }
-@@ -1433,15 +1787,26 @@
+@@ -1433,29 +1787,52 @@
  
      @Override
      public void openHorseInventory(EntityHorseAbstract entityhorseabstract, IInventory iinventory) {
@@ -879,7 +879,37 @@
          this.initMenu(this.containerMenu);
      }
  
-@@ -1478,6 +1843,7 @@
+     @Override
+     public void openNautilusInventory(AbstractNautilus abstractnautilus, IInventory iinventory) {
++        // CraftBukkit start - Inventory open hook
++        this.nextContainerCounter();
++        int i = abstractnautilus.getInventoryColumns();
++
++        Container container = new NautilusInventoryMenu(this.containerCounter, this.getInventory(), iinventory, abstractnautilus, i);
++        container.setTitle(abstractnautilus.getDisplayName());
++        container = CraftEventFactory.callInventoryOpenEvent(this, container);
++
++        if (container == null) {
++            iinventory.stopOpen(this);
++            return;
++        }
++        // CraftBukkit end
+         if (this.containerMenu != this.inventoryMenu) {
+             this.closeContainer();
+         }
+ 
+-        this.nextContainerCounter();
+-        int i = abstractnautilus.getInventoryColumns();
+-
++        // this.nextContainerCounter(); // CraftBukkit - moved up
++        // int i = abstractnautilus.getInventoryColumns(); // CraftBukkit - moved up
+         this.connection.send(new PacketPlayOutOpenWindowHorse(this.containerCounter, i, abstractnautilus.getId()));
+-        this.containerMenu = new NautilusInventoryMenu(this.containerCounter, this.getInventory(), iinventory, abstractnautilus, i);
++        this.containerMenu = container; // CraftBukkit
+         this.initMenu(this.containerMenu);
+     }
+ 
+@@ -1478,6 +1855,7 @@
  
      @Override
      public void closeContainer() {
@@ -887,7 +917,7 @@
          this.connection.send(new PacketPlayOutCloseWindow(this.containerMenu.containerId));
          this.doCloseContainer();
      }
-@@ -1506,21 +1872,21 @@
+@@ -1506,21 +1884,21 @@
  
                  if (i > 0) {
                      this.awardStat(StatisticList.SWIM_ONE_CM, i);
@@ -912,7 +942,7 @@
                  }
              } else if (this.onClimbable()) {
                  if (d1 > 0.0D) {
-@@ -1532,13 +1898,13 @@
+@@ -1532,13 +1910,13 @@
                  if (l > 0) {
                      if (this.isSprinting()) {
                          this.awardStat(StatisticList.SPRINT_ONE_CM, l);
@@ -929,7 +959,7 @@
                      }
                  }
              } else if (this.isFallFlying()) {
-@@ -1587,7 +1953,7 @@
+@@ -1587,7 +1965,7 @@
      @Override
      public void awardStat(Statistic<?> statistic, int i) {
          this.stats.increment(this, statistic, i);
@@ -938,7 +968,7 @@
              scoreaccess.add(i);
          });
      }
-@@ -1595,7 +1961,7 @@
+@@ -1595,7 +1973,7 @@
      @Override
      public void resetStat(Statistic<?> statistic) {
          this.stats.setValue(this, statistic, 0);
@@ -947,7 +977,7 @@
      }
  
      @Override
-@@ -1627,9 +1993,9 @@
+@@ -1627,9 +2005,9 @@
          super.jumpFromGround();
          this.awardStat(StatisticList.JUMP);
          if (this.isSprinting()) {
@@ -959,7 +989,7 @@
          }
  
      }
-@@ -1657,6 +2023,7 @@
+@@ -1657,6 +2035,7 @@
  
      public void resetSentInfo() {
          this.lastSentHealth = -1.0E8F;
@@ -967,7 +997,7 @@
      }
  
      @Override
-@@ -1693,18 +2060,18 @@
+@@ -1693,18 +2072,18 @@
          this.onUpdateAbilities();
          this.getAttributes().assignBaseValues(entityplayer.getAttributes());
          if (flag) {
@@ -989,7 +1019,7 @@
              if ((Boolean) this.level().getGameRules().get(GameRules.KEEP_INVENTORY) || entityplayer.isSpectator()) {
                  this.transferInventoryXpAndScore(entityplayer);
              }
-@@ -1716,7 +2083,7 @@
+@@ -1716,7 +2095,7 @@
          this.lastSentExp = -1;
          this.lastSentHealth = -1.0F;
          this.lastSentFood = -1;
@@ -998,7 +1028,7 @@
          this.seenCredits = entityplayer.seenCredits;
          this.enteredNetherPosition = entityplayer.enteredNetherPosition;
          this.chunkTrackingView = entityplayer.chunkTrackingView;
-@@ -1779,7 +2146,7 @@
+@@ -1779,7 +2158,7 @@
      }
  
      @Override
@@ -1007,7 +1037,7 @@
          if (this.isSleeping()) {
              this.stopSleepInBed(true, true);
          }
-@@ -1788,7 +2155,7 @@
+@@ -1788,7 +2167,7 @@
              this.setCamera(this);
          }
  
@@ -1016,7 +1046,7 @@
  
          if (flag1) {
              this.setYHeadRot(set.contains(Relative.Y_ROT) ? this.getYHeadRot() + f : f);
-@@ -1903,6 +2270,16 @@
+@@ -1903,6 +2282,16 @@
      }
  
      public void updateOptions(ClientInformation clientinformation) {
@@ -1033,7 +1063,7 @@
          this.language = clientinformation.language();
          this.requestedViewDistance = clientinformation.viewDistance();
          this.chatVisibility = clientinformation.chatVisibility();
-@@ -1986,7 +2363,13 @@
+@@ -1986,7 +2375,13 @@
              if (world instanceof WorldServer) {
                  WorldServer worldserver = (WorldServer) world;
  
@@ -1048,7 +1078,7 @@
              }
  
              if (entity != null) {
-@@ -2022,11 +2405,11 @@
+@@ -2022,11 +2417,11 @@
      }
  
      public @Nullable IChatBaseComponent getTabListDisplayName() {
@@ -1062,7 +1092,7 @@
      }
  
      @Override
-@@ -2056,6 +2439,33 @@
+@@ -2056,6 +2451,33 @@
      }
  
      public void setRespawnPosition(EntityPlayer.@Nullable RespawnConfig entityplayer_respawnconfig, boolean flag) {
@@ -1096,7 +1126,7 @@
          if (flag && entityplayer_respawnconfig != null && !entityplayer_respawnconfig.isSamePosition(this.respawnConfig)) {
              this.sendSystemMessage(EntityPlayer.SPAWN_SET_MESSAGE);
          }
-@@ -2080,8 +2490,10 @@
+@@ -2080,8 +2502,10 @@
      }
  
      @Override
@@ -1109,7 +1139,7 @@
  
          if (flag1) {
              ItemStack itemstack1 = entityitem != null ? entityitem.getItem() : ItemStack.EMPTY;
-@@ -2105,7 +2517,7 @@
+@@ -2105,7 +2529,7 @@
      }
  
      private static @Nullable EnumGamemode readPlayerMode(ValueInput valueinput, String s) {
@@ -1118,7 +1148,7 @@
      }
  
      private EnumGamemode calculateGameModeForNewPlayer(@Nullable EnumGamemode enumgamemode) {
-@@ -2142,6 +2554,12 @@
+@@ -2142,6 +2566,12 @@
      }
  
      public void drop(boolean flag) {
@@ -1131,7 +1161,7 @@
          PlayerInventory playerinventory = this.getInventory();
          ItemStack itemstack = playerinventory.removeFromSelected(flag);
  
-@@ -2152,7 +2570,7 @@
+@@ -2152,7 +2582,7 @@
              this.stopUsingItem();
          }
  
@@ -1140,7 +1170,7 @@
      }
  
      @Override
-@@ -2353,10 +2771,12 @@
+@@ -2353,10 +2783,12 @@
          return !this.server.debugSubscribers().hasRequiredPermissions(this) ? Set.of() : this.requestedDebugSubscriptions;
      }
  
@@ -1156,7 +1186,7 @@
          }
  
          private static float calculateLookAtYaw(Vec3D vec3d, BlockPosition blockposition) {
-@@ -2366,6 +2786,143 @@
+@@ -2366,6 +2798,143 @@
          }
      }
  
