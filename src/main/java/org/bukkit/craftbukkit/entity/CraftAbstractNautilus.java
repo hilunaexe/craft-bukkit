@@ -18,6 +18,6 @@ public abstract class CraftAbstractNautilus extends CraftTameableAnimal implemen
 
     @Override
     public Inventory getInventory() {
-       return new CraftInventory(getHandle().inventory);
-    }    
+        return new CraftInventory(getHandle().inventory);
+    }
 }
