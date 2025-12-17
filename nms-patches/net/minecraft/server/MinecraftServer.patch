@@ -713,7 +713,7 @@
              this.packRepository.setSelected(collection);
              WorldDataConfiguration worlddataconfiguration = new WorldDataConfiguration(getSelectedPacks(this.packRepository, true), this.worldData.enabledFeatures());
  
-@@ -1808,7 +2149,13 @@
+@@ -1808,7 +2149,16 @@
      }
  
      public WorldServer findRespawnDimension() {
@@ -723,12 +723,15 @@
 +    }
 +
 +    public WorldServer findRespawnDimension(WorldServer world) {
++        if (world == null) {
++            return null;
++        }
 +        WorldData.a worlddata_a = world.getRespawnData();
 +        // CraftBukkit end
          ResourceKey<World> resourcekey = worlddata_a.dimension();
          WorldServer worldserver = this.getLevel(resourcekey);
  
-@@ -1816,11 +2163,21 @@
+@@ -1816,11 +2166,21 @@
      }
  
      public void setRespawnData(WorldData.a worlddata_a) {
@@ -751,7 +754,7 @@
              this.getPlayerList().broadcastAll(new PacketPlayOutSpawnPosition(worlddata_a));
              this.updateEffectiveRespawnData();
          }
-@@ -2022,6 +2379,22 @@
+@@ -2022,6 +2382,22 @@
          }
      }
  
@@ -774,7 +777,7 @@
      private GameProfilerFiller createProfiler() {
          if (this.willStartRecordingMetrics) {
              this.metricsRecorder = ActiveMetricsRecorder.createStarted(new ServerMetricsSamplersProvider(SystemUtils.timeSource, this.isDedicatedServer()), SystemUtils.timeSource, SystemUtils.ioPool(), new MetricsPersister("server"), this.onMetricsRecordingStopped, (path) -> {
-@@ -2148,6 +2521,11 @@
+@@ -2148,6 +2524,11 @@
  
      }
  
@@ -786,7 +789,7 @@
      public ChatDecorator getChatDecorator() {
          return ChatDecorator.PLAIN;
      }
-@@ -2156,8 +2534,11 @@
+@@ -2156,8 +2537,11 @@
          return true;
      }
  
@@ -800,7 +803,7 @@
      }
  
      public LevelLoadListener getLevelLoadListener() {
-@@ -2187,21 +2568,22 @@
+@@ -2187,21 +2571,22 @@
          return false;
      }
  
@@ -828,7 +831,7 @@
  
                          Objects.requireNonNull(serverwaypointmanager);
                          list.forEach(serverwaypointmanager::updatePlayer);
-@@ -2209,15 +2591,16 @@
+@@ -2209,15 +2594,16 @@
                          serverwaypointmanager.breakAllConnections();
                      }
  
