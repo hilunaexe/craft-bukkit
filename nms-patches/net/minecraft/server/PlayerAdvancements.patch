@@ -1,11 +1,11 @@
---- a/net/minecraft/server/AdvancementDataPlayer.java
-+++ b/net/minecraft/server/AdvancementDataPlayer.java
+--- a/net/minecraft/server/PlayerAdvancements.java
++++ b/net/minecraft/server/PlayerAdvancements.java
 @@ -153,6 +153,7 @@
-             AdvancementHolder advancementholder = advancementdataworld.get(minecraftkey);
+             AdvancementHolder advancementholder = serveradvancementmanager.get(identifier);
  
              if (advancementholder == null) {
-+                if (!minecraftkey.getNamespace().equals("minecraft")) return; // CraftBukkit
-                 AdvancementDataPlayer.LOGGER.warn("Ignored advancement '{}' in progress file {} - it doesn't exist anymore?", minecraftkey, this.playerSavePath);
++                if (!identifier.getNamespace().equals("minecraft")) return; // CraftBukkit
+                 PlayerAdvancements.LOGGER.warn("Ignored advancement '{}' in progress file {} - it doesn't exist anymore?", identifier, this.playerSavePath);
              } else {
                  this.startProgress(advancementholder, advancementprogress);
 @@ -184,6 +185,7 @@
@@ -14,5 +14,5 @@
              if (!flag1 && advancementprogress.isDone()) {
 +                this.player.level().getCraftServer().getPluginManager().callEvent(new org.bukkit.event.player.PlayerAdvancementDoneEvent(this.player.getBukkitEntity(), advancementholder.toBukkit())); // CraftBukkit
                  advancementholder.value().rewards().grant(this.player);
-                 advancementholder.value().display().ifPresent((advancementdisplay) -> {
-                     if (advancementdisplay.shouldAnnounceChat() && (Boolean) this.player.level().getGameRules().get(GameRules.SHOW_ADVANCEMENT_MESSAGES)) {
+                 advancementholder.value().display().ifPresent((displayinfo) -> {
+                     if (displayinfo.shouldAnnounceChat() && (Boolean) this.player.level().getGameRules().get(GameRules.SHOW_ADVANCEMENT_MESSAGES)) {

@@ -1,5 +1,5 @@
---- a/net/minecraft/world/InventorySubcontainer.java
-+++ b/net/minecraft/world/InventorySubcontainer.java
+--- a/net/minecraft/world/SimpleContainer.java
++++ b/net/minecraft/world/SimpleContainer.java
 @@ -13,13 +13,71 @@
  import net.minecraft.world.level.storage.ValueOutput;
  import org.jspecify.annotations.Nullable;
@@ -10,11 +10,11 @@
 +import org.bukkit.entity.HumanEntity;
 +// CraftBukkit end
 +
- public class InventorySubcontainer implements IInventory, AutoRecipeOutput {
+ public class SimpleContainer implements Container, StackedContentsCompatible {
  
      private final int size;
      public final NonNullList<ItemStack> items;
-     private @Nullable List<IInventoryListener> listeners;
+     private @Nullable List<ContainerListener> listeners;
  
 +    // CraftBukkit start - add fields and methods
 +    public List<HumanEntity> transaction = new java.util.ArrayList<HumanEntity>();
@@ -55,18 +55,18 @@
 +        return null;
 +    }
 +
-+    public InventorySubcontainer(InventorySubcontainer original) {
++    public SimpleContainer(SimpleContainer original) {
 +        this(original.size);
 +        for (int slot = 0; slot < original.size; slot++) {
 +            this.items.set(slot, original.items.get(slot).copy());
 +        }
 +    }
 +
-     public InventorySubcontainer(int i) {
+     public SimpleContainer(int i) {
 +        this(i, null);
 +    }
 +
-+    public InventorySubcontainer(int i, org.bukkit.inventory.InventoryHolder owner) {
++    public SimpleContainer(int i, org.bukkit.inventory.InventoryHolder owner) {
 +        this.bukkitOwner = owner;
 +        // CraftBukkit end
          this.size = i;

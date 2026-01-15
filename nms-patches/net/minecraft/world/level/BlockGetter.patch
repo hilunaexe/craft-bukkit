@@ -1,35 +1,35 @@
---- a/net/minecraft/world/level/IBlockAccess.java
-+++ b/net/minecraft/world/level/IBlockAccess.java
+--- a/net/minecraft/world/level/BlockGetter.java
++++ b/net/minecraft/world/level/BlockGetter.java
 @@ -29,7 +29,7 @@
-     default <T extends TileEntity> Optional<T> getBlockEntity(BlockPosition blockposition, TileEntityTypes<T> tileentitytypes) {
-         TileEntity tileentity = this.getBlockEntity(blockposition);
+     default <T extends BlockEntity> Optional<T> getBlockEntity(BlockPos blockpos, BlockEntityType<T> blockentitytype) {
+         BlockEntity blockentity = this.getBlockEntity(blockpos);
  
--        return tileentity != null && tileentity.getType() == tileentitytypes ? Optional.of(tileentity) : Optional.empty();
-+        return tileentity != null && tileentity.getType() == tileentitytypes ? (Optional<T>) Optional.of(tileentity) : Optional.empty(); // CraftBukkit - decompile error
+-        return blockentity != null && blockentity.getType() == blockentitytype ? Optional.of(blockentity) : Optional.empty();
++        return blockentity != null && blockentity.getType() == blockentitytype ? (Optional<T>) Optional.of(blockentity) : Optional.empty(); // CraftBukkit - decompile error
      }
  
-     IBlockData getBlockState(BlockPosition blockposition);
+     BlockState getBlockState(BlockPos blockpos);
 @@ -57,8 +57,8 @@
          });
      }
  
--    default MovingObjectPositionBlock clip(RayTrace raytrace) {
--        return (MovingObjectPositionBlock) traverseBlocks(raytrace.getFrom(), raytrace.getTo(), raytrace, (raytrace1, blockposition) -> {
+-    default BlockHitResult clip(ClipContext clipcontext) {
+-        return (BlockHitResult) traverseBlocks(clipcontext.getFrom(), clipcontext.getTo(), clipcontext, (clipcontext1, blockpos) -> {
 +    // CraftBukkit start - moved block handling into separate method for use by Block#rayTrace
-+    default MovingObjectPositionBlock clip(RayTrace raytrace1, BlockPosition blockposition) {
-             IBlockData iblockdata = this.getBlockState(blockposition);
-             Fluid fluid = this.getFluidState(blockposition);
-             Vec3D vec3d = raytrace1.getFrom();
++    default BlockHitResult clip(ClipContext clipcontext1, BlockPos blockpos) {
+             BlockState blockstate = this.getBlockState(blockpos);
+             FluidState fluidstate = this.getFluidState(blockpos);
+             Vec3 vec3 = clipcontext1.getFrom();
 @@ -71,6 +71,12 @@
-             double d1 = movingobjectpositionblock1 == null ? Double.MAX_VALUE : raytrace1.getFrom().distanceToSqr(movingobjectpositionblock1.getLocation());
+             double d1 = blockhitresult1 == null ? Double.MAX_VALUE : clipcontext1.getFrom().distanceToSqr(blockhitresult1.getLocation());
  
-             return d0 <= d1 ? movingobjectpositionblock : movingobjectpositionblock1;
+             return d0 <= d1 ? blockhitresult : blockhitresult1;
 +    }
 +    // CraftBukkit end
 +
-+    default MovingObjectPositionBlock clip(RayTrace raytrace) {
-+        return (MovingObjectPositionBlock) traverseBlocks(raytrace.getFrom(), raytrace.getTo(), raytrace, (raytrace1, blockposition) -> {
-+            return this.clip(raytrace1, blockposition); // CraftBukkit - moved into separate method
-         }, (raytrace1) -> {
-             Vec3D vec3d = raytrace1.getFrom().subtract(raytrace1.getTo());
++    default BlockHitResult clip(ClipContext clipcontext) {
++        return (BlockHitResult) traverseBlocks(clipcontext.getFrom(), clipcontext.getTo(), clipcontext, (clipcontext1, blockpos) -> {
++            return this.clip(clipcontext1, blockpos); // CraftBukkit - moved into separate method
+         }, (clipcontext1) -> {
+             Vec3 vec3 = clipcontext1.getFrom().subtract(clipcontext1.getTo());
  

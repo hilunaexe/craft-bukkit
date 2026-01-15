@@ -1,7 +1,7 @@
---- a/net/minecraft/world/inventory/ContainerShulkerBox.java
-+++ b/net/minecraft/world/inventory/ContainerShulkerBox.java
+--- a/net/minecraft/world/inventory/ShulkerBoxMenu.java
++++ b/net/minecraft/world/inventory/ShulkerBoxMenu.java
 @@ -6,10 +6,35 @@
- import net.minecraft.world.entity.player.PlayerInventory;
+ import net.minecraft.world.entity.player.Player;
  import net.minecraft.world.item.ItemStack;
  
 +// CraftBukkit start
@@ -9,13 +9,13 @@
 +import org.bukkit.craftbukkit.inventory.CraftInventoryView;
 +// CraftBukkit end
 +
- public class ContainerShulkerBox extends Container {
+ public class ShulkerBoxMenu extends AbstractContainerMenu {
  
      private static final int CONTAINER_SIZE = 27;
-     private final IInventory container;
+     private final Container container;
 +    // CraftBukkit start
 +    private CraftInventoryView bukkitEntity;
-+    private PlayerInventory player;
++    private Inventory player;
 +
 +    @Override
 +    public CraftInventoryView getBukkitView() {
@@ -34,14 +34,14 @@
 +    }
 +    // CraftBukkit end
  
-     public ContainerShulkerBox(int i, PlayerInventory playerinventory) {
-         this(i, playerinventory, new InventorySubcontainer(27));
+     public ShulkerBoxMenu(int i, Inventory inventory) {
+         this(i, inventory, new SimpleContainer(27));
 @@ -19,7 +44,8 @@
-         super(Containers.SHULKER_BOX, i);
-         checkContainerSize(iinventory, 27);
-         this.container = iinventory;
--        iinventory.startOpen(playerinventory.player);
-+        this.player = playerinventory; // CraftBukkit - save player
+         super(MenuType.SHULKER_BOX, i);
+         checkContainerSize(container, 27);
+         this.container = container;
+-        container.startOpen(inventory.player);
++        this.player = inventory; // CraftBukkit - save player
 +        // iinventory.startOpen(playerinventory.player); // CraftBukkit - don't startOpen until menu actually opens
          int j = 3;
          int k = 9;
@@ -49,8 +49,8 @@
 @@ -34,6 +60,7 @@
  
      @Override
-     public boolean stillValid(EntityHuman entityhuman) {
+     public boolean stillValid(Player player) {
 +        if (!this.checkReachable) return true; // CraftBukkit
-         return this.container.stillValid(entityhuman);
+         return this.container.stillValid(player);
      }
  

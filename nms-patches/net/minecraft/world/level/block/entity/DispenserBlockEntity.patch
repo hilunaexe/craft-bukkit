@@ -1,5 +1,5 @@
---- a/net/minecraft/world/level/block/entity/TileEntityDispenser.java
-+++ b/net/minecraft/world/level/block/entity/TileEntityDispenser.java
+--- a/net/minecraft/world/level/block/entity/DispenserBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/DispenserBlockEntity.java
 @@ -14,12 +14,48 @@
  import net.minecraft.world.level.storage.ValueInput;
  import net.minecraft.world.level.storage.ValueOutput;
@@ -10,10 +10,10 @@
 +import org.bukkit.entity.HumanEntity;
 +// CraftBukkit end
 +
- public class TileEntityDispenser extends TileEntityLootable {
+ public class DispenserBlockEntity extends RandomizableContainerBlockEntity {
  
      public static final int CONTAINER_SIZE = 9;
-     private static final IChatBaseComponent DEFAULT_NAME = IChatBaseComponent.translatable("container.dispenser");
+     private static final Component DEFAULT_NAME = Component.translatable("container.dispenser");
      private NonNullList<ItemStack> items;
  
 +    // CraftBukkit start - add fields and methods
@@ -46,6 +46,6 @@
 +    }
 +    // CraftBukkit end
 +
-     protected TileEntityDispenser(TileEntityTypes<?> tileentitytypes, BlockPosition blockposition, IBlockData iblockdata) {
-         super(tileentitytypes, blockposition, iblockdata);
+     protected DispenserBlockEntity(BlockEntityType<?> blockentitytype, BlockPos blockpos, BlockState blockstate) {
+         super(blockentitytype, blockpos, blockstate);
          this.items = NonNullList.<ItemStack>withSize(9, ItemStack.EMPTY);

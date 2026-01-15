@@ -1,14 +1,14 @@
---- a/net/minecraft/world/entity/vehicle/minecart/EntityMinecartCommandBlock.java
-+++ b/net/minecraft/world/entity/vehicle/minecart/EntityMinecartCommandBlock.java
+--- a/net/minecraft/world/entity/vehicle/minecart/MinecartCommandBlock.java
++++ b/net/minecraft/world/entity/vehicle/minecart/MinecartCommandBlock.java
 @@ -131,5 +131,12 @@
          public boolean isValid() {
-             return !EntityMinecartCommandBlock.this.isRemoved();
+             return !MinecartCommandBlock.this.isRemoved();
          }
 +
 +        // CraftBukkit start
 +        @Override
-+        public org.bukkit.command.CommandSender getBukkitSender(CommandListenerWrapper wrapper) {
-+            return (org.bukkit.craftbukkit.entity.CraftMinecartCommand) EntityMinecartCommandBlock.this.getBukkitEntity();
++        public org.bukkit.command.CommandSender getBukkitSender(CommandSourceStack wrapper) {
++            return (org.bukkit.craftbukkit.entity.CraftMinecartCommand) MinecartCommandBlock.this.getBukkitEntity();
 +        }
 +        // CraftBukkit end
      }

@@ -1,8 +1,8 @@
---- a/net/minecraft/world/item/ItemLeash.java
-+++ b/net/minecraft/world/item/ItemLeash.java
+--- a/net/minecraft/world/item/LeadItem.java
++++ b/net/minecraft/world/item/LeadItem.java
 @@ -14,6 +14,13 @@
  import net.minecraft.world.level.gameevent.GameEvent;
- import net.minecraft.world.phys.Vec3D;
+ import net.minecraft.world.phys.Vec3;
  
 +// CraftBukkit start
 +import java.util.Iterator;
@@ -11,76 +11,76 @@
 +import org.bukkit.event.hanging.HangingPlaceEvent;
 +// CraftBukkit end
 +
- public class ItemLeash extends Item {
+ public class LeadItem extends Item {
  
-     public ItemLeash(Item.Info item_info) {
+     public LeadItem(Item.Properties item_properties) {
 @@ -30,27 +37,47 @@
-             EntityHuman entityhuman = itemactioncontext.getPlayer();
+             Player player = useoncontext.getPlayer();
  
-             if (!world.isClientSide() && entityhuman != null) {
--                return bindPlayerMobs(entityhuman, world, blockposition);
-+                return bindPlayerMobs(entityhuman, world, blockposition, itemactioncontext.getHand()); // CraftBukkit - Pass hand
+             if (!level.isClientSide() && player != null) {
+-                return bindPlayerMobs(player, level, blockpos);
++                return bindPlayerMobs(player, level, blockpos, useoncontext.getHand()); // CraftBukkit - Pass hand
              }
          }
  
-         return EnumInteractionResult.PASS;
+         return InteractionResult.PASS;
      }
  
--    public static EnumInteractionResult bindPlayerMobs(EntityHuman entityhuman, World world, BlockPosition blockposition) {
-+    public static EnumInteractionResult bindPlayerMobs(EntityHuman entityhuman, World world, BlockPosition blockposition, net.minecraft.world.EnumHand enumhand) { // CraftBukkit - Add EnumHand
-         EntityLeash entityleash = null;
-         List<Leashable> list = Leashable.leashableInArea(world, Vec3D.atCenterOf(blockposition), (leashable) -> {
-             return leashable.getLeashHolder() == entityhuman;
+-    public static InteractionResult bindPlayerMobs(Player player, Level level, BlockPos blockpos) {
++    public static InteractionResult bindPlayerMobs(Player player, Level level, BlockPos blockpos, net.minecraft.world.InteractionHand interactionhand) { // CraftBukkit - Add EnumHand
+         LeashFenceKnotEntity leashfenceknotentity = null;
+         List<Leashable> list = Leashable.leashableInArea(level, Vec3.atCenterOf(blockpos), (leashable) -> {
+             return leashable.getLeashHolder() == player;
          });
          boolean flag = false;
  
 -        for (Leashable leashable : list) {
 +        for (Iterator iterator = list.iterator(); iterator.hasNext();) { // CraftBukkit - handle setLeashedTo at end of loop
 +            Leashable leashable = (Leashable) iterator.next();
-             if (entityleash == null) {
-                 entityleash = EntityLeash.getOrCreateKnot(world, blockposition);
+             if (leashfenceknotentity == null) {
+                 leashfenceknotentity = LeashFenceKnotEntity.getOrCreateKnot(level, blockpos);
 +
 +                // CraftBukkit start - fire HangingPlaceEvent
-+                org.bukkit.inventory.EquipmentSlot hand = CraftEquipmentSlot.getHand(enumhand);
-+                HangingPlaceEvent event = new HangingPlaceEvent((org.bukkit.entity.Hanging) entityleash.getBukkitEntity(), entityhuman != null ? (org.bukkit.entity.Player) entityhuman.getBukkitEntity() : null, CraftBlock.at(world, blockposition), org.bukkit.block.BlockFace.SELF, hand);
-+                world.getCraftServer().getPluginManager().callEvent(event);
++                org.bukkit.inventory.EquipmentSlot hand = CraftEquipmentSlot.getHand(interactionhand);
++                HangingPlaceEvent event = new HangingPlaceEvent((org.bukkit.entity.Hanging) leashfenceknotentity.getBukkitEntity(), player != null ? (org.bukkit.entity.Player) player.getBukkitEntity() : null, CraftBlock.at(level, blockpos), org.bukkit.block.BlockFace.SELF, hand);
++                level.getCraftServer().getPluginManager().callEvent(event);
 +
 +                if (event.isCancelled()) {
-+                    entityleash.discard(null); // CraftBukkit - add Bukkit remove cause
-+                    return EnumInteractionResult.PASS;
++                    leashfenceknotentity.discard(null); // CraftBukkit - add Bukkit remove cause
++                    return InteractionResult.PASS;
 +                }
 +                // CraftBukkit end
-                 entityleash.playPlacementSound();
+                 leashfenceknotentity.playPlacementSound();
              }
  
-             if (leashable.canHaveALeashAttachedTo(entityleash)) {
+             if (leashable.canHaveALeashAttachedTo(leashfenceknotentity)) {
 +                // CraftBukkit start
 +                if (leashable instanceof Entity leashed) {
-+                    if (org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(leashed, entityleash, entityhuman, enumhand).isCancelled()) {
++                    if (org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(leashed, leashfenceknotentity, player, interactionhand).isCancelled()) {
 +                        iterator.remove();
 +                        continue;
 +                    }
 +                }
 +                // CraftBukkit end
-                 leashable.setLeashedTo(entityleash, true);
+                 leashable.setLeashedTo(leashfenceknotentity, true);
                  flag = true;
              }
 @@ -60,7 +87,18 @@
-             world.gameEvent(GameEvent.BLOCK_ATTACH, blockposition, GameEvent.a.of((Entity) entityhuman));
-             return EnumInteractionResult.SUCCESS_SERVER;
+             level.gameEvent(GameEvent.BLOCK_ATTACH, blockpos, GameEvent.Context.of((Entity) player));
+             return InteractionResult.SUCCESS_SERVER;
          } else {
 +            // CraftBukkit start- remove leash if we do not leash any entity because of the cancelled event
-+            if (entityleash != null) {
-+                entityleash.discard(null);
++            if (leashfenceknotentity != null) {
++                leashfenceknotentity.discard(null);
 +            }
 +            // CraftBukkit end
-             return EnumInteractionResult.PASS;
+             return InteractionResult.PASS;
          }
      }
 +
 +    // CraftBukkit start
-+    public static EnumInteractionResult bindPlayerMobs(EntityHuman entityhuman, World world, BlockPosition blockposition) {
-+        return bindPlayerMobs(entityhuman, world, blockposition, net.minecraft.world.EnumHand.MAIN_HAND);
++    public static InteractionResult bindPlayerMobs(Player player, Level level, BlockPos blockpos) {
++        return bindPlayerMobs(player, level, blockpos, net.minecraft.world.InteractionHand.MAIN_HAND);
 +    }
 +    // CraftBukkit end
  }

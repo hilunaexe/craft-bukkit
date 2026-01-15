@@ -1,14 +1,14 @@
---- a/net/minecraft/world/level/block/BlockSnow.java
-+++ b/net/minecraft/world/level/block/BlockSnow.java
+--- a/net/minecraft/world/level/block/SnowLayerBlock.java
++++ b/net/minecraft/world/level/block/SnowLayerBlock.java
 @@ -91,6 +91,11 @@
      @Override
-     protected void randomTick(IBlockData iblockdata, WorldServer worldserver, BlockPosition blockposition, RandomSource randomsource) {
-         if (worldserver.getBrightness(EnumSkyBlock.BLOCK, blockposition) > 11) {
+     protected void randomTick(BlockState blockstate, ServerLevel serverlevel, BlockPos blockpos, RandomSource randomsource) {
+         if (serverlevel.getBrightness(LightLayer.BLOCK, blockpos) > 11) {
 +            // CraftBukkit start
-+            if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(worldserver, blockposition, Blocks.AIR.defaultBlockState()).isCancelled()) {
++            if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(serverlevel, blockpos, Blocks.AIR.defaultBlockState()).isCancelled()) {
 +                return;
 +            }
 +            // CraftBukkit end
-             dropResources(iblockdata, worldserver, blockposition);
-             worldserver.removeBlock(blockposition, false);
+             dropResources(blockstate, serverlevel, blockpos);
+             serverlevel.removeBlock(blockpos, false);
          }

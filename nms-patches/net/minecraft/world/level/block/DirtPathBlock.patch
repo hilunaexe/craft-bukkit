@@ -1,14 +1,14 @@
---- a/net/minecraft/world/level/block/BlockGrassPath.java
-+++ b/net/minecraft/world/level/block/BlockGrassPath.java
+--- a/net/minecraft/world/level/block/DirtPathBlock.java
++++ b/net/minecraft/world/level/block/DirtPathBlock.java
 @@ -51,6 +51,11 @@
  
      @Override
-     protected void tick(IBlockData iblockdata, WorldServer worldserver, BlockPosition blockposition, RandomSource randomsource) {
+     protected void tick(BlockState blockstate, ServerLevel serverlevel, BlockPos blockpos, RandomSource randomsource) {
 +        // CraftBukkit start - do not fade if the block is valid here
-+        if (iblockdata.canSurvive(worldserver, blockposition)) {
++        if (blockstate.canSurvive(serverlevel, blockpos)) {
 +            return;
 +        }
 +        // CraftBukkit end
-         BlockSoil.turnToDirt((Entity) null, iblockdata, worldserver, blockposition);
+         FarmBlock.turnToDirt((Entity) null, blockstate, serverlevel, blockpos);
      }
  

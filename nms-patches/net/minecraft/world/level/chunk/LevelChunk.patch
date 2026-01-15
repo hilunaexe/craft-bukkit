@@ -1,23 +1,23 @@
---- a/net/minecraft/world/level/chunk/Chunk.java
-+++ b/net/minecraft/world/level/chunk/Chunk.java
+--- a/net/minecraft/world/level/chunk/LevelChunk.java
++++ b/net/minecraft/world/level/chunk/LevelChunk.java
 @@ -88,7 +88,7 @@
      };
-     private final Map<BlockPosition, Chunk.d> tickersInLevel;
+     private final Map<BlockPos, LevelChunk.RebindableTickingBlockEntityWrapper> tickersInLevel;
      public boolean loaded;
--    public final World level;
-+    public final WorldServer level; // CraftBukkit - type
+-    public final Level level;
++    public final ServerLevel level; // CraftBukkit - type
      private @Nullable Supplier<FullChunkStatus> fullStatus;
-     private Chunk.@Nullable c postLoad;
+     private LevelChunk.@Nullable PostLoadProcessor postLoad;
      private final Int2ObjectMap<GameEventListenerRegistry> gameEventListenerRegistrySections;
 @@ -105,7 +105,7 @@
          this.tickersInLevel = Maps.newHashMap();
-         this.unsavedListener = (chunkcoordintpair1) -> {
+         this.unsavedListener = (chunkpos1) -> {
          };
--        this.level = world;
-+        this.level = (WorldServer) world; // CraftBukkit - type
+-        this.level = level;
++        this.level = (ServerLevel) level; // CraftBukkit - type
          this.gameEventListenerRegistrySections = new Int2ObjectOpenHashMap();
  
-         for (HeightMap.Type heightmap_type : HeightMap.Type.values()) {
+         for (Heightmap.Types heightmap_types : Heightmap.Types.values()) {
 @@ -119,6 +119,11 @@
          this.fluidTicks = levelchunkticks1;
      }
@@ -27,8 +27,8 @@
 +    public boolean needsDecoration;
 +    // CraftBukkit end
 +
-     public Chunk(WorldServer worldserver, ProtoChunk protochunk, Chunk.@Nullable c chunk_c) {
-         this(worldserver, protochunk.getPos(), protochunk.getUpgradeData(), protochunk.unpackBlockTicks(), protochunk.unpackFluidTicks(), protochunk.getInhabitedTime(), protochunk.getSections(), chunk_c, protochunk.getBlendingData());
+     public LevelChunk(ServerLevel serverlevel, ProtoChunk protochunk, LevelChunk.@Nullable PostLoadProcessor levelchunk_postloadprocessor) {
+         this(serverlevel, protochunk.getPos(), protochunk.getUpgradeData(), protochunk.unpackBlockTicks(), protochunk.unpackFluidTicks(), protochunk.getInhabitedTime(), protochunk.getSections(), levelchunk_postloadprocessor, protochunk.getBlendingData());
          if (!Collections.disjoint(protochunk.pendingBlockEntities.keySet(), protochunk.blockEntities.keySet())) {
 @@ -147,6 +152,10 @@
          this.skyLightSources = protochunk.skyLightSources;
@@ -40,51 +40,51 @@
 +        // CraftBukkit end
      }
  
-     public void setUnsavedListener(Chunk.e chunk_e) {
+     public void setUnsavedListener(LevelChunk.UnsavedListener levelchunk_unsavedlistener) {
 @@ -339,7 +348,8 @@
-                 if (!chunksection.getBlockState(k, l, i1).is(block)) {
+                 if (!levelchunksection.getBlockState(k, l, i1).is(block)) {
                      return null;
                  } else {
 -                    if (!this.level.isClientSide() && (i & 512) == 0) {
 +                    // CraftBukkit - Don't place while processing the BlockPlaceEvent, unless it's a BlockContainer. Prevents blocks such as TNT from activating when cancelled.
-+                    if (!this.level.isClientSide() && (i & 512) == 0 && (!this.level.captureBlockStates || block instanceof net.minecraft.world.level.block.BlockTileEntity)) {
-                         iblockdata.onPlace(this.level, blockposition, iblockdata1, flag3);
++                    if (!this.level.isClientSide() && (i & 512) == 0 && (!this.level.captureBlockStates || block instanceof net.minecraft.world.level.block.BaseEntityBlock)) {
+                         blockstate.onPlace(this.level, blockpos, blockstate1, flag3);
                      }
  
 @@ -387,7 +397,12 @@
      }
  
-     public @Nullable TileEntity getBlockEntity(BlockPosition blockposition, Chunk.EnumTileEntityState chunk_enumtileentitystate) {
--        TileEntity tileentity = (TileEntity) this.blockEntities.get(blockposition);
+     public @Nullable BlockEntity getBlockEntity(BlockPos blockpos, LevelChunk.EntityCreationType levelchunk_entitycreationtype) {
+-        BlockEntity blockentity = (BlockEntity) this.blockEntities.get(blockpos);
 +        // CraftBukkit start
-+        TileEntity tileentity = level.capturedTileEntities.get(blockposition);
-+        if (tileentity == null) {
-+            tileentity = (TileEntity) this.blockEntities.get(blockposition);
++        BlockEntity blockentity = level.capturedTileEntities.get(blockpos);
++        if (blockentity == null) {
++            blockentity = (BlockEntity) this.blockEntities.get(blockpos);
 +        }
 +        // CraftBukkit end
  
-         if (tileentity == null) {
-             NBTTagCompound nbttagcompound = (NBTTagCompound) this.pendingBlockEntities.remove(blockposition);
+         if (blockentity == null) {
+             CompoundTag compoundtag = (CompoundTag) this.pendingBlockEntities.remove(blockpos);
 @@ -460,6 +475,7 @@
  
-         if (!iblockdata.hasBlockEntity()) {
-             Chunk.LOGGER.warn("Trying to set block entity {} at position {}, but state {} does not allow it", new Object[]{tileentity, blockposition, iblockdata});
+         if (!blockstate.hasBlockEntity()) {
+             LevelChunk.LOGGER.warn("Trying to set block entity {} at position {}, but state {} does not allow it", new Object[]{blockentity, blockpos, blockstate});
 +            new Exception().printStackTrace(); // CraftBukkit
          } else {
-             IBlockData iblockdata1 = tileentity.getBlockState();
+             BlockState blockstate1 = blockentity.getBlockState();
  
 @@ -513,6 +529,12 @@
          if (this.isInLevel()) {
-             TileEntity tileentity = (TileEntity) this.blockEntities.remove(blockposition);
+             BlockEntity blockentity = (BlockEntity) this.blockEntities.remove(blockpos);
  
 +            // CraftBukkit start - SPIGOT-5561: Also remove from pending map
 +            if (!pendingBlockEntities.isEmpty()) {
-+                pendingBlockEntities.remove(blockposition);
++                pendingBlockEntities.remove(blockpos);
 +            }
 +            // CraftBukkit end
 +
-             if (tileentity != null) {
-                 World world = this.level;
+             if (blockentity != null) {
+                 Level level = this.level;
  
 @@ -567,6 +589,57 @@
  
@@ -146,19 +146,10 @@
      }
 @@ -776,7 +849,7 @@
  
-     private <T extends TileEntity> void updateBlockEntityTicker(T t0) {
-         IBlockData iblockdata = t0.getBlockState();
--        BlockEntityTicker<T> blockentityticker = iblockdata.<T>getTicker(this.level, ((TileEntity) t0).getType());
-+        BlockEntityTicker<T> blockentityticker = iblockdata.<T>getTicker(this.level, (TileEntityTypes<T>) ((TileEntity) t0).getType()); // CraftBukkit - decompile error
+     private <T extends BlockEntity> void updateBlockEntityTicker(T t0) {
+         BlockState blockstate = t0.getBlockState();
+-        BlockEntityTicker<T> blockentityticker = blockstate.<T>getTicker(this.level, ((BlockEntity) t0).getType());
++        BlockEntityTicker<T> blockentityticker = blockstate.<T>getTicker(this.level, (BlockEntityType<T>) ((BlockEntity) t0).getType()); // CraftBukkit - decompile error
  
          if (blockentityticker == null) {
              this.removeBlockEntityTicker(t0.getBlockPos());
-@@ -818,7 +891,7 @@
-         private boolean loggedInvalidBlockState;
- 
-         a(final TileEntity tileentity, final BlockEntityTicker blockentityticker) {
--            this.blockEntity = tileentity;
-+            this.blockEntity = (T) tileentity; // CraftBukkit - decompile error
-             this.ticker = blockentityticker;
-         }
- 

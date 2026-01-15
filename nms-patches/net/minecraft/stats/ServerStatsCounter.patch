@@ -1,5 +1,5 @@
---- a/net/minecraft/stats/ServerStatisticManager.java
-+++ b/net/minecraft/stats/ServerStatisticManager.java
+--- a/net/minecraft/stats/ServerStatsCounter.java
++++ b/net/minecraft/stats/ServerStatsCounter.java
 @@ -1,3 +1,4 @@
 +// mc-dev import
  package net.minecraft.stats;
@@ -7,15 +7,15 @@
  import com.google.common.collect.Sets;
 @@ -59,11 +60,11 @@
      private final Path file;
-     private final Set<Statistic<?>> dirty = Sets.newHashSet();
+     private final Set<Stat<?>> dirty = Sets.newHashSet();
  
--    private static <T> Codec<Map<Statistic<?>, Integer>> createTypedStatsCodec(StatisticWrapper<T> statisticwrapper) {
-+    private static <T> Codec<Map<Statistic<T>, Integer>> createTypedStatsCodec(StatisticWrapper<T> statisticwrapper) { // CraftBukkit - decompile error
-         Codec<T> codec = statisticwrapper.getRegistry().byNameCodec();
+-    private static <T> Codec<Map<Stat<?>, Integer>> createTypedStatsCodec(StatType<T> stattype) {
++    private static <T> Codec<Map<Stat<T>, Integer>> createTypedStatsCodec(StatType<T> stattype) { // CraftBukkit - decompile error
+         Codec<T> codec = stattype.getRegistry().byNameCodec();
  
-         Objects.requireNonNull(statisticwrapper);
--        Codec<Statistic<?>> codec1 = codec.flatComapMap(statisticwrapper::get, (statistic) -> {
-+        Codec<Statistic<T>> codec1 = codec.flatComapMap(statisticwrapper::get, (statistic) -> { // CraftBukkit - decompile error
-             return statistic.getType() == statisticwrapper ? DataResult.success(statistic.getValue()) : DataResult.error(() -> {
-                 String s = String.valueOf(statisticwrapper);
+         Objects.requireNonNull(stattype);
+-        Codec<Stat<?>> codec1 = codec.flatComapMap(stattype::get, (stat) -> {
++        Codec<Stat<T>> codec1 = codec.flatComapMap(stattype::get, (stat) -> { // CraftBukkit - decompile error
+             return stat.getType() == stattype ? DataResult.success(stat.getValue()) : DataResult.error(() -> {
+                 String s = String.valueOf(stattype);
  

@@ -1,14 +1,14 @@
---- a/net/minecraft/world/entity/projectile/IProjectile.java
-+++ b/net/minecraft/world/entity/projectile/IProjectile.java
+--- a/net/minecraft/world/entity/projectile/Projectile.java
++++ b/net/minecraft/world/entity/projectile/Projectile.java
 @@ -37,6 +37,10 @@
- import net.minecraft.world.phys.Vec3D;
+ import net.minecraft.world.phys.Vec3;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
 +import org.bukkit.projectiles.ProjectileSource;
 +// CraftBukkit end
 +
- public abstract class IProjectile extends Entity implements TraceableEntity {
+ public abstract class Projectile extends Entity implements TraceableEntity {
  
      private static final boolean DEFAULT_LEFT_OWNER = false;
 @@ -47,6 +51,10 @@
@@ -19,8 +19,8 @@
 +    private boolean hitCancelled = false;
 +    // CraftBukkit end
 +
-     protected IProjectile(EntityTypes<? extends IProjectile> entitytypes, World world) {
-         super(entitytypes, world);
+     protected Projectile(EntityType<? extends Projectile> entitytype, Level level) {
+         super(entitytype, level);
      }
 @@ -57,6 +65,7 @@
  
@@ -32,11 +32,11 @@
      @Override
 @@ -201,7 +210,7 @@
  
-     public static <T extends IProjectile> T spawnProjectile(T t0, WorldServer worldserver, ItemStack itemstack, Consumer<T> consumer) {
+     public static <T extends Projectile> T spawnProjectile(T t0, ServerLevel serverlevel, ItemStack itemstack, Consumer<T> consumer) {
          consumer.accept(t0);
--        worldserver.addFreshEntity(t0);
-+        if (worldserver.addFreshEntity(t0)) // CraftBukkit
-         t0.applyOnProjectileSpawned(worldserver, itemstack);
+-        serverlevel.addFreshEntity(t0);
++        if (serverlevel.addFreshEntity(t0)) // CraftBukkit
+         t0.applyOnProjectileSpawned(serverlevel, itemstack);
          return t0;
      }
 @@ -220,6 +229,17 @@
@@ -44,28 +44,28 @@
      }
  
 +    // CraftBukkit start - call projectile hit event
-+    protected ProjectileDeflection preHitTargetOrDeflectSelf(MovingObjectPosition movingobjectposition) {
-+        org.bukkit.event.entity.ProjectileHitEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callProjectileHitEvent(this, movingobjectposition);
++    protected ProjectileDeflection preHitTargetOrDeflectSelf(HitResult hitresult) {
++        org.bukkit.event.entity.ProjectileHitEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callProjectileHitEvent(this, hitresult);
 +        this.hitCancelled = event != null && event.isCancelled();
-+        if (movingobjectposition.getType() == MovingObjectPosition.EnumMovingObjectType.BLOCK || !this.hitCancelled) {
-+            return this.hitTargetOrDeflectSelf(movingobjectposition);
++        if (hitresult.getType() == HitResult.Type.BLOCK || !this.hitCancelled) {
++            return this.hitTargetOrDeflectSelf(hitresult);
 +        }
 +        return ProjectileDeflection.NONE;
 +    }
 +    // CraftBukkit end
 +
-     protected ProjectileDeflection hitTargetOrDeflectSelf(MovingObjectPosition movingobjectposition) {
-         if (movingobjectposition.getType() == MovingObjectPosition.EnumMovingObjectType.ENTITY) {
-             MovingObjectPositionEntity movingobjectpositionentity = (MovingObjectPositionEntity) movingobjectposition;
+     protected ProjectileDeflection hitTargetOrDeflectSelf(HitResult hitresult) {
+         if (hitresult.getType() == HitResult.Type.ENTITY) {
+             EntityHitResult entityhitresult = (EntityHitResult) hitresult;
 @@ -297,6 +317,11 @@
-     protected void onHitEntity(MovingObjectPositionEntity movingobjectpositionentity) {}
+     protected void onHitEntity(EntityHitResult entityhitresult) {}
  
-     protected void onHitBlock(MovingObjectPositionBlock movingobjectpositionblock) {
+     protected void onHitBlock(BlockHitResult blockhitresult) {
 +        // CraftBukkit start - cancellable hit event
 +        if (hitCancelled) {
 +            return;
 +        }
 +        // CraftBukkit end
-         IBlockData iblockdata = this.level().getBlockState(movingobjectpositionblock.getBlockPos());
+         BlockState blockstate = this.level().getBlockState(blockhitresult.getBlockPos());
  
-         iblockdata.onProjectileHit(this.level(), iblockdata, movingobjectpositionblock, this);
+         blockstate.onProjectileHit(this.level(), blockstate, blockhitresult, this);

@@ -1,22 +1,22 @@
---- a/net/minecraft/world/level/block/BlockCake.java
-+++ b/net/minecraft/world/level/block/BlockCake.java
+--- a/net/minecraft/world/level/block/CakeBlock.java
++++ b/net/minecraft/world/level/block/CakeBlock.java
 @@ -98,7 +98,18 @@
-             return EnumInteractionResult.PASS;
+             return InteractionResult.PASS;
          } else {
-             entityhuman.awardStat(StatisticList.EAT_CAKE_SLICE);
--            entityhuman.getFoodData().eat(2, 0.1F);
+             player.awardStat(Stats.EAT_CAKE_SLICE);
+-            player.getFoodData().eat(2, 0.1F);
 +            // CraftBukkit start
 +            // entityhuman.getFoodData().eat(2, 0.1F);
-+            int oldFoodLevel = entityhuman.getFoodData().foodLevel;
++            int oldFoodLevel = player.getFoodData().foodLevel;
 +
-+            org.bukkit.event.entity.FoodLevelChangeEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callFoodLevelChangeEvent(entityhuman, 2 + oldFoodLevel);
++            org.bukkit.event.entity.FoodLevelChangeEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callFoodLevelChangeEvent(player, 2 + oldFoodLevel);
 +
 +            if (!event.isCancelled()) {
-+                entityhuman.getFoodData().eat(event.getFoodLevel() - oldFoodLevel, 0.1F);
++                player.getFoodData().eat(event.getFoodLevel() - oldFoodLevel, 0.1F);
 +            }
 +
-+            ((net.minecraft.server.level.EntityPlayer) entityhuman).getBukkitEntity().sendHealthUpdate();
++            ((net.minecraft.server.level.ServerPlayer) player).getBukkitEntity().sendHealthUpdate();
 +            // CraftBukkit end
-             int i = (Integer) iblockdata.getValue(BlockCake.BITES);
+             int i = (Integer) blockstate.getValue(CakeBlock.BITES);
  
-             generatoraccess.gameEvent(entityhuman, (Holder) GameEvent.EAT, blockposition);
+             levelaccessor.gameEvent(player, (Holder) GameEvent.EAT, blockpos);

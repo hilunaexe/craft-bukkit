@@ -1,5 +1,5 @@
---- a/net/minecraft/world/entity/player/PlayerInventory.java
-+++ b/net/minecraft/world/entity/player/PlayerInventory.java
+--- a/net/minecraft/world/entity/player/Inventory.java
++++ b/net/minecraft/world/entity/player/Inventory.java
 @@ -26,6 +26,14 @@
  import net.minecraft.world.level.storage.ValueInput;
  import net.minecraft.world.level.storage.ValueOutput;
@@ -12,7 +12,7 @@
 +import org.bukkit.entity.HumanEntity;
 +// CraftBukkit end
 +
- public class PlayerInventory implements IInventory, INamableTileEntity {
+ public class Inventory implements Container, Nameable {
  
      public static final int POP_TIME_DURATION = 5;
 @@ -43,6 +51,65 @@
@@ -78,9 +78,9 @@
 +    }
 +    // CraftBukkit end
 +
-     public PlayerInventory(EntityHuman entityhuman, EntityEquipment entityequipment) {
+     public Inventory(Player player, EntityEquipment entityequipment) {
          this.items = NonNullList.<ItemStack>withSize(36, ItemStack.EMPTY);
-         this.player = entityhuman;
+         this.player = player;
 @@ -81,6 +148,28 @@
          return !itemstack.isEmpty() && ItemStack.isSameItemSameComponents(itemstack, itemstack1) && itemstack.isStackable() && itemstack.getCount() < this.getMaxStackSize(itemstack);
      }
@@ -97,7 +97,7 @@
 +            }
 +            if (remains <= 0) return itemstack.getCount();
 +        }
-+        ItemStack offhandItemStack = this.equipment.get(EnumItemSlot.OFFHAND);
++        ItemStack offhandItemStack = this.equipment.get(EquipmentSlot.OFFHAND);
 +        if (this.hasRemainingSpaceForItem(offhandItemStack, itemstack)) {
 +            remains -= (offhandItemStack.getMaxStackSize() < this.getMaxStackSize() ? offhandItemStack.getMaxStackSize() : this.getMaxStackSize()) - offhandItemStack.getCount();
 +        }

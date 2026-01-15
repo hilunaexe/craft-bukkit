@@ -1,5 +1,5 @@
---- a/net/minecraft/world/entity/SaddleStorage.java
-+++ b/net/minecraft/world/entity/SaddleStorage.java
+--- a/net/minecraft/world/entity/ItemBasedSteering.java
++++ b/net/minecraft/world/entity/ItemBasedSteering.java
 @@ -49,4 +49,12 @@
      public int boostTimeTotal() {
          return (Integer) this.entityData.get(this.boostTimeAccessor);

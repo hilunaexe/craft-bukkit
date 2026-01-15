@@ -1,31 +1,30 @@
---- a/net/minecraft/world/entity/monster/zombie/EntityZombie.java
-+++ b/net/minecraft/world/entity/monster/zombie/EntityZombie.java
-@@ -64,6 +64,15 @@
+--- a/net/minecraft/world/entity/monster/zombie/Zombie.java
++++ b/net/minecraft/world/entity/monster/zombie/Zombie.java
+@@ -64,6 +64,14 @@
  import net.minecraft.world.level.storage.ValueOutput;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
 +import net.minecraft.server.MinecraftServer;
-+import org.bukkit.entity.Zombie;
 +import org.bukkit.event.entity.CreatureSpawnEvent;
 +import org.bukkit.event.entity.EntityCombustByEntityEvent;
 +import org.bukkit.event.entity.EntityTargetEvent;
 +import org.bukkit.event.entity.EntityTransformEvent;
 +// CraftBukkit end
 +
- public class EntityZombie extends EntityMonster {
+ public class Zombie extends Monster {
  
-     private static final MinecraftKey SPEED_MODIFIER_BABY_ID = MinecraftKey.withDefaultNamespace("baby");
-@@ -92,6 +101,7 @@
+     private static final Identifier SPEED_MODIFIER_BABY_ID = Identifier.withDefaultNamespace("baby");
+@@ -92,6 +100,7 @@
      private boolean canBreakDoors;
      private int inWaterTime;
      public int conversionTime;
 +    private int lastTick = MinecraftServer.currentTick; // CraftBukkit - add field
  
-     public EntityZombie(EntityTypes<? extends EntityZombie> entitytypes, World world) {
-         super(entitytypes, world);
-@@ -210,7 +220,10 @@
-         if (world instanceof WorldServer worldserver) {
+     public Zombie(EntityType<? extends Zombie> entitytype, Level level) {
+         super(entitytype, level);
+@@ -210,7 +219,10 @@
+         if (level instanceof ServerLevel serverlevel) {
              if (this.isAlive() && !this.isNoAi()) {
                  if (this.isUnderWaterConverting()) {
 -                    --this.conversionTime;
@@ -34,9 +33,9 @@
 +                    this.conversionTime -= elapsedTicks;
 +                    // CraftBukkit end
                      if (this.conversionTime < 0) {
-                         this.doUnderWaterConversion(worldserver);
+                         this.doUnderWaterConversion(serverlevel);
                      }
-@@ -228,9 +241,11 @@
+@@ -228,9 +240,11 @@
          }
  
          super.tick();
@@ -46,68 +45,68 @@
      public void startUnderWaterConversion(int i) {
 +        this.lastTick = MinecraftServer.currentTick; // CraftBukkit
          this.conversionTime = i;
-         this.getEntityData().set(EntityZombie.DATA_DROWNED_CONVERSION_ID, true);
+         this.getEntityData().set(Zombie.DATA_DROWNED_CONVERSION_ID, true);
      }
-@@ -244,26 +259,39 @@
+@@ -244,26 +258,39 @@
      }
  
-     protected void convertToZombieType(WorldServer worldserver, EntityTypes<? extends EntityZombie> entitytypes) {
--        this.convertTo(entitytypes, ConversionParams.single(this, true, true), (entityzombie) -> {
-+        EntityZombie converted = this.convertTo(entitytypes, ConversionParams.single(this, true, true), (entityzombie) -> { // CraftBukkit
-             entityzombie.handleAttributes(worldserver.getCurrentDifficultyAt(entityzombie.blockPosition()).getSpecialMultiplier());
+     protected void convertToZombieType(ServerLevel serverlevel, EntityType<? extends Zombie> entitytype) {
+-        this.convertTo(entitytype, ConversionParams.single(this, true, true), (zombie) -> {
++        Zombie converted = this.convertTo(entitytype, ConversionParams.single(this, true, true), (zombie) -> { // CraftBukkit
+             zombie.handleAttributes(serverlevel.getCurrentDifficultyAt(zombie.blockPosition()).getSpecialMultiplier());
 -        });
 +        // CraftBukkit start
 +        }, EntityTransformEvent.TransformReason.DROWNED, CreatureSpawnEvent.SpawnReason.DROWNED);
 +        if (converted == null) {
-+            ((Zombie) getBukkitEntity()).setConversionTime(-1); // CraftBukkit - SPIGOT-5208: End conversion to stop event spam
++            ((org.bukkit.entity.Zombie) getBukkitEntity()).setConversionTime(-1); // CraftBukkit - SPIGOT-5208: End conversion to stop event spam
 +        }
 +        // CraftBukkit end
      }
  
      @VisibleForTesting
-     public boolean convertVillagerToZombieVillager(WorldServer worldserver, EntityVillager entityvillager) {
+     public boolean convertVillagerToZombieVillager(ServerLevel serverlevel, Villager villager) {
 +        // CraftBukkit start
-+        return convertVillagerToZombieVillager(worldserver, entityvillager, this.blockPosition(), this.isSilent(), EntityTransformEvent.TransformReason.INFECTION, CreatureSpawnEvent.SpawnReason.INFECTION) != null;
++        return convertVillagerToZombieVillager(serverlevel, villager, this.blockPosition(), this.isSilent(), EntityTransformEvent.TransformReason.INFECTION, CreatureSpawnEvent.SpawnReason.INFECTION) != null;
 +    }
 +
-+    public static EntityZombieVillager convertVillagerToZombieVillager(WorldServer worldserver, EntityVillager entityvillager, net.minecraft.core.BlockPosition blockPosition, boolean silent, EntityTransformEvent.TransformReason transformReason, CreatureSpawnEvent.SpawnReason spawnReason) {
++    public static ZombieVillager convertVillagerToZombieVillager(ServerLevel serverlevel, Villager villager, net.minecraft.core.BlockPos blockPosition, boolean silent, EntityTransformEvent.TransformReason transformReason, CreatureSpawnEvent.SpawnReason spawnReason) {
 +        // CraftBukkit end
-         EntityZombieVillager entityzombievillager = (EntityZombieVillager) entityvillager.convertTo(EntityTypes.ZOMBIE_VILLAGER, ConversionParams.single(entityvillager, true, true), (entityzombievillager1) -> {
-             entityzombievillager1.finalizeSpawn(worldserver, worldserver.getCurrentDifficultyAt(entityzombievillager1.blockPosition()), EntitySpawnReason.CONVERSION, new EntityZombie.GroupDataZombie(false, true));
-             entityzombievillager1.setVillagerData(entityvillager.getVillagerData());
-             entityzombievillager1.setGossips(entityvillager.getGossips().copy());
-             entityzombievillager1.setTradeOffers(entityvillager.getOffers().copy());
-             entityzombievillager1.setVillagerXp(entityvillager.getVillagerXp());
+         ZombieVillager zombievillager = (ZombieVillager) villager.convertTo(EntityType.ZOMBIE_VILLAGER, ConversionParams.single(villager, true, true), (zombievillager1) -> {
+             zombievillager1.finalizeSpawn(serverlevel, serverlevel.getCurrentDifficultyAt(zombievillager1.blockPosition()), EntitySpawnReason.CONVERSION, new Zombie.ZombieGroupData(false, true));
+             zombievillager1.setVillagerData(villager.getVillagerData());
+             zombievillager1.setGossips(villager.getGossips().copy());
+             zombievillager1.setTradeOffers(villager.getOffers().copy());
+             zombievillager1.setVillagerXp(villager.getVillagerXp());
 -            if (!this.isSilent()) {
--                worldserver.levelEvent((Entity) null, 1026, this.blockPosition(), 0);
+-                serverlevel.levelEvent((Entity) null, 1026, this.blockPosition(), 0);
 +            // CraftBukkit start
 +            if (!silent) {
-+                worldserver.levelEvent((Entity) null, 1026, blockPosition, 0);
++                serverlevel.levelEvent((Entity) null, 1026, blockPosition, 0);
              }
  
 -        });
 +        }, transformReason, spawnReason);
  
--        return entityzombievillager != null;
-+        return entityzombievillager;
+-        return zombievillager != null;
++        return zombievillager;
 +        // CraftBukkit end
      }
  
      protected boolean isSunSensitive() {
-@@ -301,9 +329,9 @@
-                     if (EntityPositionTypes.isSpawnPositionOk(entitytypes, worldserver, blockposition) && EntityPositionTypes.checkSpawnRules(entitytypes, worldserver, EntitySpawnReason.REINFORCEMENT, blockposition, worldserver.random)) {
-                         entityzombie.setPos((double) i1, (double) j1, (double) k1);
-                         if (!worldserver.hasNearbyAlivePlayer((double) i1, (double) j1, (double) k1, 7.0D) && worldserver.isUnobstructed(entityzombie) && worldserver.noCollision((Entity) entityzombie) && (entityzombie.canSpawnInLiquids() || !worldserver.containsAnyLiquid(entityzombie.getBoundingBox()))) {
--                            entityzombie.setTarget(entityliving);
-+                            entityzombie.setTarget(entityliving, EntityTargetEvent.TargetReason.REINFORCEMENT_TARGET, true); // CraftBukkit
-                             entityzombie.finalizeSpawn(worldserver, worldserver.getCurrentDifficultyAt(entityzombie.blockPosition()), EntitySpawnReason.REINFORCEMENT, (GroupDataEntity) null);
--                            worldserver.addFreshEntityWithPassengers(entityzombie);
-+                            worldserver.addFreshEntityWithPassengers(entityzombie, CreatureSpawnEvent.SpawnReason.REINFORCEMENTS); // CraftBukkit
-                             AttributeModifiable attributemodifiable = this.getAttribute(GenericAttributes.SPAWN_REINFORCEMENTS_CHANCE);
-                             AttributeModifier attributemodifier = attributemodifiable.getModifier(EntityZombie.REINFORCEMENT_CALLER_CHARGE_ID);
+@@ -301,9 +328,9 @@
+                     if (SpawnPlacements.isSpawnPositionOk(entitytype, serverlevel, blockpos) && SpawnPlacements.checkSpawnRules(entitytype, serverlevel, EntitySpawnReason.REINFORCEMENT, blockpos, serverlevel.random)) {
+                         zombie.setPos((double) i1, (double) j1, (double) k1);
+                         if (!serverlevel.hasNearbyAlivePlayer((double) i1, (double) j1, (double) k1, 7.0D) && serverlevel.isUnobstructed(zombie) && serverlevel.noCollision((Entity) zombie) && (zombie.canSpawnInLiquids() || !serverlevel.containsAnyLiquid(zombie.getBoundingBox()))) {
+-                            zombie.setTarget(livingentity);
++                            zombie.setTarget(livingentity, EntityTargetEvent.TargetReason.REINFORCEMENT_TARGET, true); // CraftBukkit
+                             zombie.finalizeSpawn(serverlevel, serverlevel.getCurrentDifficultyAt(zombie.blockPosition()), EntitySpawnReason.REINFORCEMENT, (SpawnGroupData) null);
+-                            serverlevel.addFreshEntityWithPassengers(zombie);
++                            serverlevel.addFreshEntityWithPassengers(zombie, CreatureSpawnEvent.SpawnReason.REINFORCEMENTS); // CraftBukkit
+                             AttributeInstance attributeinstance = this.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE);
+                             AttributeModifier attributemodifier = attributeinstance.getModifier(Zombie.REINFORCEMENT_CALLER_CHARGE_ID);
                              double d0 = attributemodifier != null ? attributemodifier.amount() : 0.0D;
-@@ -329,7 +357,14 @@
-             float f = worldserver.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
+@@ -329,7 +356,14 @@
+             float f = serverlevel.getCurrentDifficultyAt(this.blockPosition()).getEffectiveDifficulty();
  
              if (this.getMainHandItem().isEmpty() && this.isOnFire() && this.random.nextFloat() < f * 0.3F) {
 -                entity.igniteForSeconds((float) (2 * (int) f));
@@ -122,21 +121,21 @@
              }
          }
  
-@@ -362,7 +397,7 @@
+@@ -362,7 +396,7 @@
  
      @Override
-     public EntityTypes<? extends EntityZombie> getType() {
+     public EntityType<? extends Zombie> getType() {
 -        return super.getType();
-+        return (EntityTypes<? extends EntityZombie>) super.getType(); // CraftBukkit - decompile error
++        return (EntityType<? extends Zombie>) super.getType(); // CraftBukkit - decompile error
      }
  
      protected boolean canSpawnInLiquids() {
-@@ -479,7 +514,7 @@
-                             entitychicken1.finalizeSpawn(worldaccess, difficultydamagescaler, EntitySpawnReason.JOCKEY, (GroupDataEntity) null);
-                             entitychicken1.setChickenJockey(true);
-                             this.startRiding(entitychicken1, false, false);
--                            worldaccess.addFreshEntity(entitychicken1);
-+                            worldaccess.addFreshEntity(entitychicken1, CreatureSpawnEvent.SpawnReason.MOUNT); // CraftBukkit
+@@ -479,7 +513,7 @@
+                             chicken1.finalizeSpawn(serverlevelaccessor, difficultyinstance, EntitySpawnReason.JOCKEY, (SpawnGroupData) null);
+                             chicken1.setChickenJockey(true);
+                             this.startRiding(chicken1, false, false);
+-                            serverlevelaccessor.addFreshEntity(chicken1);
++                            serverlevelaccessor.addFreshEntity(chicken1, CreatureSpawnEvent.SpawnReason.MOUNT); // CraftBukkit
                          }
                      }
                  }

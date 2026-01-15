@@ -1,14 +1,14 @@
---- a/net/minecraft/world/level/block/BlockTallPlant.java
-+++ b/net/minecraft/world/level/block/BlockTallPlant.java
+--- a/net/minecraft/world/level/block/DoublePlantBlock.java
++++ b/net/minecraft/world/level/block/DoublePlantBlock.java
 @@ -101,6 +101,11 @@
      }
  
-     protected static void preventDropFromBottomPart(World world, BlockPosition blockposition, IBlockData iblockdata, EntityHuman entityhuman) {
+     protected static void preventDropFromBottomPart(Level level, BlockPos blockpos, BlockState blockstate, Player player) {
 +        // CraftBukkit start
-+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPhysicsEvent(world, blockposition).isCancelled()) {
++        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPhysicsEvent(level, blockpos).isCancelled()) {
 +            return;
 +        }
 +        // CraftBukkit end
-         BlockPropertyDoubleBlockHalf blockpropertydoubleblockhalf = (BlockPropertyDoubleBlockHalf) iblockdata.getValue(BlockTallPlant.HALF);
+         DoubleBlockHalf doubleblockhalf = (DoubleBlockHalf) blockstate.getValue(DoublePlantBlock.HALF);
  
-         if (blockpropertydoubleblockhalf == BlockPropertyDoubleBlockHalf.UPPER) {
+         if (doubleblockhalf == DoubleBlockHalf.UPPER) {

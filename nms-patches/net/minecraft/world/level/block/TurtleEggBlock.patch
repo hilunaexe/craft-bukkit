@@ -1,7 +1,7 @@
---- a/net/minecraft/world/level/block/BlockTurtleEgg.java
-+++ b/net/minecraft/world/level/block/BlockTurtleEgg.java
+--- a/net/minecraft/world/level/block/TurtleEggBlock.java
++++ b/net/minecraft/world/level/block/TurtleEggBlock.java
 @@ -32,6 +32,12 @@
- import net.minecraft.world.phys.shapes.VoxelShapeCollision;
+ import net.minecraft.world.phys.shapes.VoxelShape;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
@@ -10,57 +10,57 @@
 +import org.bukkit.craftbukkit.event.CraftEventFactory;
 +// CraftBukkit end
 +
- public class BlockTurtleEgg extends Block {
+ public class TurtleEggBlock extends Block {
  
-     public static final MapCodec<BlockTurtleEgg> CODEC = simpleCodec(BlockTurtleEgg::new);
+     public static final MapCodec<TurtleEggBlock> CODEC = simpleCodec(TurtleEggBlock::new);
 @@ -74,6 +80,19 @@
-     private void destroyEgg(World world, IBlockData iblockdata, BlockPosition blockposition, Entity entity, int i) {
-         if (iblockdata.is(Blocks.TURTLE_EGG) && world instanceof WorldServer worldserver) {
-             if (this.canDestroyEgg(worldserver, entity) && world.random.nextInt(i) == 0) {
+     private void destroyEgg(Level level, BlockState blockstate, BlockPos blockpos, Entity entity, int i) {
+         if (blockstate.is(Blocks.TURTLE_EGG) && level instanceof ServerLevel serverlevel) {
+             if (this.canDestroyEgg(serverlevel, entity) && level.random.nextInt(i) == 0) {
 +                // CraftBukkit start - Step on eggs
 +                org.bukkit.event.Cancellable cancellable;
-+                if (entity instanceof EntityHuman) {
-+                    cancellable = CraftEventFactory.callPlayerInteractEvent((EntityHuman) entity, org.bukkit.event.block.Action.PHYSICAL, blockposition, null, null, null);
++                if (entity instanceof Player) {
++                    cancellable = CraftEventFactory.callPlayerInteractEvent((Player) entity, org.bukkit.event.block.Action.PHYSICAL, blockpos, null, null, null);
 +                } else {
-+                    cancellable = new EntityInteractEvent(entity.getBukkitEntity(), CraftBlock.at(worldserver, blockposition));
-+                    worldserver.getCraftServer().getPluginManager().callEvent((EntityInteractEvent) cancellable);
++                    cancellable = new EntityInteractEvent(entity.getBukkitEntity(), CraftBlock.at(serverlevel, blockpos));
++                    serverlevel.getCraftServer().getPluginManager().callEvent((EntityInteractEvent) cancellable);
 +                }
 +
 +                if (cancellable.isCancelled()) {
 +                    return;
 +                }
 +                // CraftBukkit end
-                 this.decreaseEggs(worldserver, blockposition, iblockdata);
+                 this.decreaseEggs(serverlevel, blockpos, blockstate);
              }
          }
 @@ -100,10 +119,20 @@
-             int i = (Integer) iblockdata.getValue(BlockTurtleEgg.HATCH);
+             int i = (Integer) blockstate.getValue(TurtleEggBlock.HATCH);
  
              if (i < 2) {
 +                // CraftBukkit start - Call BlockGrowEvent
-+                if (!CraftEventFactory.handleBlockGrowEvent(worldserver, blockposition, iblockdata.setValue(BlockTurtleEgg.HATCH, i + 1), 2)) {
++                if (!CraftEventFactory.handleBlockGrowEvent(serverlevel, blockpos, blockstate.setValue(TurtleEggBlock.HATCH, i + 1), 2)) {
 +                    return;
 +                }
 +                // CraftBukkit end
-                 worldserver.playSound((Entity) null, blockposition, SoundEffects.TURTLE_EGG_CRACK, SoundCategory.BLOCKS, 0.7F, 0.9F + randomsource.nextFloat() * 0.2F);
--                worldserver.setBlock(blockposition, (IBlockData) iblockdata.setValue(BlockTurtleEgg.HATCH, i + 1), 2);
+                 serverlevel.playSound((Entity) null, blockpos, SoundEvents.TURTLE_EGG_CRACK, SoundSource.BLOCKS, 0.7F, 0.9F + randomsource.nextFloat() * 0.2F);
+-                serverlevel.setBlock(blockpos, (BlockState) blockstate.setValue(TurtleEggBlock.HATCH, i + 1), 2);
 +                // worldserver.setBlock(blockposition, (IBlockData) iblockdata.setValue(BlockTurtleEgg.HATCH, i + 1), 2); // CraftBukkit - handled above
-                 worldserver.gameEvent(GameEvent.BLOCK_CHANGE, blockposition, GameEvent.a.of(iblockdata));
+                 serverlevel.gameEvent(GameEvent.BLOCK_CHANGE, blockpos, GameEvent.Context.of(blockstate));
              } else {
 +                // CraftBukkit start - Call BlockFadeEvent
-+                if (CraftEventFactory.callBlockFadeEvent(worldserver, blockposition, Blocks.AIR.defaultBlockState()).isCancelled()) {
++                if (CraftEventFactory.callBlockFadeEvent(serverlevel, blockpos, Blocks.AIR.defaultBlockState()).isCancelled()) {
 +                    return;
 +                }
 +                // CraftBukkit end
-                 worldserver.playSound((Entity) null, blockposition, SoundEffects.TURTLE_EGG_HATCH, SoundCategory.BLOCKS, 0.7F, 0.9F + randomsource.nextFloat() * 0.2F);
-                 worldserver.removeBlock(blockposition, false);
-                 worldserver.gameEvent(GameEvent.BLOCK_DESTROY, blockposition, GameEvent.a.of(iblockdata));
+                 serverlevel.playSound((Entity) null, blockpos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 0.7F, 0.9F + randomsource.nextFloat() * 0.2F);
+                 serverlevel.removeBlock(blockpos, false);
+                 serverlevel.gameEvent(GameEvent.BLOCK_DESTROY, blockpos, GameEvent.Context.of(blockstate));
 @@ -116,7 +145,7 @@
-                         entityturtle.setAge(-24000);
-                         entityturtle.setHomePos(blockposition);
-                         entityturtle.snapTo((double) blockposition.getX() + 0.3D + (double) j * 0.2D, (double) blockposition.getY(), (double) blockposition.getZ() + 0.3D, 0.0F, 0.0F);
--                        worldserver.addFreshEntity(entityturtle);
-+                        worldserver.addFreshEntity(entityturtle, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.EGG); // CraftBukkit
+                         turtle.setAge(-24000);
+                         turtle.setHomePos(blockpos);
+                         turtle.snapTo((double) blockpos.getX() + 0.3D + (double) j * 0.2D, (double) blockpos.getY(), (double) blockpos.getZ() + 0.3D, 0.0F, 0.0F);
+-                        serverlevel.addFreshEntity(turtle);
++                        serverlevel.addFreshEntity(turtle, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.EGG); // CraftBukkit
                      }
                  }
              }

@@ -8,14 +8,14 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemBlock;
-import net.minecraft.world.item.ItemBlockWallable;
+import net.minecraft.world.item.StandingAndWallBlockItem;
 import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.ITileEntity;
+import net.minecraft.world.level.block.EntityBlock;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
@@ -164,11 +164,11 @@ public class ItemMetaTest {
         List<Block> queue = new ArrayList<>();
 
         for (Item item : BuiltInRegistries.ITEM) {
-            if (item instanceof ItemBlock) {
-                queue.add(((ItemBlock) item).getBlock());
+            if (item instanceof BlockItem) {
+                queue.add(((BlockItem) item).getBlock());
             }
-            if (item instanceof ItemBlockWallable) {
-                queue.add(((ItemBlockWallable) item).wallBlock);
+            if (item instanceof StandingAndWallBlockItem) {
+                queue.add(((StandingAndWallBlockItem) item).wallBlock);
             }
         }
 
@@ -182,7 +182,7 @@ public class ItemMetaTest {
                 }
 
                 ItemMeta meta = stack.getItemMeta();
-                if (block instanceof ITileEntity) {
+                if (block instanceof EntityBlock) {
                     assertTrue(meta instanceof BlockStateMeta, stack + " has meta of type " + meta + " expected BlockStateMeta");
 
                     BlockStateMeta blockState = (BlockStateMeta) meta;
@@ -199,7 +199,7 @@ public class ItemMetaTest {
     @Test
     public void testSpawnEggsHasMeta() {
         for (Item item : BuiltInRegistries.ITEM) {
-            if (item instanceof net.minecraft.world.item.ItemMonsterEgg) {
+            if (item instanceof net.minecraft.world.item.SpawnEggItem) {
                 Material material = CraftItemType.minecraftToBukkit(item);
                 CraftMetaItem baseMeta = (CraftMetaItem) Bukkit.getItemFactory().getItemMeta(material);
                 ItemMeta baseMetaItem = CraftItemStack.getItemMeta(item.getDefaultInstance());
@@ -365,9 +365,9 @@ public class ItemMetaTest {
             new StackProvider(Material.ARMOR_STAND) {
                 @Override ItemStack operate(ItemStack cleanStack) {
                     final CraftMetaArmorStand meta = (CraftMetaArmorStand) cleanStack.getItemMeta();
-                    NBTTagCompound entityTag = new NBTTagCompound();
+                    CompoundTag entityTag = new CompoundTag();
                     entityTag.putBoolean("Small", true);
-                    meta.entityTag = TypedEntityData.of(EntityTypes.ARMOR_STAND, entityTag);
+                    meta.entityTag = TypedEntityData.of(EntityType.ARMOR_STAND, entityTag);
                     cleanStack.setItemMeta(meta);
                     return cleanStack;
                 }
@@ -383,9 +383,9 @@ public class ItemMetaTest {
             new StackProvider(Material.ITEM_FRAME) {
                 @Override ItemStack operate(ItemStack cleanStack) {
                     final CraftMetaEntityTag meta = ((CraftMetaEntityTag) cleanStack.getItemMeta());
-                    NBTTagCompound entityTag = new NBTTagCompound();
+                    CompoundTag entityTag = new CompoundTag();
                     entityTag.putBoolean("Invisible", true);
-                    meta.entityTag = TypedEntityData.of(EntityTypes.ITEM_FRAME, entityTag);
+                    meta.entityTag = TypedEntityData.of(EntityType.ITEM_FRAME, entityTag);
                     cleanStack.setItemMeta(meta);
                     return cleanStack;
                 }

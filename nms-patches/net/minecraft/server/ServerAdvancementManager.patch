@@ -1,5 +1,5 @@
---- a/net/minecraft/server/AdvancementDataWorld.java
-+++ b/net/minecraft/server/AdvancementDataWorld.java
+--- a/net/minecraft/server/ServerAdvancementManager.java
++++ b/net/minecraft/server/ServerAdvancementManager.java
 @@ -19,10 +19,14 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
@@ -8,17 +8,17 @@
 +import java.util.HashMap;
 +// CraftBukkit end
 +
- public class AdvancementDataWorld extends ResourceDataJson<Advancement> {
+ public class ServerAdvancementManager extends SimpleJsonResourceReloadListener<Advancement> {
  
      private static final Logger LOGGER = LogUtils.getLogger();
--    public Map<MinecraftKey, AdvancementHolder> advancements = Map.of();
-+    public Map<MinecraftKey, AdvancementHolder> advancements = new HashMap<>(); // CraftBukkit - SPIGOT-7734: mutable
+-    public Map<Identifier, AdvancementHolder> advancements = Map.of();
++    public Map<Identifier, AdvancementHolder> advancements = new HashMap<>(); // CraftBukkit - SPIGOT-7734: mutable
      private AdvancementTree tree = new AdvancementTree();
-     private final HolderLookup.a registries;
+     private final HolderLookup.Provider registries;
  
 @@ -38,7 +42,7 @@
-             this.validate(minecraftkey, advancement);
-             immutablemap_builder.put(minecraftkey, new AdvancementHolder(minecraftkey, advancement));
+             this.validate(identifier, advancement);
+             immutablemap_builder.put(identifier, new AdvancementHolder(identifier, advancement));
          });
 -        this.advancements = immutablemap_builder.buildOrThrow();
 +        this.advancements = new HashMap<>(immutablemap_builder.buildOrThrow()); // CraftBukkit - SPIGOT-7734: mutable

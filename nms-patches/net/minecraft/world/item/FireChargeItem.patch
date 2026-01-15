@@ -1,31 +1,31 @@
---- a/net/minecraft/world/item/ItemFireball.java
-+++ b/net/minecraft/world/item/ItemFireball.java
+--- a/net/minecraft/world/item/FireChargeItem.java
++++ b/net/minecraft/world/item/FireChargeItem.java
 @@ -39,12 +39,28 @@
-         if (!BlockCampfire.canLight(iblockdata) && !CandleBlock.canLight(iblockdata) && !CandleCakeBlock.canLight(iblockdata)) {
-             blockposition = blockposition.relative(itemactioncontext.getClickedFace());
-             if (BlockFireAbstract.canBePlacedAt(world, blockposition, itemactioncontext.getHorizontalDirection())) {
+         if (!CampfireBlock.canLight(blockstate) && !CandleBlock.canLight(blockstate) && !CandleCakeBlock.canLight(blockstate)) {
+             blockpos = blockpos.relative(useoncontext.getClickedFace());
+             if (BaseFireBlock.canBePlacedAt(level, blockpos, useoncontext.getHorizontalDirection())) {
 +                // CraftBukkit start - fire BlockIgniteEvent
-+                if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(world, blockposition, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, itemactioncontext.getPlayer()).isCancelled()) {
-+                    if (!itemactioncontext.getPlayer().getAbilities().instabuild) {
-+                        itemactioncontext.getItemInHand().shrink(1);
++                if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockpos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, useoncontext.getPlayer()).isCancelled()) {
++                    if (!useoncontext.getPlayer().getAbilities().instabuild) {
++                        useoncontext.getItemInHand().shrink(1);
 +                    }
-+                    return EnumInteractionResult.PASS;
++                    return InteractionResult.PASS;
 +                }
 +                // CraftBukkit end
-                 this.playSound(world, blockposition);
-                 world.setBlockAndUpdate(blockposition, BlockFireAbstract.getState(world, blockposition));
-                 world.gameEvent(itemactioncontext.getPlayer(), (Holder) GameEvent.BLOCK_PLACE, blockposition);
+                 this.playSound(level, blockpos);
+                 level.setBlockAndUpdate(blockpos, BaseFireBlock.getState(level, blockpos));
+                 level.gameEvent(useoncontext.getPlayer(), (Holder) GameEvent.BLOCK_PLACE, blockpos);
                  flag = true;
              }
          } else {
 +            // CraftBukkit start - fire BlockIgniteEvent
-+            if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(world, blockposition, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, itemactioncontext.getPlayer()).isCancelled()) {
-+                if (!itemactioncontext.getPlayer().getAbilities().instabuild) {
-+                    itemactioncontext.getItemInHand().shrink(1);
++            if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockpos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, useoncontext.getPlayer()).isCancelled()) {
++                if (!useoncontext.getPlayer().getAbilities().instabuild) {
++                    useoncontext.getItemInHand().shrink(1);
 +                }
-+                return EnumInteractionResult.PASS;
++                return InteractionResult.PASS;
 +            }
 +            // CraftBukkit end
-             this.playSound(world, blockposition);
-             world.setBlockAndUpdate(blockposition, (IBlockData) iblockdata.setValue(BlockProperties.LIT, true));
-             world.gameEvent(itemactioncontext.getPlayer(), (Holder) GameEvent.BLOCK_CHANGE, blockposition);
+             this.playSound(level, blockpos);
+             level.setBlockAndUpdate(blockpos, (BlockState) blockstate.setValue(BlockStateProperties.LIT, true));
+             level.gameEvent(useoncontext.getPlayer(), (Holder) GameEvent.BLOCK_CHANGE, blockpos);

@@ -1,11 +1,11 @@
---- a/net/minecraft/server/commands/CommandSchedule.java
-+++ b/net/minecraft/server/commands/CommandSchedule.java
-@@ -56,7 +56,7 @@
+--- a/net/minecraft/server/commands/ScheduleCommand.java
++++ b/net/minecraft/server/commands/ScheduleCommand.java
+@@ -58,7 +58,7 @@
          } else {
-             long j = commandlistenerwrapper.getLevel().getGameTime() + (long) i;
-             MinecraftKey minecraftkey = (MinecraftKey) pair.getFirst();
--            CustomFunctionCallbackTimerQueue<MinecraftServer> customfunctioncallbacktimerqueue = commandlistenerwrapper.getServer().getWorldData().overworldData().getScheduledEvents();
-+            CustomFunctionCallbackTimerQueue<MinecraftServer> customfunctioncallbacktimerqueue = commandlistenerwrapper.getLevel().serverLevelData.overworldData().getScheduledEvents(); // CraftBukkit - SPIGOT-6667: Use world specific function timer
-             Optional<net.minecraft.commands.functions.CommandFunction<CommandListenerWrapper>> optional = ((Either) pair.getSecond()).left();
+             long j = commandsourcestack.getLevel().getGameTime() + (long) i;
+             Identifier identifier = (Identifier) pair.getFirst();
+-            TimerQueue<MinecraftServer> timerqueue = commandsourcestack.getServer().getWorldData().overworldData().getScheduledEvents();
++            TimerQueue<MinecraftServer> timerqueue = commandsourcestack.getLevel().serverLevelData.overworldData().getScheduledEvents(); // CraftBukkit - SPIGOT-6667: Use world specific function timer
+             Optional<CommandFunction<CommandSourceStack>> optional = ((Either) pair.getSecond()).left();
  
              if (optional.isPresent()) {

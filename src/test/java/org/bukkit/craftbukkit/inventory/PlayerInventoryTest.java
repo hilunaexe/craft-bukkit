@@ -1,8 +1,8 @@
 package org.bukkit.craftbukkit.inventory;
 
 import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.PlayerEquipment;
-import net.minecraft.world.entity.player.PlayerInventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.bukkit.support.environment.Normal;
@@ -20,7 +20,7 @@ public class PlayerInventoryTest {
         ItemStack itemStack64Coal = new ItemStack(Items.COAL, 64);
 
         // keep one slot empty
-        PlayerInventory inventory = new PlayerInventory(null, new PlayerEquipment(null));
+        Inventory inventory = new Inventory(null, new PlayerEquipment(null));
         for (int i = 0; i < inventory.getNonEquipmentItems().size() - 1; i++) {
             inventory.setItem(i, itemStackApple);
         }

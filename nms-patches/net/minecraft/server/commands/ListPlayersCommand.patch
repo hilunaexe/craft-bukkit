@@ -1,18 +1,18 @@
---- a/net/minecraft/server/commands/CommandList.java
-+++ b/net/minecraft/server/commands/CommandList.java
-@@ -35,7 +35,14 @@
+--- a/net/minecraft/server/commands/ListPlayersCommand.java
++++ b/net/minecraft/server/commands/ListPlayersCommand.java
+@@ -36,7 +36,14 @@
  
-     private static int format(CommandListenerWrapper commandlistenerwrapper, Function<EntityPlayer, IChatBaseComponent> function) {
-         PlayerList playerlist = commandlistenerwrapper.getServer().getPlayerList();
--        List<EntityPlayer> list = playerlist.getPlayers();
+     private static int format(CommandSourceStack commandsourcestack, Function<ServerPlayer, Component> function) {
+         PlayerList playerlist = commandsourcestack.getServer().getPlayerList();
+-        List<ServerPlayer> list = playerlist.getPlayers();
 +        // CraftBukkit start
-+        List<EntityPlayer> players = playerlist.getPlayers();
-+        if (commandlistenerwrapper.getBukkitSender() instanceof org.bukkit.entity.Player) {
-+            org.bukkit.entity.Player sender = (org.bukkit.entity.Player) commandlistenerwrapper.getBukkitSender();
++        List<ServerPlayer> players = playerlist.getPlayers();
++        if (commandsourcestack.getBukkitSender() instanceof org.bukkit.entity.Player) {
++            org.bukkit.entity.Player sender = (org.bukkit.entity.Player) commandsourcestack.getBukkitSender();
 +            players = players.stream().filter((ep) -> sender.canSee(ep.getBukkitEntity())).collect(java.util.stream.Collectors.toList());
 +        }
-+        List<EntityPlayer> list = players;
++        List<ServerPlayer> list = players;
 +        // CraftBukkit end
-         IChatBaseComponent ichatbasecomponent = ChatComponentUtils.formatList(list, function);
+         Component component = ComponentUtils.formatList(list, function);
  
-         commandlistenerwrapper.sendSuccess(() -> {
+         commandsourcestack.sendSuccess(() -> {

@@ -1,11 +1,11 @@
---- a/net/minecraft/world/entity/projectile/arrow/EntityTippedArrow.java
-+++ b/net/minecraft/world/entity/projectile/arrow/EntityTippedArrow.java
+--- a/net/minecraft/world/entity/projectile/arrow/Arrow.java
++++ b/net/minecraft/world/entity/projectile/arrow/Arrow.java
 @@ -113,7 +113,7 @@
          float f = this.getPotionDurationScale();
  
-         potioncontents.forEachEffect((mobeffect) -> {
--            entityliving.addEffect(mobeffect, entity);
-+            entityliving.addEffect(mobeffect, entity, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ARROW); // CraftBukkit
+         potioncontents.forEachEffect((mobeffectinstance) -> {
+-            livingentity.addEffect(mobeffectinstance, entity);
++            livingentity.addEffect(mobeffectinstance, entity, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ARROW); // CraftBukkit
          }, f);
      }
  

@@ -1,5 +1,5 @@
---- a/net/minecraft/world/entity/monster/EntitySilverfish.java
-+++ b/net/minecraft/world/entity/monster/EntitySilverfish.java
+--- a/net/minecraft/world/entity/monster/Silverfish.java
++++ b/net/minecraft/world/entity/monster/Silverfish.java
 @@ -31,6 +31,11 @@
  import net.minecraft.world.level.gamerules.GameRules;
  import org.jspecify.annotations.Nullable;
@@ -9,31 +9,31 @@
 +import org.bukkit.event.entity.EntityRemoveEvent;
 +// CraftBukkit end
 +
- public class EntitySilverfish extends EntityMonster {
+ public class Silverfish extends Monster {
  
-     private EntitySilverfish.@Nullable PathfinderGoalSilverfishWakeOthers friendsGoal;
+     private Silverfish.@Nullable SilverfishWakeUpFriendsGoal friendsGoal;
 @@ -159,6 +164,11 @@
-                             Block block = iblockdata.getBlock();
+                             Block block = blockstate.getBlock();
  
-                             if (block instanceof BlockMonsterEggs) {
+                             if (block instanceof InfestedBlock) {
 +                                // CraftBukkit start
-+                                if (!CraftEventFactory.callEntityChangeBlockEvent(this.silverfish, blockposition1, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
++                                if (!CraftEventFactory.callEntityChangeBlockEvent(this.silverfish, blockpos1, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
 +                                    continue;
 +                                }
 +                                // CraftBukkit end
-                                 if ((Boolean) getServerLevel(world).getGameRules().get(GameRules.MOB_GRIEFING)) {
-                                     world.destroyBlock(blockposition1, true, this.silverfish);
+                                 if ((Boolean) getServerLevel(level).getGameRules().get(GameRules.MOB_GRIEFING)) {
+                                     level.destroyBlock(blockpos1, true, this.silverfish);
                                  } else {
 @@ -227,9 +237,14 @@
-                 IBlockData iblockdata = generatoraccess.getBlockState(blockposition);
+                 BlockState blockstate = levelaccessor.getBlockState(blockpos);
  
-                 if (BlockMonsterEggs.isCompatibleHostBlock(iblockdata)) {
+                 if (InfestedBlock.isCompatibleHostBlock(blockstate)) {
 +                    // CraftBukkit start
-+                    if (!CraftEventFactory.callEntityChangeBlockEvent(this.mob, blockposition, BlockMonsterEggs.infestedStateByHost(iblockdata))) {
++                    if (!CraftEventFactory.callEntityChangeBlockEvent(this.mob, blockpos, InfestedBlock.infestedStateByHost(blockstate))) {
 +                        return;
 +                    }
 +                    // CraftBukkit end
-                     generatoraccess.setBlock(blockposition, BlockMonsterEggs.infestedStateByHost(iblockdata), 3);
+                     levelaccessor.setBlock(blockpos, InfestedBlock.infestedStateByHost(blockstate), 3);
                      this.mob.spawnAnim();
 -                    this.mob.discard();
 +                    this.mob.discard(EntityRemoveEvent.Cause.ENTER_BLOCK); // CraftBukkit - add Bukkit remove cause

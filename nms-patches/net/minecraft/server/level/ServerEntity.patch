@@ -1,5 +1,5 @@
---- a/net/minecraft/server/level/EntityTrackerEntry.java
-+++ b/net/minecraft/server/level/EntityTrackerEntry.java
+--- a/net/minecraft/server/level/ServerEntity.java
++++ b/net/minecraft/server/level/ServerEntity.java
 @@ -49,6 +49,12 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
@@ -10,51 +10,51 @@
 +import org.bukkit.event.player.PlayerVelocityEvent;
 +// CraftBukkit end
 +
- public class EntityTrackerEntry {
+ public class ServerEntity {
  
      private static final Logger LOGGER = LogUtils.getLogger();
 @@ -72,8 +78,12 @@
      private boolean wasRiding;
      private boolean wasOnGround;
-     private @Nullable List<DataWatcher.c<?>> trackedDataValues;
+     private @Nullable List<SynchedEntityData.DataValue<?>> trackedDataValues;
 +    // CraftBukkit start
 +    private final Set<ServerPlayerConnection> trackedPlayers;
  
--    public EntityTrackerEntry(WorldServer worldserver, Entity entity, int i, boolean flag, EntityTrackerEntry.a entitytrackerentry_a) {
-+    public EntityTrackerEntry(WorldServer worldserver, Entity entity, int i, boolean flag, EntityTrackerEntry.a entitytrackerentry_a, Set<ServerPlayerConnection> trackedPlayers) {
+-    public ServerEntity(ServerLevel serverlevel, Entity entity, int i, boolean flag, ServerEntity.Synchronizer serverentity_synchronizer) {
++    public ServerEntity(ServerLevel serverlevel, Entity entity, int i, boolean flag, ServerEntity.Synchronizer serverentity_synchronizer, Set<ServerPlayerConnection> trackedPlayers) {
 +        this.trackedPlayers = trackedPlayers;
 +        // CraftBukkit end
-         this.level = worldserver;
-         this.synchronizer = entitytrackerentry_a;
+         this.level = serverlevel;
+         this.synchronizer = serverentity_synchronizer;
          this.entity = entity;
 @@ -93,7 +103,7 @@
          List<Entity> list = this.entity.getPassengers();
  
          if (!list.equals(this.lastPassengers)) {
--            this.synchronizer.sendToTrackingPlayersFiltered(new PacketPlayOutMount(this.entity), (entityplayer) -> {
-+            this.synchronizer.sendToTrackingPlayersFilteredAndSelf(new PacketPlayOutMount(this.entity), (entityplayer) -> { // CraftBukkit
-                 return list.contains(entityplayer) == this.lastPassengers.contains(entityplayer);
+-            this.synchronizer.sendToTrackingPlayersFiltered(new ClientboundSetPassengersPacket(this.entity), (serverplayer) -> {
++            this.synchronizer.sendToTrackingPlayersFilteredAndSelf(new ClientboundSetPassengersPacket(this.entity), (serverplayer) -> { // CraftBukkit
+                 return list.contains(serverplayer) == this.lastPassengers.contains(serverplayer);
              });
              this.lastPassengers = list;
 @@ -102,15 +112,16 @@
          Entity entity = this.entity;
  
-         if (entity instanceof EntityItemFrame entityitemframe) {
+         if (entity instanceof ItemFrame itemframe) {
 -            if (this.tickCount % 10 == 0) {
 +            if (true || this.tickCount % 10 == 0) { // CraftBukkit - Moved below, should always enter this block
-                 ItemStack itemstack = entityitemframe.getItem();
+                 ItemStack itemstack = itemframe.getItem();
  
--                if (itemstack.getItem() instanceof ItemWorldMap) {
-+                if (this.tickCount % 10 == 0 && itemstack.getItem() instanceof ItemWorldMap) { // CraftBukkit - Moved this.tickCounter % 10 logic here so item frames do not enter the other blocks
+-                if (itemstack.getItem() instanceof MapItem) {
++                if (this.tickCount % 10 == 0 && itemstack.getItem() instanceof MapItem) { // CraftBukkit - Moved this.tickCounter % 10 logic here so item frames do not enter the other blocks
                      MapId mapid = (MapId) itemstack.get(DataComponents.MAP_ID);
-                     WorldMap worldmap = ItemWorldMap.getSavedData(mapid, this.level);
+                     MapItemSavedData mapitemsaveddata = MapItem.getSavedData(mapid, this.level);
  
-                     if (worldmap != null) {
--                        for (EntityPlayer entityplayer : this.level.players()) {
+                     if (mapitemsaveddata != null) {
+-                        for (ServerPlayer serverplayer : this.level.players()) {
 +                        for (ServerPlayerConnection connection : this.trackedPlayers) { // CraftBukkit
-+                            EntityPlayer entityplayer = connection.getPlayer(); // CraftBukkit
-                             worldmap.tickCarriedBy(entityplayer, itemstack);
-                             Packet<?> packet = worldmap.getUpdatePacket(mapid, entityplayer);
++                            ServerPlayer serverplayer = connection.getPlayer(); // CraftBukkit
+                             mapitemsaveddata.tickCarriedBy(serverplayer, itemstack);
+                             Packet<?> packet = mapitemsaveddata.getUpdatePacket(mapid, serverplayer);
  
 @@ -239,6 +250,27 @@
  
@@ -63,7 +63,7 @@
 +            // CraftBukkit start - Create PlayerVelocity event
 +            boolean cancelled = false;
 +
-+            if (this.entity instanceof EntityPlayer) {
++            if (this.entity instanceof ServerPlayer) {
 +                Player player = (Player) this.entity.getBukkitEntity();
 +                org.bukkit.util.Vector velocity = player.getVelocity();
 +
@@ -82,58 +82,58 @@
 +            }
 +            // CraftBukkit end
              this.entity.hurtMarked = false;
-             this.synchronizer.sendToTrackingPlayersAndSelf(new PacketPlayOutEntityVelocity(this.entity));
+             this.synchronizer.sendToTrackingPlayersAndSelf(new ClientboundSetEntityMotionPacket(this.entity));
          }
 @@ -284,7 +316,10 @@
-     public void sendPairingData(EntityPlayer entityplayer, Consumer<Packet<PacketListenerPlayOut>> consumer) {
+     public void sendPairingData(ServerPlayer serverplayer, Consumer<Packet<ClientGamePacketListener>> consumer) {
          this.entity.updateDataBeforeSync();
          if (this.entity.isRemoved()) {
--            EntityTrackerEntry.LOGGER.warn("Fetching packet for removed entity {}", this.entity);
+-            ServerEntity.LOGGER.warn("Fetching packet for removed entity {}", this.entity);
 +            // CraftBukkit start - Remove useless error spam, just return
 +            // EntityTrackerEntry.LOGGER.warn("Fetching packet for removed entity {}", this.entity);
 +            return;
 +            // CraftBukkit end
          }
  
-         Packet<PacketListenerPlayOut> packet = this.entity.getAddEntityPacket(this);
+         Packet<ClientGamePacketListener> packet = this.entity.getAddEntityPacket(this);
 @@ -299,6 +334,12 @@
-         if (entity instanceof EntityLiving entityliving) {
-             Collection<AttributeModifiable> collection = entityliving.getAttributes().getSyncableAttributes();
+         if (entity instanceof LivingEntity livingentity) {
+             Collection<AttributeInstance> collection = livingentity.getAttributes().getSyncableAttributes();
  
 +            // CraftBukkit start - If sending own attributes send scaled health instead of current maximum health
-+            if (this.entity.getId() == entityplayer.getId()) {
-+                ((EntityPlayer) this.entity).getBukkitEntity().injectScaledMaxHealth(collection, false);
++            if (this.entity.getId() == serverplayer.getId()) {
++                ((ServerPlayer) this.entity).getBukkitEntity().injectScaledMaxHealth(collection, false);
 +            }
 +            // CraftBukkit end
 +
              if (!collection.isEmpty()) {
-                 consumer.accept(new PacketPlayOutUpdateAttributes(this.entity.getId(), collection));
+                 consumer.accept(new ClientboundUpdateAttributesPacket(this.entity.getId(), collection));
              }
 @@ -319,6 +360,7 @@
              if (!list.isEmpty()) {
-                 consumer.accept(new PacketPlayOutEntityEquipment(this.entity.getId(), list));
+                 consumer.accept(new ClientboundSetEquipmentPacket(this.entity.getId(), list));
              }
-+            ((EntityLiving) this.entity).detectEquipmentUpdatesPublic(); // CraftBukkit - SPIGOT-3789: sync again immediately after sending
++            ((LivingEntity) this.entity).detectEquipmentUpdatesPublic(); // CraftBukkit - SPIGOT-3789: sync again immediately after sending
          }
  
          if (!this.entity.getPassengers().isEmpty()) {
 @@ -371,6 +413,11 @@
-             Set<AttributeModifiable> set = ((EntityLiving) this.entity).getAttributes().getAttributesToSync();
+             Set<AttributeInstance> set = ((LivingEntity) this.entity).getAttributes().getAttributesToSync();
  
              if (!set.isEmpty()) {
 +                // CraftBukkit start - Send scaled max health
-+                if (this.entity instanceof EntityPlayer) {
-+                    ((EntityPlayer) this.entity).getBukkitEntity().injectScaledMaxHealth(set, false);
++                if (this.entity instanceof ServerPlayer) {
++                    ((ServerPlayer) this.entity).getBukkitEntity().injectScaledMaxHealth(set, false);
 +                }
 +                // CraftBukkit end
-                 this.synchronizer.sendToTrackingPlayersAndSelf(new PacketPlayOutUpdateAttributes(this.entity.getId(), set));
+                 this.synchronizer.sendToTrackingPlayersAndSelf(new ClientboundUpdateAttributesPacket(this.entity.getId(), set));
              }
  
 @@ -386,5 +433,7 @@
-         void sendToTrackingPlayersAndSelf(Packet<? super PacketListenerPlayOut> packet);
+         void sendToTrackingPlayersAndSelf(Packet<? super ClientGamePacketListener> packet);
  
-         void sendToTrackingPlayersFiltered(Packet<? super PacketListenerPlayOut> packet, Predicate<EntityPlayer> predicate);
+         void sendToTrackingPlayersFiltered(Packet<? super ClientGamePacketListener> packet, Predicate<ServerPlayer> predicate);
 +
-+        void sendToTrackingPlayersFilteredAndSelf(Packet<? super PacketListenerPlayOut> packet, Predicate<EntityPlayer> predicate); // CraftBukkit
++        void sendToTrackingPlayersFilteredAndSelf(Packet<? super ClientGamePacketListener> packet, Predicate<ServerPlayer> predicate); // CraftBukkit
      }
  }

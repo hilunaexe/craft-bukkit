@@ -1,7 +1,7 @@
---- a/net/minecraft/world/level/block/BlockTNT.java
-+++ b/net/minecraft/world/level/block/BlockTNT.java
+--- a/net/minecraft/world/level/block/TntBlock.java
++++ b/net/minecraft/world/level/block/TntBlock.java
 @@ -31,6 +31,11 @@
- import net.minecraft.world.phys.MovingObjectPositionBlock;
+ import net.minecraft.world.phys.BlockHitResult;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
@@ -9,55 +9,55 @@
 +import org.bukkit.event.block.TNTPrimeEvent.PrimeCause;
 +// CraftBukkit end
 +
- public class BlockTNT extends Block {
+ public class TntBlock extends Block {
  
-     public static final MapCodec<BlockTNT> CODEC = simpleCodec(BlockTNT::new);
+     public static final MapCodec<TntBlock> CODEC = simpleCodec(TntBlock::new);
 @@ -49,7 +54,7 @@
      @Override
-     protected void onPlace(IBlockData iblockdata, World world, BlockPosition blockposition, IBlockData iblockdata1, boolean flag) {
-         if (!iblockdata1.is(iblockdata.getBlock())) {
--            if (world.hasNeighborSignal(blockposition) && prime(world, blockposition)) {
-+            if (world.hasNeighborSignal(blockposition) && CraftEventFactory.callTNTPrimeEvent(world, blockposition, PrimeCause.REDSTONE, null, null) && prime(world, blockposition)) { // CraftBukkit - TNTPrimeEvent
-                 world.removeBlock(blockposition, false);
+     protected void onPlace(BlockState blockstate, Level level, BlockPos blockpos, BlockState blockstate1, boolean flag) {
+         if (!blockstate1.is(blockstate.getBlock())) {
+-            if (level.hasNeighborSignal(blockpos) && prime(level, blockpos)) {
++            if (level.hasNeighborSignal(blockpos) && CraftEventFactory.callTNTPrimeEvent(level, blockpos, PrimeCause.REDSTONE, null, null) && prime(level, blockpos)) { // CraftBukkit - TNTPrimeEvent
+                 level.removeBlock(blockpos, false);
              }
  
 @@ -58,7 +63,7 @@
  
      @Override
-     protected void neighborChanged(IBlockData iblockdata, World world, BlockPosition blockposition, Block block, @Nullable Orientation orientation, boolean flag) {
--        if (world.hasNeighborSignal(blockposition) && prime(world, blockposition)) {
-+        if (world.hasNeighborSignal(blockposition) && CraftEventFactory.callTNTPrimeEvent(world, blockposition, PrimeCause.REDSTONE, null, null) && prime(world, blockposition)) { // CraftBukkit - TNTPrimeEvent
-             world.removeBlock(blockposition, false);
+     protected void neighborChanged(BlockState blockstate, Level level, BlockPos blockpos, Block block, @Nullable Orientation orientation, boolean flag) {
+-        if (level.hasNeighborSignal(blockpos) && prime(level, blockpos)) {
++        if (level.hasNeighborSignal(blockpos) && CraftEventFactory.callTNTPrimeEvent(level, blockpos, PrimeCause.REDSTONE, null, null) && prime(level, blockpos)) { // CraftBukkit - TNTPrimeEvent
+             level.removeBlock(blockpos, false);
          }
  
 @@ -66,7 +71,7 @@
  
      @Override
-     public IBlockData playerWillDestroy(World world, BlockPosition blockposition, IBlockData iblockdata, EntityHuman entityhuman) {
--        if (!world.isClientSide() && !entityhuman.getAbilities().instabuild && (Boolean) iblockdata.getValue(BlockTNT.UNSTABLE)) {
-+        if (!world.isClientSide() && !entityhuman.getAbilities().instabuild && (Boolean) iblockdata.getValue(BlockTNT.UNSTABLE) && CraftEventFactory.callTNTPrimeEvent(world, blockposition, PrimeCause.BLOCK_BREAK, entityhuman, null)) { // CraftBukkit - TNTPrimeEvent
-             prime(world, blockposition);
+     public BlockState playerWillDestroy(Level level, BlockPos blockpos, BlockState blockstate, Player player) {
+-        if (!level.isClientSide() && !player.getAbilities().instabuild && (Boolean) blockstate.getValue(TntBlock.UNSTABLE)) {
++        if (!level.isClientSide() && !player.getAbilities().instabuild && (Boolean) blockstate.getValue(TntBlock.UNSTABLE) && CraftEventFactory.callTNTPrimeEvent(level, blockpos, PrimeCause.BLOCK_BREAK, player, null)) { // CraftBukkit - TNTPrimeEvent
+             prime(level, blockpos);
          }
  
 @@ -108,6 +113,11 @@
          if (!itemstack.is(Items.FLINT_AND_STEEL) && !itemstack.is(Items.FIRE_CHARGE)) {
-             return super.useItemOn(itemstack, iblockdata, world, blockposition, entityhuman, enumhand, movingobjectpositionblock);
+             return super.useItemOn(itemstack, blockstate, level, blockpos, player, interactionhand, blockhitresult);
          } else {
 +            // CraftBukkit start - TNTPrimeEvent
-+            if (!CraftEventFactory.callTNTPrimeEvent(world, blockposition, PrimeCause.PLAYER, entityhuman, null)) {
-+                return EnumInteractionResult.CONSUME;
++            if (!CraftEventFactory.callTNTPrimeEvent(level, blockpos, PrimeCause.PLAYER, player, null)) {
++                return InteractionResult.CONSUME;
 +            }
 +            // CraftBukkit end
-             if (prime(world, blockposition, entityhuman)) {
-                 world.setBlock(blockposition, Blocks.AIR.defaultBlockState(), 11);
+             if (prime(level, blockpos, player)) {
+                 level.setBlock(blockpos, Blocks.AIR.defaultBlockState(), 11);
                  Item item = itemstack.getItem();
 @@ -138,7 +148,8 @@
-             BlockPosition blockposition = movingobjectpositionblock.getBlockPos();
-             Entity entity = iprojectile.getOwner();
+             BlockPos blockpos = blockhitresult.getBlockPos();
+             Entity entity = projectile.getOwner();
  
--            if (iprojectile.isOnFire() && iprojectile.mayInteract(worldserver, blockposition) && prime(world, blockposition, entity instanceof EntityLiving ? (EntityLiving) entity : null)) {
+-            if (projectile.isOnFire() && projectile.mayInteract(serverlevel, blockpos) && prime(level, blockpos, entity instanceof LivingEntity ? (LivingEntity) entity : null)) {
 +            // CraftBukkit - TNTPrimeEvent
-+            if (iprojectile.isOnFire() && iprojectile.mayInteract(worldserver, blockposition) && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(iprojectile, blockposition, Blocks.AIR.defaultBlockState()) && CraftEventFactory.callTNTPrimeEvent(world, blockposition, PrimeCause.PROJECTILE, iprojectile, null) && prime(world, blockposition, entity instanceof EntityLiving ? (EntityLiving) entity : null)) {
-                 world.removeBlock(blockposition, false);
++            if (projectile.isOnFire() && projectile.mayInteract(serverlevel, blockpos) && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(projectile, blockpos, Blocks.AIR.defaultBlockState()) && CraftEventFactory.callTNTPrimeEvent(level, blockpos, PrimeCause.PROJECTILE, projectile, null) && prime(level, blockpos, entity instanceof LivingEntity ? (LivingEntity) entity : null)) {
+                 level.removeBlock(blockpos, false);
              }
          }

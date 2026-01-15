@@ -1,11 +1,11 @@
---- a/net/minecraft/world/entity/monster/spider/EntitySpider.java
-+++ b/net/minecraft/world/entity/monster/spider/EntitySpider.java
+--- a/net/minecraft/world/entity/monster/spider/Spider.java
++++ b/net/minecraft/world/entity/monster/spider/Spider.java
 @@ -173,7 +173,7 @@
-             Holder<MobEffectList> holder = entityspider_groupdataspider.effect;
+             Holder<MobEffect> holder = spider_spidereffectsgroupdata.effect;
  
              if (holder != null) {
--                this.addEffect(new MobEffect(holder, -1));
-+                this.addEffect(new MobEffect(holder, -1), org.bukkit.event.entity.EntityPotionEffectEvent.Cause.SPIDER_SPAWN); // CraftBukkit
+-                this.addEffect(new MobEffectInstance(holder, -1));
++                this.addEffect(new MobEffectInstance(holder, -1), org.bukkit.event.entity.EntityPotionEffectEvent.Cause.SPIDER_SPAWN); // CraftBukkit
              }
          }
  

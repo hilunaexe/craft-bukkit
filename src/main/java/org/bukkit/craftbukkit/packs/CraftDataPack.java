@@ -3,10 +3,10 @@ package org.bukkit.craftbukkit.packs;
 import java.io.IOException;
 import java.util.Set;
 import java.util.stream.Collectors;
-import net.minecraft.server.packs.IResourcePack;
-import net.minecraft.server.packs.metadata.pack.ResourcePackInfo;
+import net.minecraft.server.packs.PackResources;
+import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
+import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
-import net.minecraft.server.packs.repository.ResourcePackLoader;
 import org.bukkit.Bukkit;
 import org.bukkit.FeatureFlag;
 import org.bukkit.NamespacedKey;
@@ -18,25 +18,25 @@ import org.bukkit.packs.DataPackFormat;
 
 public class CraftDataPack implements DataPack {
 
-    private final ResourcePackLoader handle;
-    private final ResourcePackInfo resourcePackInfo;
+    private final Pack handle;
+    private final PackMetadataSection resourcePackInfo;
 
-    public CraftDataPack(ResourcePackLoader handler) {
+    public CraftDataPack(Pack handler) {
         this.handle = handler;
-        try (IResourcePack iresourcepack = this.handle.resources.openPrimary(this.handle.location())) {
-            ResourcePackInfo resourcepackinfo = iresourcepack.getMetadataSection(ResourcePackInfo.SERVER_TYPE);
+        try (PackResources packresources = this.handle.resources.openPrimary(this.handle.location())) {
+            PackMetadataSection packmetadatasection = packresources.getMetadataSection(PackMetadataSection.SERVER_TYPE);
 
-            if (resourcepackinfo == null) {
-                resourcepackinfo = iresourcepack.getMetadataSection(ResourcePackInfo.FALLBACK_TYPE);
+            if (packmetadatasection == null) {
+                packmetadatasection = packresources.getMetadataSection(PackMetadataSection.FALLBACK_TYPE);
             }
 
-            this.resourcePackInfo = resourcepackinfo;
+            this.resourcePackInfo = packmetadatasection;
         } catch (IOException e) { // This is already called in NMS then if in NMS not happen is secure this not throw here
             throw new RuntimeException(e);
         }
     }
 
-    public ResourcePackLoader getHandle() {
+    public Pack getHandle() {
         return this.handle;
     }
 

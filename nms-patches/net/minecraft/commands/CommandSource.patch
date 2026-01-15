@@ -1,16 +1,16 @@
---- a/net/minecraft/commands/ICommandListener.java
-+++ b/net/minecraft/commands/ICommandListener.java
+--- a/net/minecraft/commands/CommandSource.java
++++ b/net/minecraft/commands/CommandSource.java
 @@ -2,6 +2,10 @@
  
- import net.minecraft.network.chat.IChatBaseComponent;
+ import net.minecraft.network.chat.Component;
  
 +// CraftBukkit start
 +import org.bukkit.craftbukkit.command.NullCommandSender;
 +// CraftBukkit end
 +
- public interface ICommandListener {
+ public interface CommandSource {
  
-     ICommandListener NULL = new ICommandListener() {
+     CommandSource NULL = new CommandSource() {
 @@ -22,6 +26,13 @@
          public boolean shouldInformAdmins() {
              return false;
@@ -18,17 +18,17 @@
 +
 +        // CraftBukkit start
 +        @Override
-+        public org.bukkit.command.CommandSender getBukkitSender(CommandListenerWrapper wrapper) {
++        public org.bukkit.command.CommandSender getBukkitSender(CommandSourceStack wrapper) {
 +            return NullCommandSender.INSTANCE;
 +        }
 +        // CraftBukkit end
      };
  
-     void sendSystemMessage(IChatBaseComponent ichatbasecomponent);
+     void sendSystemMessage(Component component);
 @@ -35,4 +46,6 @@
      default boolean alwaysAccepts() {
          return false;
      }
 +
-+    org.bukkit.command.CommandSender getBukkitSender(CommandListenerWrapper wrapper); // CraftBukkit
++    org.bukkit.command.CommandSender getBukkitSender(CommandSourceStack wrapper); // CraftBukkit
  }

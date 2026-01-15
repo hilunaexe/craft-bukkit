@@ -1,5 +1,5 @@
---- a/net/minecraft/world/level/block/entity/TileEntity.java
-+++ b/net/minecraft/world/level/block/entity/TileEntity.java
+--- a/net/minecraft/world/level/block/entity/BlockEntity.java
++++ b/net/minecraft/world/level/block/entity/BlockEntity.java
 @@ -37,8 +37,18 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
@@ -10,24 +10,24 @@
 +import org.bukkit.inventory.InventoryHolder;
 +// CraftBukkit end
 +
- public abstract class TileEntity implements DebugValueSource {
+ public abstract class BlockEntity implements DebugValueSource {
  
 +    // CraftBukkit start - data containers
 +    private static final CraftPersistentDataTypeRegistry DATA_TYPE_REGISTRY = new CraftPersistentDataTypeRegistry();
 +    public CraftPersistentDataContainer persistentDataContainer;
 +    // CraftBukkit end
-     private static final Codec<TileEntityTypes<?>> TYPE_CODEC = BuiltInRegistries.BLOCK_ENTITY_TYPE.byNameCodec();
+     private static final Codec<BlockEntityType<?>> TYPE_CODEC = BuiltInRegistries.BLOCK_ENTITY_TYPE.byNameCodec();
      private static final Logger LOGGER = LogUtils.getLogger();
-     private final TileEntityTypes<?> type;
+     private final BlockEntityType<?> type;
 @@ -75,7 +85,7 @@
-         int l = SectionPosition.blockToSectionCoord(i);
-         int i1 = SectionPosition.blockToSectionCoord(k);
+         int l = SectionPos.blockToSectionCoord(i);
+         int i1 = SectionPos.blockToSectionCoord(k);
  
--        if (l != chunkcoordintpair.x || i1 != chunkcoordintpair.z) {
-+        if (chunkcoordintpair != null && (l != chunkcoordintpair.x || i1 != chunkcoordintpair.z)) { // CraftBukkit - allow null
-             TileEntity.LOGGER.warn("Block entity {} found in a wrong chunk, expected position from chunk {}", nbttagcompound, chunkcoordintpair);
-             i = chunkcoordintpair.getBlockX(SectionPosition.sectionRelative(i));
-             k = chunkcoordintpair.getBlockZ(SectionPosition.sectionRelative(k));
+-        if (l != chunkpos.x || i1 != chunkpos.z) {
++        if (chunkpos != null && (l != chunkpos.x || i1 != chunkpos.z)) { // CraftBukkit - allow null
+             BlockEntity.LOGGER.warn("Block entity {} found in a wrong chunk, expected position from chunk {}", compoundtag, chunkpos);
+             i = chunkpos.getBlockX(SectionPos.sectionRelative(i));
+             k = chunkpos.getBlockZ(SectionPos.sectionRelative(k));
 @@ -96,7 +106,15 @@
          return this.level != null;
      }
@@ -56,16 +56,16 @@
 +        // CraftBukkit end
      }
  
-     public final NBTTagCompound saveCustomOnly(HolderLookup.a holderlookup_a) {
+     public final CompoundTag saveCustomOnly(HolderLookup.Provider holderlookup_provider) {
 @@ -171,7 +194,7 @@
      }
  
-     public static @Nullable TileEntity loadStatic(BlockPosition blockposition, IBlockData iblockdata, NBTTagCompound nbttagcompound, HolderLookup.a holderlookup_a) {
--        TileEntityTypes<?> tileentitytypes = (TileEntityTypes) nbttagcompound.read("id", TileEntity.TYPE_CODEC).orElse((Object) null);
-+        TileEntityTypes<?> tileentitytypes = (TileEntityTypes) nbttagcompound.read("id", TileEntity.TYPE_CODEC).orElse(null); // CraftBukkit - decompile error
+     public static @Nullable BlockEntity loadStatic(BlockPos blockpos, BlockState blockstate, CompoundTag compoundtag, HolderLookup.Provider holderlookup_provider) {
+-        BlockEntityType<?> blockentitytype = (BlockEntityType) compoundtag.read("id", BlockEntity.TYPE_CODEC).orElse((Object) null);
++        BlockEntityType<?> blockentitytype = (BlockEntityType) compoundtag.read("id", BlockEntity.TYPE_CODEC).orElse(null); // CraftBukkit - decompile error
  
-         if (tileentitytypes == null) {
-             TileEntity.LOGGER.error("Skipping block entity with invalid type: {}", nbttagcompound.get("id"));
+         if (blockentitytype == null) {
+             BlockEntity.LOGGER.error("Skipping block entity with invalid type: {}", compoundtag.get("id"));
 @@ -295,6 +318,12 @@
      }
  
@@ -90,19 +90,19 @@
 +        // CraftBukkit end
      }
  
-     protected void collectImplicitComponents(DataComponentMap.a datacomponentmap_a) {}
+     protected void collectImplicitComponents(DataComponentMap.Builder datacomponentmap_builder) {}
 @@ -343,7 +377,7 @@
      }
  
-     public static @Nullable IChatBaseComponent parseCustomNameSafe(ValueInput valueinput, String s) {
--        return (IChatBaseComponent) valueinput.read(s, ComponentSerialization.CODEC).orElse((Object) null);
-+        return (IChatBaseComponent) valueinput.read(s, ComponentSerialization.CODEC).orElse(null); // CraftBukkit - decompile error
+     public static @Nullable Component parseCustomNameSafe(ValueInput valueinput, String s) {
+-        return (Component) valueinput.read(s, ComponentSerialization.CODEC).orElse((Object) null);
++        return (Component) valueinput.read(s, ComponentSerialization.CODEC).orElse(null); // CraftBukkit - decompile error
      }
  
-     public ProblemReporter.f problemPath() {
+     public ProblemReporter.PathElement problemPath() {
 @@ -353,6 +387,15 @@
      @Override
-     public void registerDebugValues(WorldServer worldserver, DebugValueSource.a debugvaluesource_a) {}
+     public void registerDebugValues(ServerLevel serverlevel, DebugValueSource.Registration debugvaluesource_registration) {}
  
 +    // CraftBukkit start - add method
 +    public InventoryHolder getOwner() {
@@ -113,6 +113,6 @@
 +    }
 +    // CraftBukkit end
 +
-     private static record a(TileEntity blockEntity) implements ProblemReporter.f {
+     private static record BlockEntityPathElement(BlockEntity blockEntity) implements ProblemReporter.PathElement {
  
          @Override

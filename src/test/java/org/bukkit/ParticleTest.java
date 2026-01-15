@@ -4,24 +4,24 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.mojang.serialization.DataResult;
 import java.util.Optional;
 import java.util.stream.Stream;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.DustColorTransitionOptions;
-import net.minecraft.core.particles.ParticleParam;
-import net.minecraft.core.particles.ParticleParamBlock;
-import net.minecraft.core.particles.ParticleParamItem;
-import net.minecraft.core.particles.ParticleParamRedstone;
-import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.PowerParticleOption;
 import net.minecraft.core.particles.SculkChargeParticleOptions;
 import net.minecraft.core.particles.ShriekParticleOption;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.particles.SpellParticleOption;
 import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.core.particles.VibrationParticleOption;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.DynamicOpsNBT;
-import net.minecraft.nbt.NBTBase;
-import net.minecraft.resources.MinecraftKey;
-import net.minecraft.world.phys.Vec3D;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.craftbukkit.CraftParticle;
 import org.bukkit.craftbukkit.CraftRegistry;
@@ -46,7 +46,7 @@ public class ParticleTest {
 
     @ParameterizedTest
     @MethodSource("data")
-    public void testBukkitValuesPresent(MinecraftKey minecraft) {
+    public void testBukkitValuesPresent(Identifier minecraft) {
         // TODO: 10/19/23 Remove with enum PR, it is then no longer needed, since the enum PR has a extra test for this
         assertNotNull(Registry.PARTICLE_TYPE.get(CraftNamespacedKey.fromMinecraft(minecraft)), String.format("""
                 No bukkit particle found for minecraft particle %s.
@@ -68,7 +68,7 @@ public class ParticleTest {
     @ParameterizedTest
     @EnumSource(Particle.class)
     public void testRightParticleParamCreation(Particle bukkit) {
-        net.minecraft.core.particles.Particle<?> minecraft = CraftParticle.bukkitToMinecraft(bukkit);
+        net.minecraft.core.particles.ParticleType<?> minecraft = CraftParticle.bukkitToMinecraft(bukkit);
 
         if (bukkit.getDataType().equals(Void.class)) {
             testEmptyData(bukkit, minecraft);
@@ -135,13 +135,13 @@ public class ParticleTest {
                 """, bukkit.getKey()));
     }
 
-    private <T extends ParticleParam> void testEmptyData(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
-        createAndTest(bukkit, minecraft, null, ParticleType.class);
+    private <T extends ParticleOptions> void testEmptyData(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft) {
+        createAndTest(bukkit, minecraft, null, SimpleParticleType.class);
     }
 
-    private <T extends ParticleParam> void testDustOption(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+    private <T extends ParticleOptions> void testDustOption(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft) {
         Particle.DustOptions dustOptions = new Particle.DustOptions(Color.fromRGB(236, 28, 36), 0.1205f);
-        ParticleParamRedstone param = createAndTest(bukkit, minecraft, dustOptions, ParticleParamRedstone.class);
+        DustParticleOptions param = createAndTest(bukkit, minecraft, dustOptions, DustParticleOptions.class);
 
         assertEquals(0.1205f, param.getScale(), 0.001, String.format("""
                 Dust option scale for particle %s do not match.
@@ -157,9 +157,9 @@ public class ParticleTest {
                 """, bukkit.getKey(), expectedColor, param.getColor())); // Print expected and got since we use assert true
     }
 
-    private <T extends ParticleParam> void testItemStack(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+    private <T extends ParticleOptions> void testItemStack(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft) {
         ItemStack itemStack = new ItemStack(Material.STONE);
-        ParticleParamItem param = createAndTest(bukkit, minecraft, itemStack, ParticleParamItem.class);
+        ItemParticleOption param = createAndTest(bukkit, minecraft, itemStack, ItemParticleOption.class);
 
         assertEquals(itemStack, CraftItemStack.asBukkitCopy(param.getItem()), String.format("""
                 ItemStack for particle %s do not match.
@@ -167,9 +167,9 @@ public class ParticleTest {
                 """, bukkit.getKey()));
     }
 
-    private <T extends ParticleParam> void testBlockData(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+    private <T extends ParticleOptions> void testBlockData(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft) {
         BlockData blockData = Bukkit.createBlockData(Material.STONE);
-        ParticleParamBlock param = createAndTest(bukkit, minecraft, blockData, ParticleParamBlock.class);
+        BlockParticleOption param = createAndTest(bukkit, minecraft, blockData, BlockParticleOption.class);
 
         assertEquals(blockData, CraftBlockData.fromData(param.getState()), String.format("""
                 Block data for particle %s do not match.
@@ -177,7 +177,7 @@ public class ParticleTest {
                 """, bukkit.getKey()));
     }
 
-    private <T extends ParticleParam> void testDustTransition(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+    private <T extends ParticleOptions> void testDustTransition(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft) {
         Particle.DustTransition dustTransition = new Particle.DustTransition(Color.fromRGB(236, 28, 36), Color.fromRGB(107, 159, 181), 0.1205f);
         DustColorTransitionOptions param = createAndTest(bukkit, minecraft, dustTransition, DustColorTransitionOptions.class);
 
@@ -203,7 +203,7 @@ public class ParticleTest {
                 """, bukkit.getKey(), expectedTo, param.getToColor())); // Print expected and got since we use assert true
     }
 
-    private <T extends ParticleParam> void testVibration(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+    private <T extends ParticleOptions> void testVibration(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft) {
         Vibration vibration = new Vibration(new Location(null, 3, 1, 4), new Vibration.Destination.BlockDestination(new Location(null, 1, 5, 9)), 265);
         VibrationParticleOption param = createAndTest(bukkit, minecraft, vibration, VibrationParticleOption.class);
 
@@ -212,20 +212,20 @@ public class ParticleTest {
                 Did something change in the implementation or minecraft?
                 """, bukkit.getKey()));
 
-        Optional<Vec3D> pos = param.getDestination().getPosition(null);
+        Optional<Vec3> pos = param.getDestination().getPosition(null);
         assertTrue(pos.isPresent(), String.format("""
                 Vibration position for particle %s is not present.
                 Did something change in the implementation or minecraft?
                 """, bukkit.getKey()));
 
         // Add 0.5 since it gets centered to the block
-        assertEquals(new Vec3D(1.5, 5.5, 9.5), pos.get(), String.format("""
+        assertEquals(new Vec3(1.5, 5.5, 9.5), pos.get(), String.format("""
                 Vibration position for particle %s do not match.
                 Did something change in the implementation or minecraft?
                 """, bukkit.getKey()));
     }
 
-    private <T extends ParticleParam> void testSculkCharge(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+    private <T extends ParticleOptions> void testSculkCharge(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft) {
         float role = 0.1205f;
         SculkChargeParticleOptions param = createAndTest(bukkit, minecraft, role, SculkChargeParticleOptions.class);
 
@@ -235,7 +235,7 @@ public class ParticleTest {
                 """, bukkit.getKey()));
     }
 
-    private <T extends ParticleParam> void testPower(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+    private <T extends ParticleOptions> void testPower(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft) {
         float power = 0.1205f;
         PowerParticleOption param = createAndTest(bukkit, minecraft, power, PowerParticleOption.class);
 
@@ -245,7 +245,7 @@ public class ParticleTest {
                 """, bukkit.getKey()));
     }
 
-    private <T extends ParticleParam> void testInteger(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+    private <T extends ParticleOptions> void testInteger(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft) {
         int delay = 1205;
         ShriekParticleOption param = createAndTest(bukkit, minecraft, delay, ShriekParticleOption.class);
 
@@ -255,7 +255,7 @@ public class ParticleTest {
                 """, bukkit.getKey()));
     }
 
-    private <T extends ParticleParam> void testColor(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+    private <T extends ParticleOptions> void testColor(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft) {
         Color color = Color.fromARGB(107, 236, 28, 36);
         ColorParticleOption param = createAndTest(bukkit, minecraft, color, ColorParticleOption.class);
 
@@ -269,14 +269,14 @@ public class ParticleTest {
                 """, bukkit.getKey(), expected, actual)); // Print expected and got since we use assert true
     }
 
-    private <T extends ParticleParam> void testTrail(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+    private <T extends ParticleOptions> void testTrail(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft) {
         Color color = Color.fromRGB(236, 28, 36);
         Particle.Trail trail = new Particle.Trail(new Location(null, 1, 5, 9), color, 20);
 
         TrailParticleOption param = createAndTest(bukkit, minecraft, trail, TrailParticleOption.class);
 
-        Vec3D pos = param.target();
-        assertEquals(new Vec3D(1.0, 5.0, 9.0), pos, String.format("""
+        Vec3 pos = param.target();
+        assertEquals(new Vec3(1.0, 5.0, 9.0), pos, String.format("""
                 Vibration position for particle %s do not match.
                 Did something change in the implementation or minecraft?
                 """, bukkit.getKey()));
@@ -291,7 +291,7 @@ public class ParticleTest {
                 """, bukkit.getKey(), expected, actual)); // Print expected and got since we use assert true
     }
 
-    private <T extends ParticleParam> void testSpell(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft) {
+    private <T extends ParticleOptions> void testSpell(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft) {
         Color color = Color.fromRGB(236, 28, 36);
         float power = 20f;
         Particle.Spell spell = new Particle.Spell(color, power);
@@ -304,7 +304,7 @@ public class ParticleTest {
                 """, bukkit.getKey()));
     }
 
-    private <D extends ParticleParam, T extends ParticleParam> D createAndTest(Particle bukkit, net.minecraft.core.particles.Particle<T> minecraft, Object data, Class<D> paramClass) {
+    private <D extends ParticleOptions, T extends ParticleOptions> D createAndTest(Particle bukkit, net.minecraft.core.particles.ParticleType<T> minecraft, Object data, Class<D> paramClass) {
         @SuppressWarnings("unchecked")
         T particleParam = (T) assertDoesNotThrow(() -> CraftParticle.createParticleParam(bukkit, data), String.format("""
                 Could not create particle param for particle %s.
@@ -313,14 +313,14 @@ public class ParticleTest {
                 Check in CraftParticle if the conversion is still correct.
                 """, bukkit.getKey()));
 
-        DataResult<NBTBase> encoded = assertDoesNotThrow(() -> minecraft.codec().codec().encodeStart(DynamicOpsNBT.INSTANCE, particleParam),
+        DataResult<Tag> encoded = assertDoesNotThrow(() -> minecraft.codec().codec().encodeStart(NbtOps.INSTANCE, particleParam),
                 String.format("""
                         Could not encoded particle param for particle %s.
                         This can indicated, that the wrong particle param is created in CraftParticle.
                         Particle param is of type %s.
                         """, bukkit.getKey(), particleParam.getClass()));
 
-        Optional<DataResult.Error<NBTBase>> encodeError = encoded.error();
+        Optional<DataResult.Error<Tag>> encodeError = encoded.error();
         assertTrue(encodeError.isEmpty(), () -> String.format("""
                 Could not encoded particle param for particle %s.
                 This is possible because the wrong particle param is created in CraftParticle.
@@ -328,14 +328,14 @@ public class ParticleTest {
                 Error message: %s.
                 """, bukkit.getKey(), particleParam.getClass(), encoded.error().get().message()));
 
-        Optional<NBTBase> encodeResult = encoded.result();
+        Optional<Tag> encodeResult = encoded.result();
         assertTrue(encodeResult.isPresent(), String.format("""
                 Result is not present for particle %s.
                 Even though there is also no error, this should not happen.
                 Particle param is of type %s.
                 """, bukkit.getKey(), particleParam.getClass()));
 
-        DataResult<T> decoded = minecraft.codec().codec().parse(DynamicOpsNBT.INSTANCE, encodeResult.get());
+        DataResult<T> decoded = minecraft.codec().codec().parse(NbtOps.INSTANCE, encodeResult.get());
 
         Optional<DataResult.Error<T>> decodeError = decoded.error();
         assertTrue(decodeError.isEmpty(), () -> String.format("""

@@ -1,11 +1,11 @@
---- a/net/minecraft/world/entity/monster/illager/EntityEvoker.java
-+++ b/net/minecraft/world/entity/monster/illager/EntityEvoker.java
-@@ -279,7 +279,7 @@
-                         worldserver.getScoreboard().addPlayerToTeam(entityvex.getScoreboardName(), scoreboardteam);
+--- a/net/minecraft/world/entity/monster/illager/Evoker.java
++++ b/net/minecraft/world/entity/monster/illager/Evoker.java
+@@ -278,7 +278,7 @@
+                         serverlevel.getScoreboard().addPlayerToTeam(vex.getScoreboardName(), playerteam);
                      }
  
--                    worldserver.addFreshEntityWithPassengers(entityvex);
-+                    worldserver.addFreshEntityWithPassengers(entityvex, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPELL); // CraftBukkit - Add SpawnReason
-                     worldserver.gameEvent(GameEvent.ENTITY_PLACE, blockposition, GameEvent.a.of((Entity) EntityEvoker.this));
+-                    serverlevel.addFreshEntityWithPassengers(vex);
++                    serverlevel.addFreshEntityWithPassengers(vex, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPELL); // CraftBukkit - Add SpawnReason
+                     serverlevel.gameEvent(GameEvent.ENTITY_PLACE, blockpos, GameEvent.Context.of((Entity) Evoker.this));
                  }
              }

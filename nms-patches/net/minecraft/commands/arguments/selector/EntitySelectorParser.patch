@@ -1,5 +1,5 @@
---- a/net/minecraft/commands/arguments/selector/ArgumentParserSelector.java
-+++ b/net/minecraft/commands/arguments/selector/ArgumentParserSelector.java
+--- a/net/minecraft/commands/arguments/selector/EntitySelectorParser.java
++++ b/net/minecraft/commands/arguments/selector/EntitySelectorParser.java
 @@ -217,8 +217,10 @@
          };
      }
@@ -12,7 +12,7 @@
 +        // CraftBukkit end
          this.suggestions = this::suggestSelector;
          if (!this.reader.canRead()) {
-             throw ArgumentParserSelector.ERROR_MISSING_SELECTOR_TYPE.createWithContext(this.reader);
+             throw EntitySelectorParser.ERROR_MISSING_SELECTOR_TYPE.createWithContext(this.reader);
 @@ -501,6 +503,12 @@
      }
  

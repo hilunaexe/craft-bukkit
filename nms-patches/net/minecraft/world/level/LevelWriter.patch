@@ -1,5 +1,5 @@
---- a/net/minecraft/world/level/IWorldWriter.java
-+++ b/net/minecraft/world/level/IWorldWriter.java
+--- a/net/minecraft/world/level/LevelWriter.java
++++ b/net/minecraft/world/level/LevelWriter.java
 @@ -29,4 +29,10 @@
      default boolean addFreshEntity(Entity entity) {
          return false;

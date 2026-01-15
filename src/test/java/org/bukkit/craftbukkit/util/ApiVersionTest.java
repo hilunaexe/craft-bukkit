@@ -69,7 +69,7 @@ public class ApiVersionTest {
     public void testCurrentVersionUpdated() {
         ApiVersion apiVersionOne = null;
         try {
-            apiVersionOne = ApiVersion.getOrCreateVersion(SharedConstants.getCurrentVersion().name());
+            apiVersionOne = ApiVersion.getOrCreateVersion(SharedConstants.getCurrentVersion().id().split("_", 2)[0]);
         } catch (IllegalArgumentException ex) {
             if (!SharedConstants.getCurrentVersion().stable()) {
                 return;

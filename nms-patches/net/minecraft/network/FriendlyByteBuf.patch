@@ -1,5 +1,5 @@
---- a/net/minecraft/network/PacketDataSerializer.java
-+++ b/net/minecraft/network/PacketDataSerializer.java
+--- a/net/minecraft/network/FriendlyByteBuf.java
++++ b/net/minecraft/network/FriendlyByteBuf.java
 @@ -173,7 +173,7 @@
  
      public void writeIntIdList(IntList intlist) {
@@ -8,11 +8,11 @@
 +        intlist.forEach((java.util.function.IntConsumer) this::writeVarInt); // CraftBukkit - decompile error
      }
  
-     public <K, V, M extends Map<K, V>> M readMap(IntFunction<M> intfunction, StreamDecoder<? super PacketDataSerializer, K> streamdecoder, StreamDecoder<? super PacketDataSerializer, V> streamdecoder1) {
+     public <K, V, M extends Map<K, V>> M readMap(IntFunction<M> intfunction, StreamDecoder<? super FriendlyByteBuf, K> streamdecoder, StreamDecoder<? super FriendlyByteBuf, V> streamdecoder1) {
 @@ -577,7 +577,7 @@
  
          try {
-             NBTCompressedStreamTools.writeAnyTag(nbtbase, new ByteBufOutputStream(bytebuf));
+             NbtIo.writeAnyTag(tag, new ByteBufOutputStream(bytebuf));
 -        } catch (IOException ioexception) {
 +        } catch (Exception ioexception) { // CraftBukkit - IOException -> Exception
              throw new EncoderException(ioexception);

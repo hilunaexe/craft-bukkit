@@ -1,5 +1,5 @@
---- a/net/minecraft/world/entity/ai/goal/PathfinderGoalBreakDoor.java
-+++ b/net/minecraft/world/entity/ai/goal/PathfinderGoalBreakDoor.java
+--- a/net/minecraft/world/entity/ai/goal/BreakDoorGoal.java
++++ b/net/minecraft/world/entity/ai/goal/BreakDoorGoal.java
 @@ -72,6 +72,12 @@
          }
  

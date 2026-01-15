@@ -1,17 +1,17 @@
---- a/net/minecraft/server/level/PlayerChunkMap.java
-+++ b/net/minecraft/server/level/PlayerChunkMap.java
+--- a/net/minecraft/server/level/ChunkMap.java
++++ b/net/minecraft/server/level/ChunkMap.java
 @@ -111,6 +111,11 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
 +// CraftBukkit start
-+import net.minecraft.world.level.dimension.WorldDimension;
++import net.minecraft.world.level.dimension.LevelStem;
 +import org.bukkit.craftbukkit.generator.CustomChunkGenerator;
 +// CraftBukkit end
 +
- public class PlayerChunkMap extends SimpleRegionStorage implements PlayerChunk.b, GeneratingChunkMap {
+ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerProvider, GeneratingChunkMap {
  
-     private static final ChunkResult<List<IChunkAccess>> UNLOADED_CHUNK_LIST_RESULT = ChunkResult.error("Unloaded chunks found in range");
+     private static final ChunkResult<List<ChunkAccess>> UNLOADED_CHUNK_LIST_RESULT = ChunkResult.error("Unloaded chunks found in range");
 @@ -154,8 +159,29 @@
      public int serverViewDistance;
      private final WorldGenContext worldGenContext;
@@ -37,97 +37,97 @@
 +    };
 +    // CraftBukkit end
 +
-     public PlayerChunkMap(WorldServer worldserver, Convertable.ConversionSession convertable_conversionsession, DataFixer datafixer, StructureTemplateManager structuretemplatemanager, Executor executor, IAsyncTaskHandler<Runnable> iasynctaskhandler, ILightAccess ilightaccess, ChunkGenerator chunkgenerator, ChunkStatusUpdateListener chunkstatusupdatelistener, Supplier<WorldPersistentData> supplier, TicketStorage ticketstorage, int i, boolean flag) {
--        super(new RegionStorageInfo(convertable_conversionsession.getLevelId(), worldserver.dimension(), "chunk"), convertable_conversionsession.getDimensionPath(worldserver.dimension()).resolve("region"), datafixer, flag, DataFixTypes.CHUNK, PersistentStructureLegacy.getLegacyTagFixer(worldserver.dimension(), supplier, datafixer));
-+        super(new RegionStorageInfo(convertable_conversionsession.getLevelId(), worldserver.dimension(), "chunk"), convertable_conversionsession.getDimensionPath(worldserver.dimension()).resolve("region"), datafixer, flag, DataFixTypes.CHUNK, PersistentStructureLegacy.getLegacyTagFixer(worldserver.getTypeKey(), supplier, datafixer)); // CraftBukkit
+     public ChunkMap(ServerLevel serverlevel, LevelStorageSource.LevelStorageAccess levelstoragesource_levelstorageaccess, DataFixer datafixer, StructureTemplateManager structuretemplatemanager, Executor executor, BlockableEventLoop<Runnable> blockableeventloop, LightChunkGetter lightchunkgetter, ChunkGenerator chunkgenerator, ChunkStatusUpdateListener chunkstatusupdatelistener, Supplier<DimensionDataStorage> supplier, TicketStorage ticketstorage, int i, boolean flag) {
+-        super(new RegionStorageInfo(levelstoragesource_levelstorageaccess.getLevelId(), serverlevel.dimension(), "chunk"), levelstoragesource_levelstorageaccess.getDimensionPath(serverlevel.dimension()).resolve("region"), datafixer, flag, DataFixTypes.CHUNK, LegacyStructureDataHandler.getLegacyTagFixer(serverlevel.dimension(), supplier, datafixer));
++        super(new RegionStorageInfo(levelstoragesource_levelstorageaccess.getLevelId(), serverlevel.dimension(), "chunk"), levelstoragesource_levelstorageaccess.getDimensionPath(serverlevel.dimension()).resolve("region"), datafixer, flag, DataFixTypes.CHUNK, LegacyStructureDataHandler.getLegacyTagFixer(serverlevel.getTypeKey(), supplier, datafixer)); // CraftBukkit
          this.visibleChunkMap = this.updatingChunkMap.clone();
          this.pendingUnloads = new Long2ObjectLinkedOpenHashMap();
          this.pendingGenerationTasks = new ArrayList();
 @@ -174,7 +200,13 @@
-         IRegistryCustom iregistrycustom = worldserver.registryAccess();
-         long j = worldserver.getSeed();
+         RegistryAccess registryaccess = serverlevel.registryAccess();
+         long j = serverlevel.getSeed();
  
--        if (chunkgenerator instanceof ChunkGeneratorAbstract chunkgeneratorabstract) {
+-        if (chunkgenerator instanceof NoiseBasedChunkGenerator noisebasedchunkgenerator) {
 +        // CraftBukkit start - SPIGOT-7051: It's a rigged game! Use delegate for random state creation, otherwise it is not so random.
 +        ChunkGenerator randomGenerator = chunkgenerator;
 +        if (randomGenerator instanceof CustomChunkGenerator customChunkGenerator) {
 +            randomGenerator = customChunkGenerator.getDelegate();
 +        }
-+        if (randomGenerator instanceof ChunkGeneratorAbstract chunkgeneratorabstract) {
++        if (randomGenerator instanceof NoiseBasedChunkGenerator noisebasedchunkgenerator) {
 +            // CraftBukkit end
-             this.randomState = RandomState.create((GeneratorSettingBase) chunkgeneratorabstract.generatorSettings().value(), iregistrycustom.lookupOrThrow(Registries.NOISE), j);
+             this.randomState = RandomState.create((NoiseGeneratorSettings) noisebasedchunkgenerator.generatorSettings().value(), registryaccess.lookupOrThrow(Registries.NOISE), j);
          } else {
-             this.randomState = RandomState.create(GeneratorSettingBase.dummy(), iregistrycustom.lookupOrThrow(Registries.NOISE), j);
+             this.randomState = RandomState.create(NoiseGeneratorSettings.dummy(), registryaccess.lookupOrThrow(Registries.NOISE), j);
 @@ -320,7 +352,7 @@
                          throw this.debugFuturesAndCreateReportedException(new IllegalStateException("At least one of the chunk futures were null"), "n/a");
                      }
  
--                    IChunkAccess ichunkaccess = chunkresult.orElse((Object) null);
-+                    IChunkAccess ichunkaccess = chunkresult.orElse(null); // CraftBukkit - decompile error
+-                    ChunkAccess chunkaccess = chunkresult.orElse((Object) null);
++                    ChunkAccess chunkaccess = chunkresult.orElse(null); // CraftBukkit - decompile error
  
-                     if (ichunkaccess == null) {
-                         return PlayerChunkMap.UNLOADED_CHUNK_LIST_RESULT;
-@@ -956,7 +988,8 @@
-                 return ichunkaccess instanceof Chunk ? Optional.of((Chunk) ichunkaccess) : Optional.empty();
+                     if (chunkaccess == null) {
+                         return ChunkMap.UNLOADED_CHUNK_LIST_RESULT;
+@@ -955,7 +987,8 @@
+                 return chunkaccess instanceof LevelChunk ? Optional.of((LevelChunk) chunkaccess) : Optional.empty();
              });
  
--            csvwriter.writeRow(chunkcoordintpair.x, chunkcoordintpair.z, playerchunk.getTicketLevel(), optional.isPresent(), optional.map(IChunkAccess::getPersistedStatus).orElse((Object) null), optional1.map(Chunk::getFullStatus).orElse((Object) null), printFuture(playerchunk.getFullChunkFuture()), printFuture(playerchunk.getTickingChunkFuture()), printFuture(playerchunk.getEntityTickingChunkFuture()), this.ticketStorage.getTicketDebugString(i, false), this.anyPlayerCloseEnoughForSpawning(chunkcoordintpair), optional1.map((chunk) -> {
+-            csvoutput.writeRow(chunkpos.x, chunkpos.z, chunkholder.getTicketLevel(), optional.isPresent(), optional.map(ChunkAccess::getPersistedStatus).orElse((Object) null), optional1.map(LevelChunk::getFullStatus).orElse((Object) null), printFuture(chunkholder.getFullChunkFuture()), printFuture(chunkholder.getTickingChunkFuture()), printFuture(chunkholder.getEntityTickingChunkFuture()), this.ticketStorage.getTicketDebugString(i, false), this.anyPlayerCloseEnoughForSpawning(chunkpos), optional1.map((levelchunk) -> {
 +            // CraftBukkit - decompile error
-+            csvwriter.writeRow(chunkcoordintpair.x, chunkcoordintpair.z, playerchunk.getTicketLevel(), optional.isPresent(), optional.map(IChunkAccess::getPersistedStatus).orElse(null), optional1.map(Chunk::getFullStatus).orElse(null), printFuture(playerchunk.getFullChunkFuture()), printFuture(playerchunk.getTickingChunkFuture()), printFuture(playerchunk.getEntityTickingChunkFuture()), this.ticketStorage.getTicketDebugString(i, false), this.anyPlayerCloseEnoughForSpawning(chunkcoordintpair), optional1.map((chunk) -> {
-                 return chunk.getBlockEntities().size();
-             }).orElse(0), this.ticketStorage.getTicketDebugString(i, true), this.distanceManager.getChunkLevel(i, true), optional1.map((chunk) -> {
-                 return chunk.getBlockTicks().count();
-@@ -969,7 +1002,7 @@
++            csvoutput.writeRow(chunkpos.x, chunkpos.z, chunkholder.getTicketLevel(), optional.isPresent(), optional.map(ChunkAccess::getPersistedStatus).orElse(null), optional1.map(LevelChunk::getFullStatus).orElse(null), printFuture(chunkholder.getFullChunkFuture()), printFuture(chunkholder.getTickingChunkFuture()), printFuture(chunkholder.getEntityTickingChunkFuture()), this.ticketStorage.getTicketDebugString(i, false), this.anyPlayerCloseEnoughForSpawning(chunkpos), optional1.map((levelchunk) -> {
+                 return levelchunk.getBlockEntities().size();
+             }).orElse(0), this.ticketStorage.getTicketDebugString(i, true), this.distanceManager.getChunkLevel(i, true), optional1.map((levelchunk) -> {
+                 return levelchunk.getBlockTicks().count();
+@@ -968,7 +1001,7 @@
  
-     private static String printFuture(CompletableFuture<ChunkResult<Chunk>> completablefuture) {
+     private static String printFuture(CompletableFuture<ChunkResult<LevelChunk>> completablefuture) {
          try {
--            ChunkResult<Chunk> chunkresult = (ChunkResult) completablefuture.getNow((Object) null);
-+            ChunkResult<Chunk> chunkresult = (ChunkResult) completablefuture.getNow(null); // CraftBukkit - decompile error
+-            ChunkResult<LevelChunk> chunkresult = (ChunkResult) completablefuture.getNow((Object) null);
++            ChunkResult<LevelChunk> chunkresult = (ChunkResult) completablefuture.getNow(null); // CraftBukkit - decompile error
  
              return chunkresult != null ? (chunkresult.isSuccess() ? "done" : "unloaded") : "not completed";
          } catch (CompletionException completionexception) {
-@@ -981,15 +1014,17 @@
+@@ -980,15 +1013,17 @@
  
-     private CompletableFuture<Optional<NBTTagCompound>> readChunk(ChunkCoordIntPair chunkcoordintpair) {
-         return this.read(chunkcoordintpair).thenApplyAsync((optional) -> {
+     private CompletableFuture<Optional<CompoundTag>> readChunk(ChunkPos chunkpos) {
+         return this.read(chunkpos).thenApplyAsync((optional) -> {
 -            return optional.map(this::upgradeChunkTag);
-+            return optional.map((nbttagcompound) -> upgradeChunkTag(nbttagcompound, chunkcoordintpair)); // CraftBukkit
-         }, SystemUtils.backgroundExecutor().forName("upgradeChunk"));
++            return optional.map((compoundtag) -> upgradeChunkTag(compoundtag, chunkpos)); // CraftBukkit
+         }, Util.backgroundExecutor().forName("upgradeChunk"));
      }
  
--    private NBTTagCompound upgradeChunkTag(NBTTagCompound nbttagcompound) {
--        return this.upgradeChunkTag(nbttagcompound, -1, getChunkDataFixContextTag(this.level.dimension(), this.generator().getTypeNameForDataFixer()));
+-    private CompoundTag upgradeChunkTag(CompoundTag compoundtag) {
+-        return this.upgradeChunkTag(compoundtag, -1, getChunkDataFixContextTag(this.level.dimension(), this.generator().getTypeNameForDataFixer()));
 +    // CraftBukkit start
-+    private NBTTagCompound upgradeChunkTag(NBTTagCompound nbttagcompound, ChunkCoordIntPair chunkcoordintpair) {
-+        return this.upgradeChunkTag(nbttagcompound, -1, getChunkDataFixContextTag(this.level.getTypeKey(), this.generator().getTypeNameForDataFixer()), chunkcoordintpair, level); // CraftBukkit
++    private CompoundTag upgradeChunkTag(CompoundTag compoundtag, ChunkPos chunkpos) {
++        return this.upgradeChunkTag(compoundtag, -1, getChunkDataFixContextTag(this.level.getTypeKey(), this.generator().getTypeNameForDataFixer()), chunkpos, level); // CraftBukkit
 +        // CraftBukkit end
      }
  
--    public static NBTTagCompound getChunkDataFixContextTag(ResourceKey<World> resourcekey, Optional<ResourceKey<MapCodec<? extends ChunkGenerator>>> optional) {
-+    public static NBTTagCompound getChunkDataFixContextTag(ResourceKey<WorldDimension> resourcekey, Optional<ResourceKey<MapCodec<? extends ChunkGenerator>>> optional) { // CraftBukkit
-         NBTTagCompound nbttagcompound = new NBTTagCompound();
+-    public static CompoundTag getChunkDataFixContextTag(ResourceKey<Level> resourcekey, Optional<ResourceKey<MapCodec<? extends ChunkGenerator>>> optional) {
++    public static CompoundTag getChunkDataFixContextTag(ResourceKey<LevelStem> resourcekey, Optional<ResourceKey<MapCodec<? extends ChunkGenerator>>> optional) { // CraftBukkit
+         CompoundTag compoundtag = new CompoundTag();
  
-         nbttagcompound.putString("dimension", resourcekey.identifier().toString());
-@@ -1480,7 +1515,7 @@
+         compoundtag.putString("dimension", resourcekey.identifier().toString());
+@@ -1479,7 +1514,7 @@
          public final Set<ServerPlayerConnection> seenBy = Sets.newIdentityHashSet();
  
-         public EntityTracker(final Entity entity, final int i, final int j, final boolean flag) {
--            this.serverEntity = new EntityTrackerEntry(PlayerChunkMap.this.level, entity, j, flag, this);
-+            this.serverEntity = new EntityTrackerEntry(PlayerChunkMap.this.level, entity, j, flag, this, seenBy); // CraftBukkit
+         public TrackedEntity(Entity entity, int i, int j, boolean flag) {
+-            this.serverEntity = new ServerEntity(ChunkMap.this.level, entity, j, flag, this);
++            this.serverEntity = new ServerEntity(ChunkMap.this.level, entity, j, flag, this, seenBy); // CraftBukkit
              this.entity = entity;
              this.range = i;
-             this.lastSectionPos = SectionPosition.of((EntityAccess) entity);
-@@ -1523,6 +1558,17 @@
+             this.lastSectionPos = SectionPos.of((EntityAccess) entity);
+@@ -1522,6 +1557,17 @@
  
          }
  
 +        // CraftBukkit start
 +        @Override
-+        public void sendToTrackingPlayersFilteredAndSelf(Packet<? super PacketListenerPlayOut> packet, Predicate<EntityPlayer> predicate) {
++        public void sendToTrackingPlayersFilteredAndSelf(Packet<? super ClientGamePacketListener> packet, Predicate<ServerPlayer> predicate) {
 +            this.sendToTrackingPlayersFiltered(packet, predicate);
 +
-+            if (this.entity instanceof EntityPlayer entityplayer) {
-+                entityplayer.connection.send(packet);
++            if (this.entity instanceof ServerPlayer serverplayer) {
++                serverplayer.connection.send(packet);
 +            }
 +        }
 +        // CraftBukkit end
@@ -135,15 +135,15 @@
          public void broadcastRemoved() {
              for (ServerPlayerConnection serverplayerconnection : this.seenBy) {
                  this.serverEntity.removePairing(serverplayerconnection.getPlayer());
-@@ -1549,6 +1595,11 @@
+@@ -1548,6 +1594,11 @@
                  double d2 = d0 * d0;
-                 boolean flag = d1 <= d2 && this.entity.broadcastToPlayer(entityplayer) && PlayerChunkMap.this.isChunkTracked(entityplayer, this.entity.chunkPosition().x, this.entity.chunkPosition().z);
+                 boolean flag = d1 <= d2 && this.entity.broadcastToPlayer(serverplayer) && ChunkMap.this.isChunkTracked(serverplayer, this.entity.chunkPosition().x, this.entity.chunkPosition().z);
  
 +                // CraftBukkit start - respect vanish API
-+                if (!entityplayer.getBukkitEntity().canSee(this.entity.getBukkitEntity())) {
++                if (!serverplayer.getBukkitEntity().canSee(this.entity.getBukkitEntity())) {
 +                    flag = false;
 +                }
 +                // CraftBukkit end
                  if (flag) {
-                     if (this.seenBy.add(entityplayer.connection)) {
-                         this.serverEntity.addPairing(entityplayer);
+                     if (this.seenBy.add(serverplayer.connection)) {
+                         this.serverEntity.addPairing(serverplayer);

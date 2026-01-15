@@ -1,28 +1,27 @@
---- a/net/minecraft/world/entity/EntityAreaEffectCloud.java
-+++ b/net/minecraft/world/entity/EntityAreaEffectCloud.java
-@@ -28,6 +28,12 @@
+--- a/net/minecraft/world/entity/AreaEffectCloud.java
++++ b/net/minecraft/world/entity/AreaEffectCloud.java
+@@ -28,6 +28,11 @@
  import net.minecraft.world.level.storage.ValueOutput;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
 +import org.bukkit.craftbukkit.entity.CraftLivingEntity;
-+import org.bukkit.entity.LivingEntity;
 +import org.bukkit.event.entity.EntityRemoveEvent;
 +// CraftBukkit end
 +
- public class EntityAreaEffectCloud extends Entity implements TraceableEntity {
+ public class AreaEffectCloud extends Entity implements TraceableEntity {
  
      private static final int TIME_BETWEEN_APPLICATIONS = 5;
-@@ -212,7 +218,7 @@
+@@ -212,7 +217,7 @@
  
-     private void serverTick(WorldServer worldserver) {
+     private void serverTick(ServerLevel serverlevel) {
          if (this.duration != -1 && this.tickCount - this.waitTime >= this.duration) {
 -            this.discard();
 +            this.discard(EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
          } else {
              boolean flag = this.isWaiting();
              boolean flag1 = this.tickCount < this.waitTime;
-@@ -227,7 +233,7 @@
+@@ -227,7 +232,7 @@
                  if (this.radiusPerTick != 0.0F) {
                      f += this.radiusPerTick;
                      if (f < 0.5F) {
@@ -31,24 +30,24 @@
                          return;
                      }
  
-@@ -249,9 +255,10 @@
-                         List<EntityLiving> list1 = this.level().<EntityLiving>getEntitiesOfClass(EntityLiving.class, this.getBoundingBox());
+@@ -249,9 +254,10 @@
+                         List<LivingEntity> list1 = this.level().<LivingEntity>getEntitiesOfClass(LivingEntity.class, this.getBoundingBox());
  
                          if (!list1.isEmpty()) {
-+                            List<LivingEntity> entities = new java.util.ArrayList<LivingEntity>(); // CraftBukkit
-                             for (EntityLiving entityliving : list1) {
-                                 if (!this.victims.containsKey(entityliving) && entityliving.isAffectedByPotions()) {
++                            List<org.bukkit.entity.LivingEntity> entities = new java.util.ArrayList<>(); // CraftBukkit
+                             for (LivingEntity livingentity : list1) {
+                                 if (!this.victims.containsKey(livingentity) && livingentity.isAffectedByPotions()) {
 -                                    Stream stream = list.stream();
-+                                    Stream<MobEffect> stream = list.stream(); // CraftBukkit - decompile error
++                                    Stream<MobEffectInstance> stream = list.stream(); // CraftBukkit - decompile error
  
-                                     Objects.requireNonNull(entityliving);
-                                     if (!stream.noneMatch(entityliving::canBeAffected)) {
-@@ -260,20 +267,33 @@
+                                     Objects.requireNonNull(livingentity);
+                                     if (!stream.noneMatch(livingentity::canBeAffected)) {
+@@ -260,20 +266,33 @@
                                          double d2 = d0 * d0 + d1 * d1;
  
                                          if (d2 <= (double) (f * f)) {
 +                                            // CraftBukkit start
-+                                            entities.add((LivingEntity) entityliving.getBukkitEntity());
++                                            entities.add((org.bukkit.entity.LivingEntity) livingentity.getBukkitEntity());
 +                                        }
 +                                    }
 +                                }
@@ -56,18 +55,18 @@
 +                            {
 +                                org.bukkit.event.entity.AreaEffectCloudApplyEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callAreaEffectCloudApplyEvent(this, entities);
 +                                if (!event.isCancelled()) {
-+                                    for (LivingEntity entity : event.getAffectedEntities()) {
++                                    for (org.bukkit.entity.LivingEntity entity : event.getAffectedEntities()) {
 +                                        if (entity instanceof CraftLivingEntity) {
-+                                            EntityLiving entityliving = ((CraftLivingEntity) entity).getHandle();
++                                            LivingEntity livingentity = ((CraftLivingEntity) entity).getHandle();
 +                                            // CraftBukkit end
-                                             this.victims.put(entityliving, this.tickCount + this.reapplicationDelay);
+                                             this.victims.put(livingentity, this.tickCount + this.reapplicationDelay);
  
-                                             for (MobEffect mobeffect : list) {
-                                                 if (((MobEffectList) mobeffect.getEffect().value()).isInstantenous()) {
-                                                     ((MobEffectList) mobeffect.getEffect().value()).applyInstantenousEffect(worldserver, this, this.getOwner(), entityliving, mobeffect.getAmplifier(), 0.5D);
+                                             for (MobEffectInstance mobeffectinstance : list) {
+                                                 if (((MobEffect) mobeffectinstance.getEffect().value()).isInstantenous()) {
+                                                     ((MobEffect) mobeffectinstance.getEffect().value()).applyInstantenousEffect(serverlevel, this, this.getOwner(), livingentity, mobeffectinstance.getAmplifier(), 0.5D);
                                                  } else {
--                                                    entityliving.addEffect(new MobEffect(mobeffect), this);
-+                                                    entityliving.addEffect(new MobEffect(mobeffect), this, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD); // CraftBukkit
+-                                                    livingentity.addEffect(new MobEffectInstance(mobeffectinstance), this);
++                                                    livingentity.addEffect(new MobEffectInstance(mobeffectinstance), this, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD); // CraftBukkit
                                                  }
                                              }
  
@@ -79,7 +78,7 @@
                                                      return;
                                                  }
  
-@@ -283,7 +303,7 @@
+@@ -283,7 +302,7 @@
                                              if (this.durationOnUse != 0 && this.duration != -1) {
                                                  this.duration += this.durationOnUse;
                                                  if (this.duration <= 0) {
@@ -88,12 +87,12 @@
                                                      return;
                                                  }
                                              }
-@@ -351,7 +371,7 @@
+@@ -351,7 +370,7 @@
          this.radiusPerTick = valueinput.getFloatOr("RadiusPerTick", 0.0F);
          this.setRadius(valueinput.getFloatOr("Radius", 3.0F));
-         this.owner = EntityReference.<EntityLiving>read(valueinput, "Owner");
--        this.setCustomParticle((ParticleParam) valueinput.read("custom_particle", Particles.CODEC).orElse((Object) null));
-+        this.setCustomParticle((ParticleParam) valueinput.read("custom_particle", Particles.CODEC).orElse(null)); // CraftBukkit - decompile error
+         this.owner = EntityReference.<LivingEntity>read(valueinput, "Owner");
+-        this.setCustomParticle((ParticleOptions) valueinput.read("custom_particle", ParticleTypes.CODEC).orElse((Object) null));
++        this.setCustomParticle((ParticleOptions) valueinput.read("custom_particle", ParticleTypes.CODEC).orElse(null)); // CraftBukkit - decompile error
          this.setPotionContents((PotionContents) valueinput.read("potion_contents", PotionContents.CODEC).orElse(PotionContents.EMPTY));
          this.potionDurationScale = valueinput.getFloatOr("potion_duration_scale", 1.0F);
      }

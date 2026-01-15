@@ -1,5 +1,5 @@
---- a/net/minecraft/world/entity/animal/equine/EntityLlamaTrader.java
-+++ b/net/minecraft/world/entity/animal/equine/EntityLlamaTrader.java
+--- a/net/minecraft/world/entity/animal/equine/TraderLlama.java
++++ b/net/minecraft/world/entity/animal/equine/TraderLlama.java
 @@ -23,6 +23,10 @@
  import net.minecraft.world.level.storage.ValueOutput;
  import org.jspecify.annotations.Nullable;
@@ -8,11 +8,11 @@
 +import org.bukkit.event.entity.EntityRemoveEvent;
 +// CraftBukkit end
 +
- public class EntityLlamaTrader extends EntityLlama {
+ public class TraderLlama extends Llama {
  
      private static final int DEFAULT_DESPAWN_DELAY = 47999;
 @@ -92,7 +96,7 @@
-             this.despawnDelay = this.isLeashedToWanderingTrader() ? ((EntityVillagerTrader) this.getLeashHolder()).getDespawnDelay() - 1 : this.despawnDelay - 1;
+             this.despawnDelay = this.isLeashedToWanderingTrader() ? ((WanderingTrader) this.getLeashHolder()).getDespawnDelay() - 1 : this.despawnDelay - 1;
              if (this.despawnDelay <= 0) {
                  this.removeLeash();
 -                this.discard();
@@ -28,4 +28,4 @@
 +            this.mob.setTarget(this.ownerLastHurtBy, org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_OWNER, true); // CraftBukkit
              Entity entity = this.llama.getLeashHolder();
  
-             if (entity instanceof EntityVillagerTrader) {
+             if (entity instanceof WanderingTrader) {

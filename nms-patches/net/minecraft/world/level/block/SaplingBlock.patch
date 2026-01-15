@@ -1,55 +1,54 @@
---- a/net/minecraft/world/level/block/BlockSapling.java
-+++ b/net/minecraft/world/level/block/BlockSapling.java
-@@ -17,6 +17,15 @@
+--- a/net/minecraft/world/level/block/SaplingBlock.java
++++ b/net/minecraft/world/level/block/SaplingBlock.java
+@@ -17,6 +17,14 @@
+ import net.minecraft.world.phys.shapes.CollisionContext;
  import net.minecraft.world.phys.shapes.VoxelShape;
- import net.minecraft.world.phys.shapes.VoxelShapeCollision;
  
 +// CraftBukkit start
 +import org.bukkit.Location;
 +import org.bukkit.TreeType;
-+import org.bukkit.block.BlockState;
 +import org.bukkit.craftbukkit.block.CapturedBlockState;
 +import org.bukkit.craftbukkit.util.CraftLocation;
 +import org.bukkit.event.world.StructureGrowEvent;
 +// CraftBukkit end
 +
- public class BlockSapling extends VegetationBlock implements IBlockFragilePlantElement {
+ public class SaplingBlock extends VegetationBlock implements BonemealableBlock {
  
-     public static final MapCodec<BlockSapling> CODEC = RecordCodecBuilder.mapCodec((instance) -> {
-@@ -27,6 +36,7 @@
-     public static final BlockStateInteger STAGE = BlockProperties.STAGE;
+     public static final MapCodec<SaplingBlock> CODEC = RecordCodecBuilder.mapCodec((instance) -> {
+@@ -27,6 +35,7 @@
+     public static final IntegerProperty STAGE = BlockStateProperties.STAGE;
      private static final VoxelShape SHAPE = Block.column(12.0D, 0.0D, 12.0D);
-     protected final WorldGenTreeProvider treeGrower;
+     protected final TreeGrower treeGrower;
 +    public static TreeType treeType; // CraftBukkit
  
      @Override
-     public MapCodec<? extends BlockSapling> codec() {
-@@ -56,7 +66,32 @@
-         if ((Integer) iblockdata.getValue(BlockSapling.STAGE) == 0) {
-             worldserver.setBlock(blockposition, (IBlockData) iblockdata.cycle(BlockSapling.STAGE), 260);
+     public MapCodec<? extends SaplingBlock> codec() {
+@@ -56,7 +65,32 @@
+         if ((Integer) blockstate.getValue(SaplingBlock.STAGE) == 0) {
+             serverlevel.setBlock(blockpos, (BlockState) blockstate.cycle(SaplingBlock.STAGE), 260);
          } else {
--            this.treeGrower.growTree(worldserver, worldserver.getChunkSource().getGenerator(), blockposition, iblockdata, randomsource);
+-            this.treeGrower.growTree(serverlevel, serverlevel.getChunkSource().getGenerator(), blockpos, blockstate, randomsource);
 +            // CraftBukkit start
-+            if (worldserver.captureTreeGeneration) {
-+                this.treeGrower.growTree(worldserver, worldserver.getChunkSource().getGenerator(), blockposition, iblockdata, randomsource);
++            if (serverlevel.captureTreeGeneration) {
++                this.treeGrower.growTree(serverlevel, serverlevel.getChunkSource().getGenerator(), blockpos, blockstate, randomsource);
 +            } else {
-+                worldserver.captureTreeGeneration = true;
-+                this.treeGrower.growTree(worldserver, worldserver.getChunkSource().getGenerator(), blockposition, iblockdata, randomsource);
-+                worldserver.captureTreeGeneration = false;
-+                if (worldserver.capturedBlockStates.size() > 0) {
-+                    TreeType treeType = BlockSapling.treeType;
-+                    BlockSapling.treeType = null;
-+                    Location location = CraftLocation.toBukkit(blockposition, worldserver.getWorld());
-+                    java.util.List<BlockState> blocks = new java.util.ArrayList<>(worldserver.capturedBlockStates.values());
-+                    worldserver.capturedBlockStates.clear();
++                serverlevel.captureTreeGeneration = true;
++                this.treeGrower.growTree(serverlevel, serverlevel.getChunkSource().getGenerator(), blockpos, blockstate, randomsource);
++                serverlevel.captureTreeGeneration = false;
++                if (serverlevel.capturedBlockStates.size() > 0) {
++                    TreeType treeType = SaplingBlock.treeType;
++                    SaplingBlock.treeType = null;
++                    Location location = CraftLocation.toBukkit(blockpos, serverlevel.getWorld());
++                    java.util.List<org.bukkit.block.BlockState> blocks = new java.util.ArrayList<>(serverlevel.capturedBlockStates.values());
++                    serverlevel.capturedBlockStates.clear();
 +                    StructureGrowEvent event = null;
 +                    if (treeType != null) {
 +                        event = new StructureGrowEvent(location, treeType, false, null, blocks);
 +                        org.bukkit.Bukkit.getPluginManager().callEvent(event);
 +                    }
 +                    if (event == null || !event.isCancelled()) {
-+                        for (BlockState blockstate : blocks) {
-+                            CapturedBlockState.setBlockState(blockstate);
++                        for (org.bukkit.block.BlockState capturedBlockState : blocks) {
++                            CapturedBlockState.setBlockState(capturedBlockState);
 +                        }
 +                    }
 +                }

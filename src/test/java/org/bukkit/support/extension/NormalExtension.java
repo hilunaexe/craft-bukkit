@@ -4,7 +4,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.core.IRegistryCustom;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.flag.FeatureFlags;
 import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
@@ -48,7 +48,7 @@ public class NormalExtension extends BaseExtension {
                 });
 
 
-        IRegistryCustom registry = mock(withSettings().stubOnly().defaultAnswer(DEFAULT_ANSWER));
+        RegistryAccess registry = mock(withSettings().stubOnly().defaultAnswer(DEFAULT_ANSWER));
         CraftRegistry.setMinecraftRegistry(registry);
     }
 

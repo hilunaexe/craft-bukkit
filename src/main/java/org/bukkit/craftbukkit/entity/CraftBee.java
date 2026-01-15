@@ -1,8 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
 import com.google.common.base.Preconditions;
-import net.minecraft.core.BlockPosition;
-import net.minecraft.world.entity.animal.bee.EntityBee;
+import net.minecraft.core.BlockPos;
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.util.CraftLocation;
@@ -10,13 +9,13 @@ import org.bukkit.entity.Bee;
 
 public class CraftBee extends CraftAnimals implements Bee {
 
-    public CraftBee(CraftServer server, EntityBee entity) {
+    public CraftBee(CraftServer server, net.minecraft.world.entity.animal.bee.Bee entity) {
         super(server, entity);
     }
 
     @Override
-    public EntityBee getHandle() {
-        return (EntityBee) entity;
+    public net.minecraft.world.entity.animal.bee.Bee getHandle() {
+        return (net.minecraft.world.entity.animal.bee.Bee) entity;
     }
 
     @Override
@@ -26,7 +25,7 @@ public class CraftBee extends CraftAnimals implements Bee {
 
     @Override
     public Location getHive() {
-        BlockPosition hive = getHandle().getHivePos();
+        BlockPos hive = getHandle().getHivePos();
         return (hive == null) ? null : CraftLocation.toBukkit(hive, getWorld());
     }
 
@@ -38,7 +37,7 @@ public class CraftBee extends CraftAnimals implements Bee {
 
     @Override
     public Location getFlower() {
-        BlockPosition flower = getHandle().getSavedFlowerPos();
+        BlockPos flower = getHandle().getSavedFlowerPos();
         return (flower == null) ? null : CraftLocation.toBukkit(flower, getWorld());
     }
 

@@ -1,18 +1,18 @@
---- a/net/minecraft/world/level/block/BlockMobSpawner.java
-+++ b/net/minecraft/world/level/block/BlockMobSpawner.java
+--- a/net/minecraft/world/level/block/SpawnerBlock.java
++++ b/net/minecraft/world/level/block/SpawnerBlock.java
 @@ -39,11 +39,19 @@
      @Override
-     protected void spawnAfterBreak(IBlockData iblockdata, WorldServer worldserver, BlockPosition blockposition, ItemStack itemstack, boolean flag) {
-         super.spawnAfterBreak(iblockdata, worldserver, blockposition, itemstack, flag);
+     protected void spawnAfterBreak(BlockState blockstate, ServerLevel serverlevel, BlockPos blockpos, ItemStack itemstack, boolean flag) {
+         super.spawnAfterBreak(blockstate, serverlevel, blockpos, itemstack, flag);
 +        // CraftBukkit start - Delegate to getExpDrop
 +    }
 +
 +    @Override
-+    public int getExpDrop(IBlockData iblockdata, WorldServer worldserver, BlockPosition blockposition, ItemStack itemstack, boolean flag) {
++    public int getExpDrop(BlockState blockstate, ServerLevel serverlevel, BlockPos blockpos, ItemStack itemstack, boolean flag) {
          if (flag) {
-             int i = 15 + worldserver.random.nextInt(15) + worldserver.random.nextInt(15);
+             int i = 15 + serverlevel.random.nextInt(15) + serverlevel.random.nextInt(15);
  
--            this.popExperience(worldserver, blockposition, i);
+-            this.popExperience(serverlevel, blockpos, i);
 +            // this.popExperience(worldserver, blockposition, i);
 +            return i;
          }

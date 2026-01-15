@@ -4,11 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.WorldServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.attribute.EnvironmentAttributeSystem;
-import net.minecraft.world.entity.ai.gossip.Reputation;
-import net.minecraft.world.entity.ai.gossip.ReputationType;
-import net.minecraft.world.entity.npc.villager.EntityVillager;
+import net.minecraft.world.entity.ai.gossip.GossipContainer;
+import net.minecraft.world.entity.ai.gossip.GossipType;
 import net.minecraft.world.flag.FeatureFlags;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -52,10 +51,10 @@ public class VillagerTest {
         assertEquals(23, villager.getReputation(uuid, Villager.ReputationType.MINOR_POSITIVE), "addReputation should increase value by given amount");
         assertEquals(30, villager.getReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE), "addReputation should increase value by given amount");
 
-        villager.addReputation(uuid, Villager.ReputationType.MINOR_POSITIVE, ReputationType.MINOR_POSITIVE.max);
-        villager.addReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE, ReputationType.MINOR_NEGATIVE.max);
-        assertEquals(ReputationType.MINOR_POSITIVE.max, villager.getReputation(uuid, Villager.ReputationType.MINOR_POSITIVE), "addReputation should not exceed maximum value");
-        assertEquals(ReputationType.MINOR_NEGATIVE.max, villager.getReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE), "addReputation should not exceed maximum value");
+        villager.addReputation(uuid, Villager.ReputationType.MINOR_POSITIVE, GossipType.MINOR_POSITIVE.max);
+        villager.addReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE, GossipType.MINOR_NEGATIVE.max);
+        assertEquals(GossipType.MINOR_POSITIVE.max, villager.getReputation(uuid, Villager.ReputationType.MINOR_POSITIVE), "addReputation should not exceed maximum value");
+        assertEquals(GossipType.MINOR_NEGATIVE.max, villager.getReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE), "addReputation should not exceed maximum value");
     }
 
     @Test
@@ -69,7 +68,7 @@ public class VillagerTest {
         assertEquals(15, villager.getReputation(uuid, Villager.ReputationType.MINOR_POSITIVE), "removeReputation should decrease value by given amount");
         assertEquals(8, villager.getReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE), "removeReputation should decrease value by given amount");
 
-        villager.removeReputation(uuid, Villager.ReputationType.MINOR_POSITIVE, 15 - Reputation.DISCARD_THRESHOLD + 1);
+        villager.removeReputation(uuid, Villager.ReputationType.MINOR_POSITIVE, 15 - GossipContainer.DISCARD_THRESHOLD + 1);
         villager.removeReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE, Integer.MAX_VALUE);
         assertEquals(0, villager.getReputation(uuid, Villager.ReputationType.MINOR_POSITIVE), "removeReputation should cause reputation removal if value drops below discard threshold");
         assertEquals(0, villager.getReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE), "removeReputation should cause reputation removal if value drops below discard threshold");
@@ -86,20 +85,20 @@ public class VillagerTest {
         assertEquals(5, villager.getReputation(uuid, Villager.ReputationType.MINOR_POSITIVE), "setReputation should set value to given amount");
         assertEquals(2, villager.getReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE), "setReputation should set value to given amount");
 
-        villager.setReputation(uuid, Villager.ReputationType.MINOR_POSITIVE, Reputation.DISCARD_THRESHOLD - 1);
+        villager.setReputation(uuid, Villager.ReputationType.MINOR_POSITIVE, GossipContainer.DISCARD_THRESHOLD - 1);
         villager.setReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE, Integer.MIN_VALUE);
         assertEquals(0, villager.getReputation(uuid, Villager.ReputationType.MINOR_POSITIVE), "setReputation should cause reputation removal if value drops below discard threshold");
         assertEquals(0, villager.getReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE), "setReputation should cause reputation removal if value drops below discard threshold");
 
-        villager.setReputation(uuid, Villager.ReputationType.MINOR_POSITIVE, ReputationType.MINOR_POSITIVE.max + 1);
+        villager.setReputation(uuid, Villager.ReputationType.MINOR_POSITIVE, GossipType.MINOR_POSITIVE.max + 1);
         villager.setReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE, Integer.MAX_VALUE);
-        assertEquals(ReputationType.MINOR_POSITIVE.max, villager.getReputation(uuid, Villager.ReputationType.MINOR_POSITIVE), "setReputation should be clamped to reputation type maximum value");
-        assertEquals(ReputationType.MINOR_NEGATIVE.max, villager.getReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE), "setReputation should be clamped to reputation type maximum value");
+        assertEquals(GossipType.MINOR_POSITIVE.max, villager.getReputation(uuid, Villager.ReputationType.MINOR_POSITIVE), "setReputation should be clamped to reputation type maximum value");
+        assertEquals(GossipType.MINOR_NEGATIVE.max, villager.getReputation(uuid, Villager.ReputationType.MINOR_NEGATIVE), "setReputation should be clamped to reputation type maximum value");
     }
 
     private static Villager createVillager() {
         World world = mock(withSettings().stubOnly());
-        WorldServer worldServer = mock(withSettings().stubOnly());
+        ServerLevel worldServer = mock(withSettings().stubOnly());
         when(worldServer.getMinecraftWorld()).thenReturn(worldServer);
         when(worldServer.enabledFeatures()).thenReturn(FeatureFlags.VANILLA_SET);
         when(worldServer.registryAccess()).thenReturn(CraftRegistry.getMinecraftRegistry());
@@ -109,7 +108,7 @@ public class VillagerTest {
         when(worldServer.getServer()).thenReturn(server);
         Location location = new Location(world, 0, 0, 0, 0, 0);
         CraftEntityTypes.SpawnData spawnData = new CraftEntityTypes.SpawnData(worldServer, location, false, false);
-        EntityVillager entityVillager = (EntityVillager) CraftEntityTypes.getEntityTypeData(EntityType.VILLAGER).spawnFunction().apply(spawnData);
+        net.minecraft.world.entity.npc.villager.Villager entityVillager = (net.minecraft.world.entity.npc.villager.Villager) CraftEntityTypes.getEntityTypeData(EntityType.VILLAGER).spawnFunction().apply(spawnData);
         return (Villager) entityVillager.getBukkitEntity();
     }
 }

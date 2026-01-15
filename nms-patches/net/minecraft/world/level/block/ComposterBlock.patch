@@ -1,7 +1,7 @@
---- a/net/minecraft/world/level/block/BlockComposter.java
-+++ b/net/minecraft/world/level/block/BlockComposter.java
+--- a/net/minecraft/world/level/block/ComposterBlock.java
++++ b/net/minecraft/world/level/block/ComposterBlock.java
 @@ -41,6 +41,11 @@
- import net.minecraft.world.phys.shapes.VoxelShapes;
+ import net.minecraft.world.phys.shapes.VoxelShape;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
@@ -9,81 +9,81 @@
 +import org.bukkit.craftbukkit.util.DummyGeneratorAccess;
 +// CraftBukkit end
 +
- public class BlockComposter extends Block implements IInventoryHolder {
+ public class ComposterBlock extends Block implements WorldlyContainerHolder {
  
-     public static final MapCodec<BlockComposter> CODEC = simpleCodec(BlockComposter::new);
+     public static final MapCodec<ComposterBlock> CODEC = simpleCodec(ComposterBlock::new);
 @@ -276,7 +281,14 @@
-         int i = (Integer) iblockdata.getValue(BlockComposter.LEVEL);
+         int i = (Integer) blockstate.getValue(ComposterBlock.LEVEL);
  
-         if (i < 7 && BlockComposter.COMPOSTABLES.containsKey(itemstack.getItem())) {
--            IBlockData iblockdata1 = addItem(entity, iblockdata, worldserver, blockposition, itemstack);
+         if (i < 7 && ComposterBlock.COMPOSTABLES.containsKey(itemstack.getItem())) {
+-            BlockState blockstate1 = addItem(entity, blockstate, serverlevel, blockpos, itemstack);
 +            // CraftBukkit start
-+            double rand = worldserver.getRandom().nextDouble();
-+            IBlockData iblockdata1 = addItem(entity, iblockdata, DummyGeneratorAccess.INSTANCE, blockposition, itemstack, rand);
-+            if (iblockdata == iblockdata1 || !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, blockposition, iblockdata1)) {
-+                return iblockdata;
++            double rand = serverlevel.getRandom().nextDouble();
++            BlockState blockstate1 = addItem(entity, blockstate, DummyGeneratorAccess.INSTANCE, blockpos, itemstack, rand);
++            if (blockstate == blockstate1 || !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, blockpos, blockstate1)) {
++                return blockstate;
 +            }
-+            iblockdata1 = addItem(entity, iblockdata, worldserver, blockposition, itemstack, rand);
++            blockstate1 = addItem(entity, blockstate, serverlevel, blockpos, itemstack, rand);
 +            // CraftBukkit end
  
              itemstack.shrink(1);
-             return iblockdata1;
+             return blockstate1;
 @@ -286,6 +298,14 @@
      }
  
-     public static IBlockData extractProduce(Entity entity, IBlockData iblockdata, World world, BlockPosition blockposition) {
+     public static BlockState extractProduce(Entity entity, BlockState blockstate, Level level, BlockPos blockpos) {
 +        // CraftBukkit start
-+        if (entity != null && !(entity instanceof EntityHuman)) {
-+            IBlockData iblockdata1 = empty(entity, iblockdata, DummyGeneratorAccess.INSTANCE, blockposition);
-+            if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, blockposition, iblockdata1)) {
-+                return iblockdata;
++        if (entity != null && !(entity instanceof Player)) {
++            BlockState blockstate1 = empty(entity, blockstate, DummyGeneratorAccess.INSTANCE, blockpos);
++            if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, blockpos, blockstate1)) {
++                return blockstate;
 +            }
 +        }
 +        // CraftBukkit end
-         if (!world.isClientSide()) {
-             Vec3D vec3d = Vec3D.atLowerCornerWithOffset(blockposition, 0.5D, 1.01D, 0.5D).offsetRandomXZ(world.random, 0.7F);
-             EntityItem entityitem = new EntityItem(world, vec3d.x(), vec3d.y(), vec3d.z(), new ItemStack(Items.BONE_MEAL));
+         if (!level.isClientSide()) {
+             Vec3 vec3 = Vec3.atLowerCornerWithOffset(blockpos, 0.5D, 1.01D, 0.5D).offsetRandomXZ(level.random, 0.7F);
+             ItemEntity itementity = new ItemEntity(level, vec3.x(), vec3.y(), vec3.z(), new ItemStack(Items.BONE_MEAL));
 @@ -309,10 +329,16 @@
      }
  
-     static IBlockData addItem(@Nullable Entity entity, IBlockData iblockdata, GeneratorAccess generatoraccess, BlockPosition blockposition, ItemStack itemstack) {
+     private static BlockState addItem(@Nullable Entity entity, BlockState blockstate, LevelAccessor levelaccessor, BlockPos blockpos, ItemStack itemstack) {
 +        // CraftBukkit start
-+        return addItem(entity, iblockdata, generatoraccess, blockposition, itemstack, generatoraccess.getRandom().nextDouble());
++        return addItem(entity, blockstate, levelaccessor, blockpos, itemstack, levelaccessor.getRandom().nextDouble());
 +    }
 +
-+    static IBlockData addItem(@Nullable Entity entity, IBlockData iblockdata, GeneratorAccess generatoraccess, BlockPosition blockposition, ItemStack itemstack, double rand) {
++    private static BlockState addItem(@Nullable Entity entity, BlockState blockstate, LevelAccessor levelaccessor, BlockPos blockpos, ItemStack itemstack, double rand) {
 +        // CraftBukkit end
-         int i = (Integer) iblockdata.getValue(BlockComposter.LEVEL);
-         float f = BlockComposter.COMPOSTABLES.getFloat(itemstack.getItem());
+         int i = (Integer) blockstate.getValue(ComposterBlock.LEVEL);
+         float f = ComposterBlock.COMPOSTABLES.getFloat(itemstack.getItem());
  
--        if ((i != 0 || f <= 0.0F) && generatoraccess.getRandom().nextDouble() >= (double) f) {
+-        if ((i != 0 || f <= 0.0F) && levelaccessor.getRandom().nextDouble() >= (double) f) {
 +        if ((i != 0 || f <= 0.0F) && rand >= (double) f) {
-             return iblockdata;
+             return blockstate;
          } else {
              int j = i + 1;
 @@ -361,13 +387,15 @@
-     public IWorldInventory getContainer(IBlockData iblockdata, GeneratorAccess generatoraccess, BlockPosition blockposition) {
-         int i = (Integer) iblockdata.getValue(BlockComposter.LEVEL);
+     public WorldlyContainer getContainer(BlockState blockstate, LevelAccessor levelaccessor, BlockPos blockpos) {
+         int i = (Integer) blockstate.getValue(ComposterBlock.LEVEL);
  
--        return (IWorldInventory) (i == 8 ? new BlockComposter.ContainerOutput(iblockdata, generatoraccess, blockposition, new ItemStack(Items.BONE_MEAL)) : (i < 7 ? new BlockComposter.ContainerInput(iblockdata, generatoraccess, blockposition) : new BlockComposter.ContainerEmpty()));
+-        return (WorldlyContainer) (i == 8 ? new ComposterBlock.OutputContainer(blockstate, levelaccessor, blockpos, new ItemStack(Items.BONE_MEAL)) : (i < 7 ? new ComposterBlock.InputContainer(blockstate, levelaccessor, blockpos) : new ComposterBlock.EmptyContainer()));
 +        // CraftBukkit - empty generatoraccess, blockposition
-+        return (IWorldInventory) (i == 8 ? new BlockComposter.ContainerOutput(iblockdata, generatoraccess, blockposition, new ItemStack(Items.BONE_MEAL)) : (i < 7 ? new BlockComposter.ContainerInput(iblockdata, generatoraccess, blockposition) : new BlockComposter.ContainerEmpty(generatoraccess, blockposition)));
++        return (WorldlyContainer) (i == 8 ? new ComposterBlock.OutputContainer(blockstate, levelaccessor, blockpos, new ItemStack(Items.BONE_MEAL)) : (i < 7 ? new ComposterBlock.InputContainer(blockstate, levelaccessor, blockpos) : new ComposterBlock.EmptyContainer(levelaccessor, blockpos)));
      }
  
-     public static class ContainerEmpty extends InventorySubcontainer implements IWorldInventory {
+     public static class EmptyContainer extends SimpleContainer implements WorldlyContainer {
  
--        public ContainerEmpty() {
-+        public ContainerEmpty(GeneratorAccess generatoraccess, BlockPosition blockposition) { // CraftBukkit
+-        public EmptyContainer() {
++        public EmptyContainer(LevelAccessor levelaccessor, BlockPos blockpos) { // CraftBukkit
              super(0);
-+            this.bukkitOwner = new CraftBlockInventoryHolder(generatoraccess, blockposition, this); // CraftBukkit
++            this.bukkitOwner = new CraftBlockInventoryHolder(levelaccessor, blockpos, this); // CraftBukkit
          }
  
          @Override
 @@ -398,6 +426,7 @@
-             this.state = iblockdata;
-             this.level = generatoraccess;
-             this.pos = blockposition;
-+            this.bukkitOwner = new CraftBlockInventoryHolder(generatoraccess, blockposition, this); // CraftBukkit
+             this.state = blockstate;
+             this.level = levelaccessor;
+             this.pos = blockpos;
++            this.bukkitOwner = new CraftBlockInventoryHolder(levelaccessor, blockpos, this); // CraftBukkit
          }
  
          @Override
@@ -93,7 +93,7 @@
          public void setChanged() {
 +            // CraftBukkit start - allow putting items back (eg cancelled InventoryMoveItemEvent)
 +            if (this.isEmpty()) {
-             BlockComposter.empty((Entity) null, this.state, this.level, this.pos);
+             ComposterBlock.empty((Entity) null, this.state, this.level, this.pos);
              this.changed = true;
 +            } else {
 +                this.level.setBlock(this.pos, this.state, 3);
@@ -105,9 +105,9 @@
  
 @@ -436,6 +472,7 @@
  
-         public ContainerInput(IBlockData iblockdata, GeneratorAccess generatoraccess, BlockPosition blockposition) {
+         public InputContainer(BlockState blockstate, LevelAccessor levelaccessor, BlockPos blockpos) {
              super(1);
-+            this.bukkitOwner = new CraftBlockInventoryHolder(generatoraccess, blockposition, this); // CraftBukkit
-             this.state = iblockdata;
-             this.level = generatoraccess;
-             this.pos = blockposition;
++            this.bukkitOwner = new CraftBlockInventoryHolder(levelaccessor, blockpos, this); // CraftBukkit
+             this.state = blockstate;
+             this.level = levelaccessor;
+             this.pos = blockpos;

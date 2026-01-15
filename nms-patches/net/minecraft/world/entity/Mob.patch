@@ -1,5 +1,5 @@
---- a/net/minecraft/world/entity/EntityInsentient.java
-+++ b/net/minecraft/world/entity/EntityInsentient.java
+--- a/net/minecraft/world/entity/Mob.java
++++ b/net/minecraft/world/entity/Mob.java
 @@ -92,6 +92,23 @@
  import net.minecraft.world.ticks.ContainerSingleItem;
  import org.jspecify.annotations.Nullable;
@@ -21,17 +21,17 @@
 +import org.bukkit.inventory.InventoryHolder;
 +// CraftBukkit end
 +
- public abstract class EntityInsentient extends EntityLiving implements EquipmentUser, Leashable, Targeting {
+ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUser, Leashable {
  
-     private static final DataWatcherObject<Byte> DATA_MOB_FLAGS_ID = DataWatcher.<Byte>defineId(EntityInsentient.class, DataWatcherRegistry.BYTE);
+     private static final EntityDataAccessor<Byte> DATA_MOB_FLAGS_ID = SynchedEntityData.<Byte>defineId(Mob.class, EntityDataSerializers.BYTE);
 @@ -139,6 +156,8 @@
-     private BlockPosition homePosition;
+     private BlockPos homePosition;
      private int homeRadius;
  
 +    public boolean aware = true; // CraftBukkit
 +
-     protected EntityInsentient(EntityTypes<? extends EntityInsentient> entitytypes, World world) {
-         super(entitytypes, world);
+     protected Mob(EntityType<? extends Mob> entitytype, Level level) {
+         super(entitytype, level);
          this.dropChances = DropChances.DEFAULT;
 @@ -162,6 +181,12 @@
  
@@ -45,32 +45,32 @@
 +
      protected void registerGoals() {}
  
-     public static AttributeProvider.Builder createMobAttributes() {
+     public static AttributeSupplier.Builder createMobAttributes() {
 @@ -263,11 +288,42 @@
      }
  
-     protected final @Nullable EntityLiving getTargetFromBrain() {
--        return (EntityLiving) this.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse((Object) null);
-+        return (EntityLiving) this.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null); // CraftBukkit - decompile error
+     protected final @Nullable LivingEntity getTargetFromBrain() {
+-        return (LivingEntity) this.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse((Object) null);
++        return (LivingEntity) this.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null); // CraftBukkit - decompile error
      }
  
-     public void setTarget(@Nullable EntityLiving entityliving) {
+     public void setTarget(@Nullable LivingEntity livingentity) {
 +        // CraftBukkit start - fire event
-+        setTarget(entityliving, EntityTargetEvent.TargetReason.UNKNOWN, true);
++        setTarget(livingentity, EntityTargetEvent.TargetReason.UNKNOWN, true);
 +    }
 +
-+    public boolean setTarget(EntityLiving entityliving, EntityTargetEvent.TargetReason reason, boolean fireEvent) {
-+        if (getTarget() == entityliving) return false;
++    public boolean setTarget(LivingEntity livingentity, EntityTargetEvent.TargetReason reason, boolean fireEvent) {
++        if (getTarget() == livingentity) return false;
 +        if (fireEvent) {
-+            if (reason == EntityTargetEvent.TargetReason.UNKNOWN && getTarget() != null && entityliving == null) {
++            if (reason == EntityTargetEvent.TargetReason.UNKNOWN && getTarget() != null && livingentity == null) {
 +                reason = getTarget().isAlive() ? EntityTargetEvent.TargetReason.FORGOT_TARGET : EntityTargetEvent.TargetReason.TARGET_DIED;
 +            }
 +            if (reason == EntityTargetEvent.TargetReason.UNKNOWN) {
 +                this.level().getCraftServer().getLogger().log(java.util.logging.Level.WARNING, "Unknown target reason, please report on the issue tracker", new Exception());
 +            }
 +            CraftLivingEntity ctarget = null;
-+            if (entityliving != null) {
-+                ctarget = (CraftLivingEntity) entityliving.getBukkitEntity();
++            if (livingentity != null) {
++                ctarget = (CraftLivingEntity) livingentity.getBukkitEntity();
 +            }
 +            EntityTargetLivingEntityEvent event = new EntityTargetLivingEntityEvent(this.getBukkitEntity(), ctarget, reason);
 +            this.level().getCraftServer().getPluginManager().callEvent(event);
@@ -79,12 +79,12 @@
 +            }
 +
 +            if (event.getTarget() != null) {
-+                entityliving = ((CraftLivingEntity) event.getTarget()).getHandle();
++                livingentity = ((CraftLivingEntity) event.getTarget()).getHandle();
 +            } else {
-+                entityliving = null;
++                livingentity = null;
 +            }
 +        }
-         this.target = entityliving;
+         this.target = livingentity;
 +        return true;
 +        // CraftBukkit end
      }
@@ -95,7 +95,7 @@
      }
  
 +    // CraftBukkit start - Add delegate method
-+    public SoundEffect getAmbientSound0() {
++    public SoundEvent getAmbientSound0() {
 +        return getAmbientSound();
 +    }
 +    // CraftBukkit end
@@ -141,33 +141,33 @@
      @Override
 @@ -551,20 +626,26 @@
  
-     protected void pickUpItem(WorldServer worldserver, EntityItem entityitem) {
-         ItemStack itemstack = entityitem.getItem();
--        ItemStack itemstack1 = this.equipItemIfPossible(worldserver, itemstack.copy());
-+        ItemStack itemstack1 = this.equipItemIfPossible(worldserver, itemstack.copy(), entityitem); // CraftBukkit - add item
+     protected void pickUpItem(ServerLevel serverlevel, ItemEntity itementity) {
+         ItemStack itemstack = itementity.getItem();
+-        ItemStack itemstack1 = this.equipItemIfPossible(serverlevel, itemstack.copy());
++        ItemStack itemstack1 = this.equipItemIfPossible(serverlevel, itemstack.copy(), itementity); // CraftBukkit - add item
  
          if (!itemstack1.isEmpty()) {
-             this.onItemPickup(entityitem);
-             this.take(entityitem, itemstack1.getCount());
+             this.onItemPickup(itementity);
+             this.take(itementity, itemstack1.getCount());
              itemstack.shrink(itemstack1.getCount());
              if (itemstack.isEmpty()) {
--                entityitem.discard();
-+                entityitem.discard(EntityRemoveEvent.Cause.PICKUP); // CraftBukkit - add Bukkit remove cause
+-                itementity.discard();
++                itementity.discard(EntityRemoveEvent.Cause.PICKUP); // CraftBukkit - add Bukkit remove cause
              }
          }
  
      }
  
-     public ItemStack equipItemIfPossible(WorldServer worldserver, ItemStack itemstack) {
+     public ItemStack equipItemIfPossible(ServerLevel serverlevel, ItemStack itemstack) {
 +        // CraftBukkit start - add item
-+        return this.equipItemIfPossible(worldserver, itemstack, null);
++        return this.equipItemIfPossible(serverlevel, itemstack, null);
 +    }
 +
-+    public ItemStack equipItemIfPossible(WorldServer worldserver, ItemStack itemstack, EntityItem entityitem) {
++    public ItemStack equipItemIfPossible(ServerLevel serverlevel, ItemStack itemstack, ItemEntity itementity) {
 +        // CraftBukkit end
-         EnumItemSlot enumitemslot = this.getEquipmentSlotForItem(itemstack);
+         EquipmentSlot equipmentslot = this.getEquipmentSlotForItem(itemstack);
  
-         if (!this.isEquippableInSlot(itemstack, enumitemslot)) {
+         if (!this.isEquippableInSlot(itemstack, equipmentslot)) {
 @@ -579,11 +660,19 @@
                  flag = itemstack1.isEmpty();
              }
@@ -175,24 +175,24 @@
 -            if (flag && this.canHoldItem(itemstack)) {
 +            // CraftBukkit start
 +            boolean canPickup = flag && this.canHoldItem(itemstack);
-+            if (entityitem != null) {
-+                canPickup = !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, entityitem, 0, !canPickup).isCancelled();
++            if (itementity != null) {
++                canPickup = !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, itementity, 0, !canPickup).isCancelled();
 +            }
 +            if (canPickup) {
 +                // CraftBukkit end
-                 double d0 = (double) this.dropChances.byEquipment(enumitemslot);
+                 double d0 = (double) this.dropChances.byEquipment(equipmentslot);
  
                  if (!itemstack1.isEmpty() && (double) Math.max(this.random.nextFloat() - 0.1F, 0.0F) < d0) {
 +                    this.forceDrops = true; // CraftBukkit
-                     this.spawnAtLocation(worldserver, itemstack1);
+                     this.spawnAtLocation(serverlevel, itemstack1);
 +                    this.forceDrops = false; // CraftBukkit
                  }
  
-                 ItemStack itemstack2 = enumitemslot.limit(itemstack);
+                 ItemStack itemstack2 = equipmentslot.limit(itemstack);
 @@ -690,7 +779,7 @@
      @Override
      public void checkDespawn() {
-         if (this.level().getDifficulty() == EnumDifficulty.PEACEFUL && !this.getType().isAllowedInPeaceful()) {
+         if (this.level().getDifficulty() == Difficulty.PEACEFUL && !this.getType().isAllowedInPeaceful()) {
 -            this.discard();
 +            this.discard(EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
          } else if (!this.isPersistenceRequired() && !this.requiresCustomPersistence()) {
@@ -220,12 +220,12 @@
      protected final void serverAiStep() {
          ++this.noActionTime;
 +        if (!this.aware) return; // CraftBukkit
-         GameProfilerFiller gameprofilerfiller = Profiler.get();
+         ProfilerFiller profilerfiller = Profiler.get();
  
-         gameprofilerfiller.push("sensing");
+         profilerfiller.push("sensing");
 @@ -900,6 +990,51 @@
-             public boolean stillValid(EntityHuman entityhuman) {
-                 return entityhuman.getVehicle() == EntityInsentient.this || entityhuman.isWithinEntityInteractionRange((Entity) EntityInsentient.this, 4.0D);
+             public boolean stillValid(Player player) {
+                 return player.getVehicle() == Mob.this || player.isWithinEntityInteractionRange((Entity) Mob.this, 4.0D);
              }
 +
 +            // CraftBukkit start - add fields and methods
@@ -264,12 +264,12 @@
 +
 +            @Override
 +            public InventoryHolder getOwner() {
-+                return (InventoryHolder) EntityInsentient.this.getBukkitEntity();
++                return (InventoryHolder) Mob.this.getBukkitEntity();
 +            }
 +
 +            @Override
 +            public Location getLocation() {
-+                return EntityInsentient.this.getBukkitEntity().getLocation();
++                return Mob.this.getBukkitEntity().getLocation();
 +            }
 +            // CraftBukkit end
          };
@@ -277,29 +277,29 @@
  
 @@ -1192,7 +1327,7 @@
  
-         if (item instanceof ItemMonsterEgg itemmonsteregg) {
-             if (this.level() instanceof WorldServer) {
--                Optional<EntityInsentient> optional = itemmonsteregg.spawnOffspringFromSpawnEgg(entityhuman, this, this.getType(), (WorldServer) this.level(), this.position(), itemstack);
-+                Optional<EntityInsentient> optional = itemmonsteregg.spawnOffspringFromSpawnEgg(entityhuman, this, (EntityTypes<? extends EntityInsentient>) this.getType(), (WorldServer) this.level(), this.position(), itemstack); // CraftBukkit - decompile error
+         if (item instanceof SpawnEggItem spawneggitem) {
+             if (this.level() instanceof ServerLevel) {
+-                Optional<Mob> optional = spawneggitem.spawnOffspringFromSpawnEgg(player, this, this.getType(), (ServerLevel) this.level(), this.position(), itemstack);
++                Optional<Mob> optional = spawneggitem.spawnOffspringFromSpawnEgg(player, this, (EntityType<? extends Mob>) this.getType(), (ServerLevel) this.level(), this.position(), itemstack); // CraftBukkit - decompile error
  
-                 optional.ifPresent((entityinsentient) -> {
-                     this.onOffspringSpawnedFromEgg(entityhuman, entityinsentient);
+                 optional.ifPresent((mob) -> {
+                     this.onOffspringSpawnedFromEgg(player, mob);
 @@ -1264,6 +1399,12 @@
      }
  
-     public <T extends EntityInsentient> @Nullable T convertTo(EntityTypes<T> entitytypes, ConversionParams conversionparams, EntitySpawnReason entityspawnreason, ConversionParams.a<T> conversionparams_a) {
+     public <T extends Mob> @Nullable T convertTo(EntityType<T> entitytype, ConversionParams conversionparams, EntitySpawnReason entityspawnreason, ConversionParams.AfterConversion<T> conversionparams_afterconversion) {
 +        // CraftBukkit start
-+        return this.convertTo(entitytypes, conversionparams, entityspawnreason, conversionparams_a, EntityTransformEvent.TransformReason.UNKNOWN, CreatureSpawnEvent.SpawnReason.DEFAULT);
++        return this.convertTo(entitytype, conversionparams, entityspawnreason, conversionparams_afterconversion, EntityTransformEvent.TransformReason.UNKNOWN, CreatureSpawnEvent.SpawnReason.DEFAULT);
 +    }
 +
-+    public <T extends EntityInsentient> @Nullable T convertTo(EntityTypes<T> entitytypes, ConversionParams conversionparams, EntitySpawnReason entityspawnreason, ConversionParams.a<T> conversionparams_a, EntityTransformEvent.TransformReason transformReason, CreatureSpawnEvent.SpawnReason spawnReason) {
++    public <T extends Mob> @Nullable T convertTo(EntityType<T> entitytype, ConversionParams conversionparams, EntitySpawnReason entityspawnreason, ConversionParams.AfterConversion<T> conversionparams_afterconversion, EntityTransformEvent.TransformReason transformReason, CreatureSpawnEvent.SpawnReason spawnReason) {
 +        // CraftBukkit end
          if (this.isRemoved()) {
              return null;
          } else {
 @@ -1276,14 +1417,26 @@
-                 conversionparams_a.finalizeConversion(t0);
-                 World world = this.level();
+                 conversionparams_afterconversion.finalizeConversion(t0);
+                 Level level = this.level();
  
 +                // CraftBukkit start
 +                if (transformReason == null) {
@@ -313,11 +313,11 @@
 +
 +                conversionparams.type().postConvert(this, t0, conversionparams);
 +                // CraftBukkit end
-                 if (world instanceof WorldServer) {
-                     WorldServer worldserver = (WorldServer) world;
+                 if (level instanceof ServerLevel) {
+                     ServerLevel serverlevel = (ServerLevel) level;
  
--                    worldserver.addFreshEntity(t0);
-+                    worldserver.addFreshEntity(t0, spawnReason); // CraftBukkit
+-                    serverlevel.addFreshEntity(t0);
++                    serverlevel.addFreshEntity(t0, spawnReason); // CraftBukkit
                  }
  
                  if (conversionparams.type().shouldDiscardAfterConversion()) {
@@ -329,14 +329,14 @@
 @@ -1292,7 +1445,13 @@
      }
  
-     public <T extends EntityInsentient> @Nullable T convertTo(EntityTypes<T> entitytypes, ConversionParams conversionparams, ConversionParams.a<T> conversionparams_a) {
--        return (T) this.convertTo(entitytypes, conversionparams, EntitySpawnReason.CONVERSION, conversionparams_a);
+     public <T extends Mob> @Nullable T convertTo(EntityType<T> entitytype, ConversionParams conversionparams, ConversionParams.AfterConversion<T> conversionparams_afterconversion) {
+-        return (T) this.convertTo(entitytype, conversionparams, EntitySpawnReason.CONVERSION, conversionparams_afterconversion);
 +        // CraftBukkit start
-+        return (T) this.convertTo(entitytypes, conversionparams, conversionparams_a, EntityTransformEvent.TransformReason.UNKNOWN, CreatureSpawnEvent.SpawnReason.DEFAULT);
++        return (T) this.convertTo(entitytype, conversionparams, conversionparams_afterconversion, EntityTransformEvent.TransformReason.UNKNOWN, CreatureSpawnEvent.SpawnReason.DEFAULT);
 +    }
 +
-+    public <T extends EntityInsentient> @Nullable T convertTo(EntityTypes<T> entitytypes, ConversionParams conversionparams, ConversionParams.a<T> conversionparams_a, EntityTransformEvent.TransformReason transformReason, CreatureSpawnEvent.SpawnReason spawnReason) {
-+        return (T) this.convertTo(entitytypes, conversionparams, EntitySpawnReason.CONVERSION, conversionparams_a, transformReason, spawnReason);
++    public <T extends Mob> @Nullable T convertTo(EntityType<T> entitytype, ConversionParams conversionparams, ConversionParams.AfterConversion<T> conversionparams_afterconversion, EntityTransformEvent.TransformReason transformReason, CreatureSpawnEvent.SpawnReason spawnReason) {
++        return (T) this.convertTo(entitytype, conversionparams, EntitySpawnReason.CONVERSION, conversionparams_afterconversion, transformReason, spawnReason);
 +        // CraftBukkit end
      }
  

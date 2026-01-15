@@ -1,7 +1,7 @@
---- a/net/minecraft/world/entity/animal/dolphin/EntityDolphin.java
-+++ b/net/minecraft/world/entity/animal/dolphin/EntityDolphin.java
+--- a/net/minecraft/world/entity/animal/dolphin/Dolphin.java
++++ b/net/minecraft/world/entity/animal/dolphin/Dolphin.java
 @@ -64,8 +64,20 @@
- import net.minecraft.world.phys.Vec3D;
+ import net.minecraft.world.phys.Vec3;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
@@ -10,7 +10,7 @@
 +import org.bukkit.event.entity.EntityRemoveEvent;
 +// CraftBukkit end
 +
- public class EntityDolphin extends AgeableWaterCreature {
+ public class Dolphin extends AgeableWaterCreature {
  
 +    // CraftBukkit start - SPIGOT-6907: re-implement LivingEntity#setMaximumAir()
 +    @Override
@@ -18,10 +18,10 @@
 +        return TOTAL_AIR_SUPPLY;
 +    }
 +    // CraftBukkit end
-     private static final DataWatcherObject<Boolean> GOT_FISH = DataWatcher.<Boolean>defineId(EntityDolphin.class, DataWatcherRegistry.BOOLEAN);
-     private static final DataWatcherObject<Integer> MOISTNESS_LEVEL = DataWatcher.<Integer>defineId(EntityDolphin.class, DataWatcherRegistry.INT);
-     static final PathfinderTargetCondition SWIM_WITH_PLAYER_TARGETING = PathfinderTargetCondition.forNonCombat().range(10.0D).ignoreLineOfSight();
-@@ -185,7 +197,7 @@
+     private static final EntityDataAccessor<Boolean> GOT_FISH = SynchedEntityData.<Boolean>defineId(Dolphin.class, EntityDataSerializers.BOOLEAN);
+     private static final EntityDataAccessor<Integer> MOISTNESS_LEVEL = SynchedEntityData.<Integer>defineId(Dolphin.class, EntityDataSerializers.INT);
+     private static final TargetingConditions SWIM_WITH_PLAYER_TARGETING = TargetingConditions.forNonCombat().range(10.0D).ignoreLineOfSight();
+@@ -184,7 +196,7 @@
  
      @Override
      public int getMaxAirSupply() {
@@ -30,40 +30,40 @@
      }
  
      @Override
-@@ -219,11 +231,17 @@
-             ItemStack itemstack = entityitem.getItem();
+@@ -218,11 +230,17 @@
+             ItemStack itemstack = itementity.getItem();
  
              if (this.canHoldItem(itemstack)) {
 +                // CraftBukkit start - call EntityPickupItemEvent
-+                if (CraftEventFactory.callEntityPickupItemEvent(this, entityitem, 0, false).isCancelled()) {
++                if (CraftEventFactory.callEntityPickupItemEvent(this, itementity, 0, false).isCancelled()) {
 +                    return;
 +                }
-+                itemstack = entityitem.getItem(); // CraftBukkit- update ItemStack from event
++                itemstack = itementity.getItem(); // CraftBukkit- update ItemStack from event
 +                // CraftBukkit start
-                 this.onItemPickup(entityitem);
-                 this.setItemSlot(EnumItemSlot.MAINHAND, itemstack);
-                 this.setGuaranteedDrop(EnumItemSlot.MAINHAND);
-                 this.take(entityitem, itemstack.getCount());
--                entityitem.discard();
-+                entityitem.discard(EntityRemoveEvent.Cause.PICKUP); // CraftBukkit - add Bukkit remove cause
+                 this.onItemPickup(itementity);
+                 this.setItemSlot(EquipmentSlot.MAINHAND, itemstack);
+                 this.setGuaranteedDrop(EquipmentSlot.MAINHAND);
+                 this.take(itementity, itemstack.getCount());
+-                itementity.discard();
++                itementity.discard(EntityRemoveEvent.Cause.PICKUP); // CraftBukkit - add Bukkit remove cause
              }
          }
  
-@@ -454,7 +472,7 @@
+@@ -453,7 +471,7 @@
  
          @Override
          public void start() {
--            this.player.addEffect(new MobEffect(MobEffects.DOLPHINS_GRACE, 100), this.dolphin);
-+            this.player.addEffect(new MobEffect(MobEffects.DOLPHINS_GRACE, 100), this.dolphin, EntityPotionEffectEvent.Cause.DOLPHIN); // CraftBukkit
+-            this.player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 100), this.dolphin);
++            this.player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 100), this.dolphin, EntityPotionEffectEvent.Cause.DOLPHIN); // CraftBukkit
          }
  
          @Override
-@@ -473,7 +491,7 @@
+@@ -472,7 +490,7 @@
              }
  
              if (this.player.isSwimming() && this.player.level().random.nextInt(6) == 0) {
--                this.player.addEffect(new MobEffect(MobEffects.DOLPHINS_GRACE, 100), this.dolphin);
-+                this.player.addEffect(new MobEffect(MobEffects.DOLPHINS_GRACE, 100), this.dolphin, EntityPotionEffectEvent.Cause.DOLPHIN); // CraftBukkit
+-                this.player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 100), this.dolphin);
++                this.player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 100), this.dolphin, EntityPotionEffectEvent.Cause.DOLPHIN); // CraftBukkit
              }
  
          }

@@ -1,14 +1,14 @@
---- a/net/minecraft/world/entity/projectile/hurtingprojectile/EntityFireball.java
-+++ b/net/minecraft/world/entity/projectile/hurtingprojectile/EntityFireball.java
+--- a/net/minecraft/world/entity/projectile/hurtingprojectile/AbstractHurtingProjectile.java
++++ b/net/minecraft/world/entity/projectile/hurtingprojectile/AbstractHurtingProjectile.java
 @@ -18,11 +18,17 @@
- import net.minecraft.world.phys.Vec3D;
+ import net.minecraft.world.phys.Vec3;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
 +import org.bukkit.event.entity.EntityRemoveEvent;
 +// CraftBukkit end
 +
- public abstract class EntityFireball extends IProjectile {
+ public abstract class AbstractHurtingProjectile extends Projectile {
  
      public static final double INITAL_ACCELERATION_POWER = 0.1D;
      public static final double DEFLECTION_SCALE = 0.5D;
@@ -16,14 +16,14 @@
 +    public float bukkitYield = 1; // CraftBukkit
 +    public boolean isIncendiary = true; // CraftBukkit
  
-     protected EntityFireball(EntityTypes<? extends EntityFireball> entitytypes, World world) {
-         super(entitytypes, world);
+     protected AbstractHurtingProjectile(EntityType<? extends AbstractHurtingProjectile> entitytype, Level level) {
+         super(entitytype, level);
 @@ -90,12 +96,12 @@
              }
  
-             if (movingobjectposition.getType() != MovingObjectPosition.EnumMovingObjectType.MISS && this.isAlive()) {
--                this.hitTargetOrDeflectSelf(movingobjectposition);
-+                this.preHitTargetOrDeflectSelf(movingobjectposition); // CraftBukkit - projectile hit event
+             if (hitresult.getType() != HitResult.Type.MISS && this.isAlive()) {
+-                this.hitTargetOrDeflectSelf(hitresult);
++                this.preHitTargetOrDeflectSelf(hitresult); // CraftBukkit - projectile hit event
              }
  
              this.createParticleTrail();

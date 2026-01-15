@@ -1,9 +1,9 @@
 package org.bukkit.craftbukkit.util;
 
 import static org.junit.jupiter.api.Assertions.*;
-import net.minecraft.network.chat.IChatBaseComponent;
-import net.minecraft.network.chat.IChatMutableComponent;
-import net.minecraft.network.chat.contents.LiteralContents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.contents.PlainTextContents;
 import org.bukkit.support.environment.Normal;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +35,7 @@ public class CraftChatMessageTest {
         testString("§0Foo!§0\\n§0\\n§0Bar\n", true);
 
         // dont retain line returns multiple components
-        IChatBaseComponent[] components = CraftChatMessage.fromString("Hello§0\n§rFoo\n§5Test");
+        Component[] components = CraftChatMessage.fromString("Hello§0\n§rFoo\n§5Test");
         assertEquals(3, components.length, "Has 3 components");
         assertEquals("Hello§0", CraftChatMessage.fromComponent(components[0]));
         assertEquals(/*§r*/"Foo", CraftChatMessage.fromComponent(components[1]));
@@ -62,8 +62,8 @@ public class CraftChatMessageTest {
         testPlainString("Link to www.spigotmc.org ...");
     }
 
-    private IChatBaseComponent create(String txt, String... rest) {
-        IChatMutableComponent cmp = CraftChatMessage.fromString(txt, false)[0].copy();
+    private Component create(String txt, String... rest) {
+        MutableComponent cmp = CraftChatMessage.fromString(txt, false)[0].copy();
         for (String s : rest) {
             cmp.append(CraftChatMessage.fromString(s, true)[0]);
         }
@@ -84,32 +84,32 @@ public class CraftChatMessageTest {
     }
 
     private void testString(String input, String expected, boolean keepNewLines) {
-        IChatBaseComponent cmp = CraftChatMessage.fromString(input, keepNewLines)[0];
+        Component cmp = CraftChatMessage.fromString(input, keepNewLines)[0];
         String actual = CraftChatMessage.fromComponent(cmp);
         assertEquals(expected, actual, "\nComponent: " + cmp + "\n");
     }
 
     private void testPlainString(String expected) {
-        IChatBaseComponent component = CraftChatMessage.fromString(expected, false, true)[0];
+        Component component = CraftChatMessage.fromString(expected, false, true)[0];
         String actual = CraftChatMessage.fromComponent(component);
         assertEquals(expected, actual, "fromComponent does not match input: " + component);
         assertFalse(containsNonPlainComponent(component), "Non-plain component: " + component);
     }
 
-    private boolean containsNonPlainComponent(IChatBaseComponent component) {
-        for (IChatBaseComponent c : component) {
-            if (c.getContents() != LiteralContents.EMPTY && !(c.getContents() instanceof LiteralContents)) {
+    private boolean containsNonPlainComponent(Component component) {
+        for (Component c : component) {
+            if (c.getContents() != PlainTextContents.EMPTY && !(c.getContents() instanceof PlainTextContents)) {
                 return true;
             }
         }
         return false;
     }
 
-    private void testComponent(String expected, IChatBaseComponent cmp) {
+    private void testComponent(String expected, Component cmp) {
         String actual = CraftChatMessage.fromComponent(cmp);
         assertEquals(expected, actual, "\nComponent: " + cmp + "\n");
 
-        IChatBaseComponent expectedCmp = CraftChatMessage.fromString(expected, true)[0];
+        Component expectedCmp = CraftChatMessage.fromString(expected, true)[0];
         String actualExpectedCmp = CraftChatMessage.fromComponent(expectedCmp);
         assertEquals(expected, actualExpectedCmp, "\nComponent: " + expectedCmp + "\n");
     }

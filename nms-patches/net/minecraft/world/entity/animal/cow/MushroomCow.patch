@@ -1,7 +1,7 @@
---- a/net/minecraft/world/entity/animal/cow/EntityMushroomCow.java
-+++ b/net/minecraft/world/entity/animal/cow/EntityMushroomCow.java
+--- a/net/minecraft/world/entity/animal/cow/MushroomCow.java
++++ b/net/minecraft/world/entity/animal/cow/MushroomCow.java
 @@ -51,6 +51,13 @@
- import net.minecraft.world.level.storage.loot.LootTables;
+ import net.minecraft.world.level.storage.loot.BuiltInLootTables;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
@@ -11,34 +11,34 @@
 +import org.bukkit.event.entity.EntityTransformEvent;
 +// CraftBukkit end
 +
- public class EntityMushroomCow extends AbstractCow implements IShearable {
+ public class MushroomCow extends AbstractCow implements Shearable {
  
-     private static final DataWatcherObject<Integer> DATA_TYPE = DataWatcher.<Integer>defineId(EntityMushroomCow.class, DataWatcherRegistry.INT);
+     private static final EntityDataAccessor<Integer> DATA_TYPE = SynchedEntityData.<Integer>defineId(MushroomCow.class, EntityDataSerializers.INT);
 @@ -126,6 +133,11 @@
-             if (world instanceof WorldServer) {
-                 WorldServer worldserver = (WorldServer) world;
+             if (level instanceof ServerLevel) {
+                 ServerLevel serverlevel = (ServerLevel) level;
  
 +                // CraftBukkit start
-+                if (!CraftEventFactory.handlePlayerShearEntityEvent(entityhuman, this, itemstack, enumhand)) {
-+                    return EnumInteractionResult.PASS;
++                if (!CraftEventFactory.handlePlayerShearEntityEvent(player, this, itemstack, interactionhand)) {
++                    return InteractionResult.PASS;
 +                }
 +                // CraftBukkit end
-                 this.shear(worldserver, SoundCategory.PLAYERS, itemstack);
-                 this.gameEvent(GameEvent.SHEAR, entityhuman);
-                 itemstack.hurtAndBreak(1, entityhuman, enumhand.asEquipmentSlot());
+                 this.shear(serverlevel, SoundSource.PLAYERS, itemstack);
+                 this.gameEvent(GameEvent.SHEAR, player);
+                 itemstack.hurtAndBreak(1, player, interactionhand.asEquipmentSlot());
 @@ -168,11 +180,19 @@
-             worldserver.sendParticles(Particles.EXPLOSION, this.getX(), this.getY(0.5D), this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-             this.dropFromShearingLootTable(worldserver, LootTables.SHEAR_MOOSHROOM, itemstack, (worldserver1, itemstack1) -> {
+             serverlevel.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY(0.5D), this.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+             this.dropFromShearingLootTable(serverlevel, BuiltInLootTables.SHEAR_MOOSHROOM, itemstack, (serverlevel1, itemstack1) -> {
                  for (int i = 0; i < itemstack1.getCount(); ++i) {
--                    worldserver1.addFreshEntity(new EntityItem(this.level(), this.getX(), this.getY(1.0D), this.getZ(), itemstack1.copyWithCount(1)));
+-                    serverlevel1.addFreshEntity(new ItemEntity(this.level(), this.getX(), this.getY(1.0D), this.getZ(), itemstack1.copyWithCount(1)));
 +                    // CraftBukkit start
-+                    EntityItem entityitem = new EntityItem(this.level(), this.getX(), this.getY(1.0D), this.getZ(), itemstack1.copyWithCount(1));
-+                    EntityDropItemEvent event = new EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) entityitem.getBukkitEntity());
++                    ItemEntity itementity = new ItemEntity(this.level(), this.getX(), this.getY(1.0D), this.getZ(), itemstack1.copyWithCount(1));
++                    EntityDropItemEvent event = new EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) itementity.getBukkitEntity());
 +                    Bukkit.getPluginManager().callEvent(event);
 +                    if (event.isCancelled()) {
 +                        continue;
 +                    }
-+                    worldserver1.addFreshEntity(entityitem);
++                    serverlevel1.addFreshEntity(itementity);
 +                    // CraftBukkit end
                  }
  
@@ -51,7 +51,7 @@
 @@ -191,7 +211,7 @@
      protected void readAdditionalSaveData(ValueInput valueinput) {
          super.readAdditionalSaveData(valueinput);
-         this.setVariant((EntityMushroomCow.Type) valueinput.read("Type", EntityMushroomCow.Type.CODEC).orElse(EntityMushroomCow.Type.DEFAULT));
+         this.setVariant((MushroomCow.Variant) valueinput.read("Type", MushroomCow.Variant.CODEC).orElse(MushroomCow.Variant.DEFAULT));
 -        this.stewEffects = (SuspiciousStewEffects) valueinput.read("stew_effects", SuspiciousStewEffects.CODEC).orElse((Object) null);
 +        this.stewEffects = (SuspiciousStewEffects) valueinput.read("stew_effects", SuspiciousStewEffects.CODEC).orElse(null); // CraftBukkit - decompile error
      }

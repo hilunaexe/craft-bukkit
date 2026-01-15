@@ -1,5 +1,5 @@
---- a/net/minecraft/world/inventory/ContainerAnvil.java
-+++ b/net/minecraft/world/inventory/ContainerAnvil.java
+--- a/net/minecraft/world/inventory/AnvilMenu.java
++++ b/net/minecraft/world/inventory/AnvilMenu.java
 @@ -21,6 +21,10 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
@@ -8,7 +8,7 @@
 +import org.bukkit.craftbukkit.inventory.view.CraftAnvilView;
 +// CraftBukkit end
 +
- public class ContainerAnvil extends ContainerAnvilAbstract {
+ public class AnvilMenu extends ItemCombinerMenu {
  
      public static final int INPUT_SLOT = 0;
 @@ -44,6 +48,11 @@
@@ -21,14 +21,14 @@
 +    private CraftAnvilView bukkitEntity;
 +    // CraftBukkit end
  
-     public ContainerAnvil(int i, PlayerInventory playerinventory) {
-         this(i, playerinventory, ContainerAccess.NULL);
+     public AnvilMenu(int i, Inventory inventory) {
+         this(i, inventory, ContainerLevelAccess.NULL);
 @@ -71,7 +80,7 @@
  
      @Override
-     protected boolean mayPickup(EntityHuman entityhuman, boolean flag) {
--        return (entityhuman.hasInfiniteMaterials() || entityhuman.experienceLevel >= this.cost.get()) && this.cost.get() > 0;
-+        return (entityhuman.hasInfiniteMaterials() || entityhuman.experienceLevel >= this.cost.get()) && this.cost.get() > ContainerAnvil.DEFAULT_DENIED_COST && flag; // CraftBukkit - allow cost 0 like a free item
+     protected boolean mayPickup(Player player, boolean flag) {
+-        return (player.hasInfiniteMaterials() || player.experienceLevel >= this.cost.get()) && this.cost.get() > 0;
++        return (player.hasInfiniteMaterials() || player.experienceLevel >= this.cost.get()) && this.cost.get() > AnvilMenu.DEFAULT_DENIED_COST && flag; // CraftBukkit - allow cost 0 like a free item
      }
  
      @Override
@@ -38,9 +38,9 @@
  
 -        this.cost.set(0);
 +        this.cost.set(DEFAULT_DENIED_COST); // CraftBukkit - use a variable for set a cost for denied item
-         if (entityhuman instanceof EntityPlayer entityplayer) {
-             if (!UtilColor.isBlank(this.itemName) && !this.inputSlots.getItem(0).getHoverName().getString().equals(this.itemName)) {
-                 entityplayer.getTextFilter().processStreamMessage(this.itemName);
+         if (player instanceof ServerPlayer serverplayer) {
+             if (!StringUtil.isBlank(this.itemName) && !this.inputSlots.getItem(0).getHoverName().getString().equals(this.itemName)) {
+                 serverplayer.getTextFilter().processStreamMessage(this.itemName);
 @@ -145,8 +154,8 @@
                      int l = Math.min(itemstack1.getDamageValue(), itemstack1.getMaxDamage() / 4);
  
@@ -93,7 +93,7 @@
              }
  
 @@ -285,12 +294,13 @@
-                 EnchantmentManager.setEnchantments(itemstack1, itemenchantments_a.toImmutable());
+                 EnchantmentHelper.setEnchantments(itemstack1, itemenchantments_mutable.toImmutable());
              }
  
 -            this.resultSlots.setItem(0, itemstack1);

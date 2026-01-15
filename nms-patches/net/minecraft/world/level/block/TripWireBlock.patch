@@ -1,23 +1,23 @@
---- a/net/minecraft/world/level/block/BlockTripwire.java
-+++ b/net/minecraft/world/level/block/BlockTripwire.java
+--- a/net/minecraft/world/level/block/TripWireBlock.java
++++ b/net/minecraft/world/level/block/TripWireBlock.java
 @@ -29,6 +29,8 @@
+ import net.minecraft.world.phys.shapes.CollisionContext;
  import net.minecraft.world.phys.shapes.VoxelShape;
- import net.minecraft.world.phys.shapes.VoxelShapeCollision;
  
 +import org.bukkit.event.entity.EntityInteractEvent; // CraftBukkit
 +
- public class BlockTripwire extends Block {
+ public class TripWireBlock extends Block {
  
-     public static final MapCodec<BlockTripwire> CODEC = RecordCodecBuilder.mapCodec((instance) -> {
+     public static final MapCodec<TripWireBlock> CODEC = RecordCodecBuilder.mapCodec((instance) -> {
 @@ -166,6 +168,40 @@
              }
          }
  
 +        // CraftBukkit start - Call interact even when triggering connected tripwire
-+        if (flag != flag1 && flag1 && (Boolean)iblockdata.getValue(ATTACHED)) {
-+            org.bukkit.World bworld = world.getWorld();
-+            org.bukkit.plugin.PluginManager manager = world.getCraftServer().getPluginManager();
-+            org.bukkit.block.Block block = bworld.getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ());
++        if (flag != flag1 && flag1 && (Boolean)blockstate.getValue(ATTACHED)) {
++            org.bukkit.World bworld = level.getWorld();
++            org.bukkit.plugin.PluginManager manager = level.getCraftServer().getPluginManager();
++            org.bukkit.block.Block block = bworld.getBlockAt(blockpos.getX(), blockpos.getY(), blockpos.getZ());
 +            boolean allowed = false;
 +
 +            // If all of the events are cancelled block the tripwire trigger, else allow
@@ -25,8 +25,8 @@
 +                if (object != null) {
 +                    org.bukkit.event.Cancellable cancellable;
 +
-+                    if (object instanceof EntityHuman) {
-+                        cancellable = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent((EntityHuman) object, org.bukkit.event.block.Action.PHYSICAL, blockposition, null, null, null);
++                    if (object instanceof Player) {
++                        cancellable = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent((Player) object, org.bukkit.event.block.Action.PHYSICAL, blockpos, null, null, null);
 +                    } else if (object instanceof Entity) {
 +                        cancellable = new EntityInteractEvent(((Entity) object).getBukkitEntity(), block);
 +                        manager.callEvent((EntityInteractEvent) cancellable);
@@ -48,5 +48,5 @@
 +        // CraftBukkit end
 +
          if (flag1 != flag) {
-             iblockdata = (IBlockData) iblockdata.setValue(BlockTripwire.POWERED, flag1);
-             world.setBlock(blockposition, iblockdata, 3);
+             blockstate = (BlockState) blockstate.setValue(TripWireBlock.POWERED, flag1);
+             level.setBlock(blockpos, blockstate, 3);

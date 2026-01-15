@@ -1,26 +1,25 @@
---- a/net/minecraft/world/inventory/ContainerStonecutter.java
-+++ b/net/minecraft/world/inventory/ContainerStonecutter.java
-@@ -18,6 +18,13 @@
- import net.minecraft.world.level.World;
+--- a/net/minecraft/world/inventory/StonecutterMenu.java
++++ b/net/minecraft/world/inventory/StonecutterMenu.java
+@@ -18,6 +18,12 @@
+ import net.minecraft.world.level.Level;
  import net.minecraft.world.level.block.Blocks;
  
 +// CraftBukkit start
 +import org.bukkit.Location;
 +import org.bukkit.craftbukkit.inventory.CraftInventoryStonecutter;
 +import org.bukkit.craftbukkit.inventory.view.CraftStonecutterView;
-+import org.bukkit.entity.Player;
 +// CraftBukkit end
 +
- public class ContainerStonecutter extends Container {
+ public class StonecutterMenu extends AbstractContainerMenu {
  
      public static final int INPUT_SLOT = 0;
-@@ -37,6 +44,21 @@
-     Runnable slotUpdateListener;
-     public final IInventory container;
-     final InventoryCraftResult resultContainer;
+@@ -37,6 +43,21 @@
+     private Runnable slotUpdateListener;
+     public final Container container;
+     private final ResultContainer resultContainer;
 +    // CraftBukkit start
 +    private CraftStonecutterView bukkitEntity = null;
-+    private Player player;
++    private org.bukkit.entity.Player player;
 +
 +    @Override
 +    public CraftStonecutterView getBukkitView() {
@@ -34,35 +33,35 @@
 +    }
 +    // CraftBukkit end
  
-     public ContainerStonecutter(int i, PlayerInventory playerinventory) {
-         this(i, playerinventory, ContainerAccess.NULL);
-@@ -56,6 +78,13 @@
-                 ContainerStonecutter.this.slotsChanged(this);
-                 ContainerStonecutter.this.slotUpdateListener.run();
+     public StonecutterMenu(int i, Inventory inventory) {
+         this(i, inventory, ContainerLevelAccess.NULL);
+@@ -56,6 +77,13 @@
+                 StonecutterMenu.this.slotsChanged(this);
+                 StonecutterMenu.this.slotUpdateListener.run();
              }
 +
 +            // CraftBukkit start
 +            @Override
 +            public Location getLocation() {
-+                return containeraccess.getLocation();
++                return containerlevelaccess.getLocation();
 +            }
 +            // CraftBukkit end
          };
-         this.resultContainer = new InventoryCraftResult();
-         this.access = containeraccess;
-@@ -95,6 +124,7 @@
+         this.resultContainer = new ResultContainer();
+         this.access = containerlevelaccess;
+@@ -95,6 +123,7 @@
          });
-         this.addStandardInventorySlots(playerinventory, 8, 84);
+         this.addStandardInventorySlots(inventory, 8, 84);
          this.addDataSlot(this.selectedRecipeIndex);
-+        player = (Player) playerinventory.player.getBukkitEntity(); // CraftBukkit
++        player = (org.bukkit.entity.Player) inventory.player.getBukkitEntity(); // CraftBukkit
      }
  
      public int getSelectedRecipeIndex() {
-@@ -115,6 +145,7 @@
+@@ -115,6 +144,7 @@
  
      @Override
-     public boolean stillValid(EntityHuman entityhuman) {
+     public boolean stillValid(Player player) {
 +        if (!this.checkReachable) return true; // CraftBukkit
-         return stillValid(this.access, entityhuman, Blocks.STONECUTTER);
+         return stillValid(this.access, player, Blocks.STONECUTTER);
      }
  

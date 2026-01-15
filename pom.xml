@@ -4,7 +4,7 @@
     <groupId>org.bukkit</groupId>
     <artifactId>craftbukkit</artifactId>
     <packaging>jar</packaging>
-    <version>1.21.11-R0.1-SNAPSHOT</version>
+    <version>1.21.11-R0.2-SNAPSHOT</version>
     <name>CraftBukkit</name>
     <url>https://www.spigotmc.org/</url>
 
@@ -479,12 +479,25 @@
                         <goals>
                             <goal>remap</goal>
                         </goals>
-                        <id>remap-members</id>
+                        <id>remap-obf</id>
                         <configuration>
                             <useProjectDependencies>false</useProjectDependencies>
-                            <logFile>${project.build.directory}/server.txt</logFile>
-                            <srgIn>org.spigotmc:minecraft-server:${project.version}:csrg:maps-spigot-members</srgIn>
+                            <srgIn>org.spigotmc:minecraft-server:${project.version}:txt:maps-mojang</srgIn>
                             <reverse>true</reverse>
+                            <remappedArtifactAttached>true</remappedArtifactAttached>
+                            <remappedClassifierName>remapped-obf</remappedClassifierName>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>remap</goal>
+                        </goals>
+                        <id>remap-spigot</id>
+                        <configuration>
+                            <useProjectDependencies>false</useProjectDependencies>
+                            <inputFile>${project.build.directory}/${project.artifactId}-${project.version}-remapped-obf.jar</inputFile>
+                            <srgIn>org.spigotmc:minecraft-server:${project.version}:csrg:maps-spigot</srgIn>
                         </configuration>
                     </execution>
                 </executions>
@@ -504,6 +517,7 @@
                             <algorithms>
                                 <algorithm>SHA-256</algorithm>
                             </algorithms>
+                            <excludeClassifiers>remapped-obf</excludeClassifiers>
                             <quiet>true</quiet>
                             <scopes>
                                 <scope>compile</scope>
@@ -616,20 +630,6 @@
                         <groupId>net.md-5</groupId>
                         <artifactId>specialsource-maven-plugin</artifactId>
                         <executions>
-                            <execution>
-                                <phase>verify</phase>
-                                <goals>
-                                    <goal>remap</goal>
-                                </goals>
-                                <id>remap-obf</id>
-                                <configuration>
-                                    <useProjectDependencies>false</useProjectDependencies>
-                                    <srgIn>org.spigotmc:minecraft-server:${project.version}:csrg:maps-spigot</srgIn>
-                                    <reverse>true</reverse>
-                                    <remappedArtifactAttached>true</remappedArtifactAttached>
-                                    <remappedClassifierName>remapped-obf</remappedClassifierName>
-                                </configuration>
-                            </execution>
                             <execution>
                                 <phase>verify</phase>
                                 <goals>

@@ -1,22 +1,22 @@
---- a/net/minecraft/world/item/ItemEnderPearl.java
-+++ b/net/minecraft/world/item/ItemEnderPearl.java
+--- a/net/minecraft/world/item/EnderpearlItem.java
++++ b/net/minecraft/world/item/EnderpearlItem.java
 @@ -24,10 +24,17 @@
-     public EnumInteractionResult use(World world, EntityHuman entityhuman, EnumHand enumhand) {
-         ItemStack itemstack = entityhuman.getItemInHand(enumhand);
+     public InteractionResult use(Level level, Player player, InteractionHand interactionhand) {
+         ItemStack itemstack = player.getItemInHand(interactionhand);
  
--        world.playSound((Entity) null, entityhuman.getX(), entityhuman.getY(), entityhuman.getZ(), SoundEffects.ENDER_PEARL_THROW, SoundCategory.NEUTRAL, 0.5F, 0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F));
-         if (world instanceof WorldServer worldserver) {
--            IProjectile.spawnProjectileFromRotation(EntityEnderPearl::new, worldserver, itemstack, entityhuman, 0.0F, ItemEnderPearl.PROJECTILE_SHOOT_POWER, 1.0F);
+-        level.playSound((Entity) null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
+         if (level instanceof ServerLevel serverlevel) {
+-            Projectile.spawnProjectileFromRotation(ThrownEnderpearl::new, serverlevel, itemstack, player, 0.0F, EnderpearlItem.PROJECTILE_SHOOT_POWER, 1.0F);
 +            // CraftBukkit start
-+            if (IProjectile.spawnProjectileFromRotation(EntityEnderPearl::new, worldserver, itemstack, entityhuman, 0.0F, ItemEnderPearl.PROJECTILE_SHOOT_POWER, 1.0F).isRemoved()) {
-+                if (entityhuman instanceof net.minecraft.server.level.EntityPlayer) {
-+                    ((net.minecraft.server.level.EntityPlayer) entityhuman).getBukkitEntity().updateInventory();
++            if (Projectile.spawnProjectileFromRotation(ThrownEnderpearl::new, serverlevel, itemstack, player, 0.0F, EnderpearlItem.PROJECTILE_SHOOT_POWER, 1.0F).isRemoved()) {
++                if (player instanceof net.minecraft.server.level.ServerPlayer) {
++                    ((net.minecraft.server.level.ServerPlayer) player).getBukkitEntity().updateInventory();
 +                }
-+                return EnumInteractionResult.FAIL;
++                return InteractionResult.FAIL;
 +            }
          }
-+        world.playSound((Entity) null, entityhuman.getX(), entityhuman.getY(), entityhuman.getZ(), SoundEffects.ENDER_PEARL_THROW, SoundCategory.NEUTRAL, 0.5F, 0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F));
++        level.playSound((Entity) null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
 +        // CraftBukkit end
  
-         entityhuman.awardStat(StatisticList.ITEM_USED.get(this));
-         itemstack.consume(1, entityhuman);
+         player.awardStat(Stats.ITEM_USED.get(this));
+         itemstack.consume(1, player);

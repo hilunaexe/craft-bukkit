@@ -1,13 +1,11 @@
---- a/net/minecraft/world/level/block/BlockEnderPortal.java
-+++ b/net/minecraft/world/level/block/BlockEnderPortal.java
-@@ -29,6 +29,19 @@
- import net.minecraft.world.phys.shapes.VoxelShapeCollision;
+--- a/net/minecraft/world/level/block/EndPortalBlock.java
++++ b/net/minecraft/world/level/block/EndPortalBlock.java
+@@ -29,6 +29,17 @@
+ import net.minecraft.world.phys.shapes.VoxelShape;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
-+import java.util.List;
-+import net.minecraft.server.level.EntityPlayer;
-+import net.minecraft.world.level.dimension.WorldDimension;
++import net.minecraft.world.level.dimension.LevelStem;
 +import org.bukkit.Location;
 +import org.bukkit.craftbukkit.CraftWorld;
 +import org.bukkit.craftbukkit.event.CraftPortalEvent;
@@ -17,63 +15,63 @@
 +import org.bukkit.event.player.PlayerTeleportEvent;
 +// CraftBukkit end
 +
- public class BlockEnderPortal extends BlockTileEntity implements Portal {
+ public class EndPortalBlock extends BaseEntityBlock implements Portal {
  
-     public static final MapCodec<BlockEnderPortal> CODEC = simpleCodec(BlockEnderPortal::new);
-@@ -61,6 +74,10 @@
+     public static final MapCodec<EndPortalBlock> CODEC = simpleCodec(EndPortalBlock::new);
+@@ -61,6 +72,10 @@
      @Override
-     protected void entityInside(IBlockData iblockdata, World world, BlockPosition blockposition, Entity entity, InsideBlockEffectApplier insideblockeffectapplier, boolean flag) {
+     protected void entityInside(BlockState blockstate, Level level, BlockPos blockpos, Entity entity, InsideBlockEffectApplier insideblockeffectapplier, boolean flag) {
          if (entity.canUsePortal(false)) {
 +            // CraftBukkit start - Entity in portal
-+            EntityPortalEnterEvent event = new EntityPortalEnterEvent(entity.getBukkitEntity(), new org.bukkit.Location(world.getWorld(), blockposition.getX(), blockposition.getY(), blockposition.getZ()));
-+            world.getCraftServer().getPluginManager().callEvent(event);
++            EntityPortalEnterEvent event = new EntityPortalEnterEvent(entity.getBukkitEntity(), new org.bukkit.Location(level.getWorld(), blockpos.getX(), blockpos.getY(), blockpos.getZ()));
++            level.getCraftServer().getPluginManager().callEvent(event);
 +            // CraftBukkit end
-             if (!world.isClientSide() && world.dimension() == World.END && entity instanceof EntityPlayer) {
-                 EntityPlayer entityplayer = (EntityPlayer) entity;
+             if (!level.isClientSide() && level.dimension() == Level.END && entity instanceof ServerPlayer) {
+                 ServerPlayer serverplayer = (ServerPlayer) entity;
  
-@@ -78,14 +95,16 @@
+@@ -78,14 +93,16 @@
      @Override
-     public @Nullable TeleportTransition getPortalDestination(WorldServer worldserver, Entity entity, BlockPosition blockposition) {
-         WorldData.a worlddata_a = worldserver.getRespawnData();
--        ResourceKey<World> resourcekey = worldserver.dimension();
--        boolean flag = resourcekey == World.END;
+     public @Nullable TeleportTransition getPortalDestination(ServerLevel serverlevel, Entity entity, BlockPos blockpos) {
+         LevelData.RespawnData leveldata_respawndata = serverlevel.getRespawnData();
+-        ResourceKey<Level> resourcekey = serverlevel.dimension();
+-        boolean flag = resourcekey == Level.END;
 +        // CraftBukkit start - SPIGOT-6152: send back to main overworld in custom ends
-+        ResourceKey<WorldDimension> resourcekey = worldserver.getTypeKey();
-+        boolean flag = resourcekey == WorldDimension.END;
++        ResourceKey<LevelStem> resourcekey = serverlevel.getTypeKey();
++        boolean flag = resourcekey == LevelStem.END;
 +        // CraftBukkit end
-         ResourceKey<World> resourcekey1 = flag ? worlddata_a.dimension() : World.END;
-         BlockPosition blockposition1 = flag ? worlddata_a.pos() : WorldServer.END_SPAWN_POINT;
-         WorldServer worldserver1 = worldserver.getServer().getLevel(resourcekey1);
+         ResourceKey<Level> resourcekey1 = flag ? leveldata_respawndata.dimension() : Level.END;
+         BlockPos blockpos1 = flag ? leveldata_respawndata.pos() : ServerLevel.END_SPAWN_POINT;
+         ServerLevel serverlevel1 = serverlevel.getServer().getLevel(resourcekey1);
  
-         if (worldserver1 == null) {
+         if (serverlevel1 == null) {
 -            return null;
 +            return new TeleportTransition(PlayerTeleportEvent.TeleportCause.END_PORTAL); // CraftBukkit- always fire event in case plugins wish to change it
          } else {
-             Vec3D vec3d = blockposition1.getBottomCenter();
+             Vec3 vec3 = blockpos1.getBottomCenter();
              float f;
-@@ -93,7 +112,7 @@
+@@ -93,7 +110,7 @@
              Set<Relative> set;
  
              if (!flag) {
--                EndPlatformFeature.createEndPlatform(worldserver1, BlockPosition.containing(vec3d).below(), true);
-+                EndPlatformFeature.createEndPlatform(worldserver1, BlockPosition.containing(vec3d).below(), true, entity); // CraftBukkit
-                 f = EnumDirection.WEST.toYRot();
+-                EndPlatformFeature.createEndPlatform(serverlevel1, BlockPos.containing(vec3).below(), true);
++                EndPlatformFeature.createEndPlatform(serverlevel1, BlockPos.containing(vec3).below(), true, entity); // CraftBukkit
+                 f = Direction.WEST.toYRot();
                  f1 = 0.0F;
                  set = Relative.union(Relative.DELTA, Set.of(Relative.X_ROT));
-@@ -107,13 +126,21 @@
-                 if (entity instanceof EntityPlayer) {
-                     EntityPlayer entityplayer = (EntityPlayer) entity;
+@@ -107,13 +124,21 @@
+                 if (entity instanceof ServerPlayer) {
+                     ServerPlayer serverplayer = (ServerPlayer) entity;
  
--                    return entityplayer.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
-+                    return entityplayer.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING, PlayerRespawnEvent.RespawnReason.END_PORTAL); // CraftBukkit
+-                    return serverplayer.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
++                    return serverplayer.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING, PlayerRespawnEvent.RespawnReason.END_PORTAL); // CraftBukkit
                  }
  
-                 vec3d = entity.adjustSpawnLocation(worldserver1, blockposition1).getBottomCenter();
+                 vec3 = entity.adjustSpawnLocation(serverlevel1, blockpos1).getBottomCenter();
              }
  
--            return new TeleportTransition(worldserver1, vec3d, Vec3D.ZERO, f, f1, set, TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
+-            return new TeleportTransition(serverlevel1, vec3, Vec3.ZERO, f, f1, set, TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
 +            // CraftBukkit start
-+            CraftPortalEvent event = entity.callPortalEvent(entity, CraftLocation.toBukkit(vec3d, worldserver1.getWorld(), f, f1), PlayerTeleportEvent.TeleportCause.END_PORTAL, 0, 0);
++            CraftPortalEvent event = entity.callPortalEvent(entity, CraftLocation.toBukkit(vec3, serverlevel1.getWorld(), f, f1), PlayerTeleportEvent.TeleportCause.END_PORTAL, 0, 0);
 +            if (event == null) {
 +                return null;
 +            }

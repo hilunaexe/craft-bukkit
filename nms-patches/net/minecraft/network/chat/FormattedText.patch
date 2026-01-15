@@ -1,5 +1,5 @@
---- a/net/minecraft/network/chat/IChatFormatted.java
-+++ b/net/minecraft/network/chat/IChatFormatted.java
+--- a/net/minecraft/network/chat/FormattedText.java
++++ b/net/minecraft/network/chat/FormattedText.java
 @@ -90,6 +90,11 @@
          StringBuilder stringbuilder = new StringBuilder();
  

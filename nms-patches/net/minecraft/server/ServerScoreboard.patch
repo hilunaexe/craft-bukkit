@@ -1,11 +1,11 @@
---- a/net/minecraft/server/ScoreboardServer.java
-+++ b/net/minecraft/server/ScoreboardServer.java
+--- a/net/minecraft/server/ServerScoreboard.java
++++ b/net/minecraft/server/ServerScoreboard.java
 @@ -59,7 +59,7 @@
-     protected void onScoreChanged(ScoreHolder scoreholder, ScoreboardObjective scoreboardobjective, ScoreboardScore scoreboardscore) {
-         super.onScoreChanged(scoreholder, scoreboardobjective, scoreboardscore);
-         if (this.trackedObjectives.contains(scoreboardobjective)) {
--            this.server.getPlayerList().broadcastAll(new PacketPlayOutScoreboardScore(scoreholder.getScoreboardName(), scoreboardobjective.getName(), scoreboardscore.value(), Optional.ofNullable(scoreboardscore.display()), Optional.ofNullable(scoreboardscore.numberFormat())));
-+            this.broadcastAll(new PacketPlayOutScoreboardScore(scoreholder.getScoreboardName(), scoreboardobjective.getName(), scoreboardscore.value(), Optional.ofNullable(scoreboardscore.display()), Optional.ofNullable(scoreboardscore.numberFormat()))); // CraftBukkit
+     protected void onScoreChanged(ScoreHolder scoreholder, Objective objective, Score score) {
+         super.onScoreChanged(scoreholder, objective, score);
+         if (this.trackedObjectives.contains(objective)) {
+-            this.server.getPlayerList().broadcastAll(new ClientboundSetScorePacket(scoreholder.getScoreboardName(), objective.getName(), score.value(), Optional.ofNullable(score.display()), Optional.ofNullable(score.numberFormat())));
++            this.broadcastAll(new ClientboundSetScorePacket(scoreholder.getScoreboardName(), objective.getName(), score.value(), Optional.ofNullable(score.display()), Optional.ofNullable(score.numberFormat()))); // CraftBukkit
          }
  
          this.setDirty();
@@ -19,100 +19,100 @@
      }
  
 @@ -82,7 +82,7 @@
-     public void onPlayerScoreRemoved(ScoreHolder scoreholder, ScoreboardObjective scoreboardobjective) {
-         super.onPlayerScoreRemoved(scoreholder, scoreboardobjective);
-         if (this.trackedObjectives.contains(scoreboardobjective)) {
--            this.server.getPlayerList().broadcastAll(new ClientboundResetScorePacket(scoreholder.getScoreboardName(), scoreboardobjective.getName()));
-+            this.broadcastAll(new ClientboundResetScorePacket(scoreholder.getScoreboardName(), scoreboardobjective.getName())); // CraftBukkit
+     public void onPlayerScoreRemoved(ScoreHolder scoreholder, Objective objective) {
+         super.onPlayerScoreRemoved(scoreholder, objective);
+         if (this.trackedObjectives.contains(objective)) {
+-            this.server.getPlayerList().broadcastAll(new ClientboundResetScorePacket(scoreholder.getScoreboardName(), objective.getName()));
++            this.broadcastAll(new ClientboundResetScorePacket(scoreholder.getScoreboardName(), objective.getName())); // CraftBukkit
          }
  
          this.setDirty();
 @@ -95,7 +95,7 @@
-         super.setDisplayObjective(displayslot, scoreboardobjective);
-         if (scoreboardobjective1 != scoreboardobjective && scoreboardobjective1 != null) {
-             if (this.getObjectiveDisplaySlotCount(scoreboardobjective1) > 0) {
--                this.server.getPlayerList().broadcastAll(new PacketPlayOutScoreboardDisplayObjective(displayslot, scoreboardobjective));
-+                this.broadcastAll(new PacketPlayOutScoreboardDisplayObjective(displayslot, scoreboardobjective)); // CraftBukkit
+         super.setDisplayObjective(displayslot, objective);
+         if (objective1 != objective && objective1 != null) {
+             if (this.getObjectiveDisplaySlotCount(objective1) > 0) {
+-                this.server.getPlayerList().broadcastAll(new ClientboundSetDisplayObjectivePacket(displayslot, objective));
++                this.broadcastAll(new ClientboundSetDisplayObjectivePacket(displayslot, objective)); // CraftBukkit
              } else {
-                 this.stopTrackingObjective(scoreboardobjective1);
+                 this.stopTrackingObjective(objective1);
              }
 @@ -103,7 +103,7 @@
  
-         if (scoreboardobjective != null) {
-             if (this.trackedObjectives.contains(scoreboardobjective)) {
--                this.server.getPlayerList().broadcastAll(new PacketPlayOutScoreboardDisplayObjective(displayslot, scoreboardobjective));
-+                this.broadcastAll(new PacketPlayOutScoreboardDisplayObjective(displayslot, scoreboardobjective)); // CraftBukkit
+         if (objective != null) {
+             if (this.trackedObjectives.contains(objective)) {
+-                this.server.getPlayerList().broadcastAll(new ClientboundSetDisplayObjectivePacket(displayslot, objective));
++                this.broadcastAll(new ClientboundSetDisplayObjectivePacket(displayslot, objective)); // CraftBukkit
              } else {
-                 this.startTrackingObjective(scoreboardobjective);
+                 this.startTrackingObjective(objective);
              }
 @@ -115,7 +115,7 @@
      @Override
-     public boolean addPlayerToTeam(String s, ScoreboardTeam scoreboardteam) {
-         if (super.addPlayerToTeam(s, scoreboardteam)) {
--            this.server.getPlayerList().broadcastAll(PacketPlayOutScoreboardTeam.createPlayerPacket(scoreboardteam, s, PacketPlayOutScoreboardTeam.a.ADD));
-+            this.broadcastAll(PacketPlayOutScoreboardTeam.createPlayerPacket(scoreboardteam, s, PacketPlayOutScoreboardTeam.a.ADD)); // CraftBukkit
+     public boolean addPlayerToTeam(String s, PlayerTeam playerteam) {
+         if (super.addPlayerToTeam(s, playerteam)) {
+-            this.server.getPlayerList().broadcastAll(ClientboundSetPlayerTeamPacket.createPlayerPacket(playerteam, s, ClientboundSetPlayerTeamPacket.Action.ADD));
++            this.broadcastAll(ClientboundSetPlayerTeamPacket.createPlayerPacket(playerteam, s, ClientboundSetPlayerTeamPacket.Action.ADD)); // CraftBukkit
              this.updatePlayerWaypoint(s);
              this.setDirty();
              return true;
 @@ -127,7 +127,7 @@
      @Override
-     public void removePlayerFromTeam(String s, ScoreboardTeam scoreboardteam) {
-         super.removePlayerFromTeam(s, scoreboardteam);
--        this.server.getPlayerList().broadcastAll(PacketPlayOutScoreboardTeam.createPlayerPacket(scoreboardteam, s, PacketPlayOutScoreboardTeam.a.REMOVE));
-+        this.broadcastAll(PacketPlayOutScoreboardTeam.createPlayerPacket(scoreboardteam, s, PacketPlayOutScoreboardTeam.a.REMOVE)); // CraftBukkit
+     public void removePlayerFromTeam(String s, PlayerTeam playerteam) {
+         super.removePlayerFromTeam(s, playerteam);
+-        this.server.getPlayerList().broadcastAll(ClientboundSetPlayerTeamPacket.createPlayerPacket(playerteam, s, ClientboundSetPlayerTeamPacket.Action.REMOVE));
++        this.broadcastAll(ClientboundSetPlayerTeamPacket.createPlayerPacket(playerteam, s, ClientboundSetPlayerTeamPacket.Action.REMOVE)); // CraftBukkit
          this.updatePlayerWaypoint(s);
          this.setDirty();
      }
 @@ -142,7 +142,7 @@
-     public void onObjectiveChanged(ScoreboardObjective scoreboardobjective) {
-         super.onObjectiveChanged(scoreboardobjective);
-         if (this.trackedObjectives.contains(scoreboardobjective)) {
--            this.server.getPlayerList().broadcastAll(new PacketPlayOutScoreboardObjective(scoreboardobjective, 2));
-+            this.broadcastAll(new PacketPlayOutScoreboardObjective(scoreboardobjective, 2)); // CraftBukkit
+     public void onObjectiveChanged(Objective objective) {
+         super.onObjectiveChanged(objective);
+         if (this.trackedObjectives.contains(objective)) {
+-            this.server.getPlayerList().broadcastAll(new ClientboundSetObjectivePacket(objective, 2));
++            this.broadcastAll(new ClientboundSetObjectivePacket(objective, 2)); // CraftBukkit
          }
  
          this.setDirty();
 @@ -161,14 +161,14 @@
      @Override
-     public void onTeamAdded(ScoreboardTeam scoreboardteam) {
-         super.onTeamAdded(scoreboardteam);
--        this.server.getPlayerList().broadcastAll(PacketPlayOutScoreboardTeam.createAddOrModifyPacket(scoreboardteam, true));
-+        this.broadcastAll(PacketPlayOutScoreboardTeam.createAddOrModifyPacket(scoreboardteam, true)); // CraftBukkit
+     public void onTeamAdded(PlayerTeam playerteam) {
+         super.onTeamAdded(playerteam);
+-        this.server.getPlayerList().broadcastAll(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(playerteam, true));
++        this.broadcastAll(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(playerteam, true)); // CraftBukkit
          this.setDirty();
      }
  
      @Override
-     public void onTeamChanged(ScoreboardTeam scoreboardteam) {
-         super.onTeamChanged(scoreboardteam);
--        this.server.getPlayerList().broadcastAll(PacketPlayOutScoreboardTeam.createAddOrModifyPacket(scoreboardteam, false));
-+        this.broadcastAll(PacketPlayOutScoreboardTeam.createAddOrModifyPacket(scoreboardteam, false)); // CraftBukkit
-         this.updateTeamWaypoints(scoreboardteam);
+     public void onTeamChanged(PlayerTeam playerteam) {
+         super.onTeamChanged(playerteam);
+-        this.server.getPlayerList().broadcastAll(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(playerteam, false));
++        this.broadcastAll(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(playerteam, false)); // CraftBukkit
+         this.updateTeamWaypoints(playerteam);
          this.setDirty();
      }
 @@ -176,7 +176,7 @@
      @Override
-     public void onTeamRemoved(ScoreboardTeam scoreboardteam) {
-         super.onTeamRemoved(scoreboardteam);
--        this.server.getPlayerList().broadcastAll(PacketPlayOutScoreboardTeam.createRemovePacket(scoreboardteam));
-+        this.broadcastAll(PacketPlayOutScoreboardTeam.createRemovePacket(scoreboardteam)); // CraftBukkit
-         this.updateTeamWaypoints(scoreboardteam);
+     public void onTeamRemoved(PlayerTeam playerteam) {
+         super.onTeamRemoved(playerteam);
+-        this.server.getPlayerList().broadcastAll(ClientboundSetPlayerTeamPacket.createRemovePacket(playerteam));
++        this.broadcastAll(ClientboundSetPlayerTeamPacket.createRemovePacket(playerteam)); // CraftBukkit
+         this.updateTeamWaypoints(playerteam);
          this.setDirty();
      }
 @@ -215,6 +215,7 @@
-         List<Packet<?>> list = this.getStartTrackingPackets(scoreboardobjective);
+         List<Packet<?>> list = this.getStartTrackingPackets(objective);
  
-         for (EntityPlayer entityplayer : this.server.getPlayerList().getPlayers()) {
-+            if (entityplayer.getBukkitEntity().getScoreboard().getHandle() != this) continue; // CraftBukkit - Only players on this board
+         for (ServerPlayer serverplayer : this.server.getPlayerList().getPlayers()) {
++            if (serverplayer.getBukkitEntity().getScoreboard().getHandle() != this) continue; // CraftBukkit - Only players on this board
              for (Packet<?> packet : list) {
-                 entityplayer.connection.send(packet);
+                 serverplayer.connection.send(packet);
              }
 @@ -241,6 +242,7 @@
-         List<Packet<?>> list = this.getStopTrackingPackets(scoreboardobjective);
+         List<Packet<?>> list = this.getStopTrackingPackets(objective);
  
-         for (EntityPlayer entityplayer : this.server.getPlayerList().getPlayers()) {
-+            if (entityplayer.getBukkitEntity().getScoreboard().getHandle() != this) continue; // CraftBukkit - Only players on this board
+         for (ServerPlayer serverplayer : this.server.getPlayerList().getPlayers()) {
++            if (serverplayer.getBukkitEntity().getScoreboard().getHandle() != this) continue; // CraftBukkit - Only players on this board
              for (Packet<?> packet : list) {
-                 entityplayer.connection.send(packet);
+                 serverplayer.connection.send(packet);
              }
 @@ -280,4 +282,14 @@
          }
@@ -121,9 +121,9 @@
 +
 +    // CraftBukkit start - Send to players
 +    private void broadcastAll(Packet packet) {
-+        for (EntityPlayer entityplayer : (List<EntityPlayer>) this.server.getPlayerList().players) {
-+            if (entityplayer.getBukkitEntity().getScoreboard().getHandle() == this) {
-+                entityplayer.connection.send(packet);
++        for (ServerPlayer serverplayer : (List<ServerPlayer>) this.server.getPlayerList().players) {
++            if (serverplayer.getBukkitEntity().getScoreboard().getHandle() == this) {
++                serverplayer.connection.send(packet);
 +            }
 +        }
 +    }

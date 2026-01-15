@@ -1,27 +1,27 @@
---- a/net/minecraft/network/chat/IChatBaseComponent.java
-+++ b/net/minecraft/network/chat/IChatBaseComponent.java
+--- a/net/minecraft/network/chat/Component.java
++++ b/net/minecraft/network/chat/Component.java
 @@ -25,7 +25,23 @@
- import net.minecraft.world.level.ChunkCoordIntPair;
+ import net.minecraft.world.level.ChunkPos;
  import org.jspecify.annotations.Nullable;
  
--public interface IChatBaseComponent extends Message, IChatFormatted {
+-public interface Component extends Message, FormattedText {
 +// CraftBukkit start
 +import java.util.Iterator;
 +import java.util.stream.Stream;
 +// CraftBukkit end
 +
-+public interface IChatBaseComponent extends Message, IChatFormatted, Iterable<IChatBaseComponent> { // CraftBukkit
++public interface Component extends Message, FormattedText, Iterable<Component> { // CraftBukkit
 +
 +    // CraftBukkit start
-+    default Stream<IChatBaseComponent> stream() {
-+        return com.google.common.collect.Streams.concat(new Stream[]{Stream.of(this), this.getSiblings().stream().flatMap(IChatBaseComponent::stream)});
++    default Stream<Component> stream() {
++        return com.google.common.collect.Streams.concat(new Stream[]{Stream.of(this), this.getSiblings().stream().flatMap(Component::stream)});
 +    }
 +
 +    @Override
-+    default Iterator<IChatBaseComponent> iterator() {
++    default Iterator<Component> iterator() {
 +        return this.stream().iterator();
 +    }
 +    // CraftBukkit end
  
-     ChatModifier getStyle();
+     Style getStyle();
  

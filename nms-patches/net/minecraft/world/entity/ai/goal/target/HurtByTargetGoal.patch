@@ -1,5 +1,5 @@
---- a/net/minecraft/world/entity/ai/goal/target/PathfinderGoalHurtByTarget.java
-+++ b/net/minecraft/world/entity/ai/goal/target/PathfinderGoalHurtByTarget.java
+--- a/net/minecraft/world/entity/ai/goal/target/HurtByTargetGoal.java
++++ b/net/minecraft/world/entity/ai/goal/target/HurtByTargetGoal.java
 @@ -61,7 +61,7 @@
  
      @Override
@@ -12,17 +12,17 @@
 @@ -75,7 +75,7 @@
      protected void alertOthers() {
          double d0 = this.getFollowDistance();
-         AxisAlignedBB axisalignedbb = AxisAlignedBB.unitCubeFromLowerCorner(this.mob.position()).inflate(d0, 10.0D, d0);
--        List<? extends EntityInsentient> list = this.mob.level().<EntityInsentient>getEntitiesOfClass(this.mob.getClass(), axisalignedbb, IEntitySelector.NO_SPECTATORS);
-+        List<? extends EntityInsentient> list = this.mob.level().getEntitiesOfClass(this.mob.getClass(), axisalignedbb, IEntitySelector.NO_SPECTATORS); // CraftBukkit - decompile error
+         AABB aabb = AABB.unitCubeFromLowerCorner(this.mob.position()).inflate(d0, 10.0D, d0);
+-        List<? extends Mob> list = this.mob.level().<Mob>getEntitiesOfClass(this.mob.getClass(), aabb, EntitySelector.NO_SPECTATORS);
++        List<? extends Mob> list = this.mob.level().getEntitiesOfClass(this.mob.getClass(), aabb, EntitySelector.NO_SPECTATORS); // CraftBukkit - decompile error
          Iterator iterator = list.iterator();
  
          while (true) {
 @@ -112,6 +112,6 @@
      }
  
-     protected void alertOther(EntityInsentient entityinsentient, EntityLiving entityliving) {
--        entityinsentient.setTarget(entityliving);
-+        entityinsentient.setTarget(entityliving, org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_NEARBY_ENTITY, true); // CraftBukkit - reason
+     protected void alertOther(Mob mob, LivingEntity livingentity) {
+-        mob.setTarget(livingentity);
++        mob.setTarget(livingentity, org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_NEARBY_ENTITY, true); // CraftBukkit - reason
      }
  }

@@ -1,38 +1,38 @@
---- a/net/minecraft/world/entity/projectile/throwableitemprojectile/EntityThrownExpBottle.java
-+++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/EntityThrownExpBottle.java
+--- a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownExperienceBottle.java
++++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownExperienceBottle.java
 @@ -12,6 +12,10 @@
- import net.minecraft.world.phys.MovingObjectPositionBlock;
- import net.minecraft.world.phys.Vec3D;
+ import net.minecraft.world.phys.HitResult;
+ import net.minecraft.world.phys.Vec3;
  
 +// CraftBukkit start
 +import org.bukkit.event.entity.EntityRemoveEvent;
 +// CraftBukkit end
 +
- public class EntityThrownExpBottle extends EntityProjectileThrowable {
+ public class ThrownExperienceBottle extends ThrowableItemProjectile {
  
-     public EntityThrownExpBottle(EntityTypes<? extends EntityThrownExpBottle> entitytypes, World world) {
+     public ThrownExperienceBottle(EntityType<? extends ThrownExperienceBottle> entitytype, Level level) {
 @@ -42,9 +46,18 @@
-         World world = this.level();
+         Level level = this.level();
  
-         if (world instanceof WorldServer worldserver) {
--            worldserver.levelEvent(2002, this.blockPosition(), -13083194);
+         if (level instanceof ServerLevel serverlevel) {
+-            serverlevel.levelEvent(2002, this.blockPosition(), -13083194);
 +            // CraftBukkit - moved to after event
 +            // worldserver.levelEvent(2002, this.blockPosition(), -13083194);
-             int i = 3 + worldserver.random.nextInt(5) + worldserver.random.nextInt(5);
+             int i = 3 + serverlevel.random.nextInt(5) + serverlevel.random.nextInt(5);
  
 +            // CraftBukkit start
-+            org.bukkit.event.entity.ExpBottleEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callExpBottleEvent(this, movingobjectposition, i);
++            org.bukkit.event.entity.ExpBottleEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callExpBottleEvent(this, hitresult, i);
 +            i = event.getExperience();
 +            if (event.getShowEffect()) {
-+                worldserver.levelEvent(2002, this.blockPosition(), -13083194);
++                serverlevel.levelEvent(2002, this.blockPosition(), -13083194);
 +            }
 +            // CraftBukkit end
 +
-             if (movingobjectposition instanceof MovingObjectPositionBlock movingobjectpositionblock) {
-                 Vec3D vec3d = movingobjectpositionblock.getDirection().getUnitVec3();
+             if (hitresult instanceof BlockHitResult blockhitresult) {
+                 Vec3 vec3 = blockhitresult.getDirection().getUnitVec3();
  
 @@ -53,7 +66,7 @@
-                 EntityExperienceOrb.awardWithDirection(worldserver, movingobjectposition.getLocation(), this.getDeltaMovement().scale(-1.0D), i);
+                 ExperienceOrb.awardWithDirection(serverlevel, hitresult.getLocation(), this.getDeltaMovement().scale(-1.0D), i);
              }
  
 -            this.discard();

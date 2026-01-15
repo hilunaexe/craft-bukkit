@@ -1,31 +1,31 @@
---- a/net/minecraft/world/level/block/BlockRespawnAnchor.java
-+++ b/net/minecraft/world/level/block/BlockRespawnAnchor.java
+--- a/net/minecraft/world/level/block/RespawnAnchorBlock.java
++++ b/net/minecraft/world/level/block/RespawnAnchorBlock.java
 @@ -92,7 +92,7 @@
-                     EntityPlayer.RespawnConfig entityplayer_respawnconfig1 = new EntityPlayer.RespawnConfig(WorldData.a.of(worldserver.dimension(), blockposition, 0.0F, 0.0F), false);
+                     ServerPlayer.RespawnConfig serverplayer_respawnconfig1 = new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(serverlevel.dimension(), blockpos, 0.0F, 0.0F), false);
  
-                     if (entityplayer_respawnconfig == null || !entityplayer_respawnconfig.isSamePosition(entityplayer_respawnconfig1)) {
--                        entityplayer.setRespawnPosition(entityplayer_respawnconfig1, true);
-+                        entityplayer.setRespawnPosition(entityplayer_respawnconfig1, true, org.bukkit.event.player.PlayerSpawnChangeEvent.Cause.RESPAWN_ANCHOR); // CraftBukkit
-                         worldserver.playSound((Entity) null, (double) blockposition.getX() + 0.5D, (double) blockposition.getY() + 0.5D, (double) blockposition.getZ() + 0.5D, SoundEffects.RESPAWN_ANCHOR_SET_SPAWN, SoundCategory.BLOCKS, 1.0F, 1.0F);
-                         return EnumInteractionResult.SUCCESS_SERVER;
+                     if (serverplayer_respawnconfig == null || !serverplayer_respawnconfig.isSamePosition(serverplayer_respawnconfig1)) {
+-                        serverplayer.setRespawnPosition(serverplayer_respawnconfig1, true);
++                        serverplayer.setRespawnPosition(serverplayer_respawnconfig1, true, org.bukkit.event.player.PlayerSpawnChangeEvent.Cause.RESPAWN_ANCHOR); // CraftBukkit
+                         serverlevel.playSound((Entity) null, (double) blockpos.getX() + 0.5D, (double) blockpos.getY() + 0.5D, (double) blockpos.getZ() + 0.5D, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 1.0F, 1.0F);
+                         return InteractionResult.SUCCESS_SERVER;
                      }
 @@ -134,8 +134,9 @@
      }
  
-     private void explode(IBlockData iblockdata, WorldServer worldserver, final BlockPosition blockposition) {
-+        org.bukkit.block.BlockState blockState = org.bukkit.craftbukkit.block.CraftBlock.at(worldserver, blockposition).getState(); // CraftBukkit - capture BlockState before remove block
-         worldserver.removeBlock(blockposition, false);
--        Stream stream = EnumDirection.EnumDirectionLimit.HORIZONTAL.stream();
-+        Stream<EnumDirection> stream = EnumDirection.EnumDirectionLimit.HORIZONTAL.stream(); // CraftBukkit - decompile error
+     private void explode(BlockState blockstate, ServerLevel serverlevel, final BlockPos blockpos) {
++        org.bukkit.block.BlockState blockState = org.bukkit.craftbukkit.block.CraftBlock.at(serverlevel, blockpos).getState(); // CraftBukkit - capture BlockState before remove block
+         serverlevel.removeBlock(blockpos, false);
+-        Stream stream = Direction.Plane.HORIZONTAL.stream();
++        Stream<Direction> stream = Direction.Plane.HORIZONTAL.stream(); // CraftBukkit - decompile error
  
-         Objects.requireNonNull(blockposition);
-         boolean flag = stream.map(blockposition::relative).anyMatch((blockposition1) -> {
+         Objects.requireNonNull(blockpos);
+         boolean flag = stream.map(blockpos::relative).anyMatch((blockpos1) -> {
 @@ -150,7 +151,7 @@
          };
-         Vec3D vec3d = blockposition.getCenter();
+         Vec3 vec3 = blockpos.getCenter();
  
--        worldserver.explode((Entity) null, worldserver.damageSources().badRespawnPointExplosion(vec3d), explosiondamagecalculator, vec3d, 5.0F, true, World.a.BLOCK);
-+        worldserver.explode((Entity) null, worldserver.damageSources().badRespawnPointExplosion(vec3d, blockState), explosiondamagecalculator, vec3d, 5.0F, true, World.a.BLOCK); // CraftBukkit - add state
+-        serverlevel.explode((Entity) null, serverlevel.damageSources().badRespawnPointExplosion(vec3), explosiondamagecalculator, vec3, 5.0F, true, Level.ExplosionInteraction.BLOCK);
++        serverlevel.explode((Entity) null, serverlevel.damageSources().badRespawnPointExplosion(vec3, blockState), explosiondamagecalculator, vec3, 5.0F, true, Level.ExplosionInteraction.BLOCK); // CraftBukkit - add state
      }
  
-     public static boolean canSetSpawn(WorldServer worldserver, BlockPosition blockposition) {
+     public static boolean canSetSpawn(ServerLevel serverlevel, BlockPos blockpos) {

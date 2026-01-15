@@ -1,15 +1,15 @@
---- a/net/minecraft/world/item/ItemEnderEye.java
-+++ b/net/minecraft/world/item/ItemEnderEye.java
+--- a/net/minecraft/world/item/EnderEyeItem.java
++++ b/net/minecraft/world/item/EnderEyeItem.java
 @@ -102,7 +102,11 @@
-                 entityendersignal.setItem(itemstack);
-                 entityendersignal.signalTo(Vec3D.atLowerCornerOf(blockposition));
-                 world.gameEvent(GameEvent.PROJECTILE_SHOOT, entityendersignal.position(), GameEvent.a.of((Entity) entityhuman));
--                world.addFreshEntity(entityendersignal);
+                 eyeofender.setItem(itemstack);
+                 eyeofender.signalTo(Vec3.atLowerCornerOf(blockpos));
+                 level.gameEvent(GameEvent.PROJECTILE_SHOOT, eyeofender.position(), GameEvent.Context.of((Entity) player));
+-                level.addFreshEntity(eyeofender);
 +                // CraftBukkit start
-+                if (!world.addFreshEntity(entityendersignal)) {
-+                    return EnumInteractionResult.FAIL;
++                if (!level.addFreshEntity(eyeofender)) {
++                    return InteractionResult.FAIL;
 +                }
 +                // CraftBukkit end
-                 if (entityhuman instanceof EntityPlayer) {
-                     EntityPlayer entityplayer = (EntityPlayer) entityhuman;
+                 if (player instanceof ServerPlayer) {
+                     ServerPlayer serverplayer = (ServerPlayer) player;
  

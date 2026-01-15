@@ -1,55 +1,55 @@
---- a/net/minecraft/world/entity/projectile/EntityFireworks.java
-+++ b/net/minecraft/world/entity/projectile/EntityFireworks.java
+--- a/net/minecraft/world/entity/projectile/FireworkRocketEntity.java
++++ b/net/minecraft/world/entity/projectile/FireworkRocketEntity.java
 @@ -33,6 +33,10 @@
- import net.minecraft.world.phys.Vec3D;
+ import net.minecraft.world.phys.Vec3;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
 +import org.bukkit.event.entity.EntityRemoveEvent;
 +// CraftBukkit end
 +
- public class EntityFireworks extends IProjectile implements ItemSupplier {
+ public class FireworkRocketEntity extends Projectile implements ItemSupplier {
  
-     public static final DataWatcherObject<ItemStack> DATA_ID_FIREWORKS_ITEM = DataWatcher.<ItemStack>defineId(EntityFireworks.class, DataWatcherRegistry.ITEM_STACK);
+     public static final EntityDataAccessor<ItemStack> DATA_ID_FIREWORKS_ITEM = SynchedEntityData.<ItemStack>defineId(FireworkRocketEntity.class, EntityDataSerializers.ITEM_STACK);
 @@ -160,7 +164,7 @@
          }
  
-         if (!this.noPhysics && this.isAlive() && movingobjectposition.getType() != MovingObjectPosition.EnumMovingObjectType.MISS) {
--            this.hitTargetOrDeflectSelf(movingobjectposition);
-+            this.preHitTargetOrDeflectSelf(movingobjectposition); // CraftBukkit - projectile hit event
+         if (!this.noPhysics && this.isAlive() && hitresult.getType() != HitResult.Type.MISS) {
+-            this.hitTargetOrDeflectSelf(hitresult);
++            this.preHitTargetOrDeflectSelf(hitresult); // CraftBukkit - projectile hit event
              this.needsSync = true;
          }
  
 @@ -180,7 +184,11 @@
-             if (world instanceof WorldServer) {
-                 WorldServer worldserver = (WorldServer) world;
+             if (level instanceof ServerLevel) {
+                 ServerLevel serverlevel = (ServerLevel) level;
  
--                this.explode(worldserver);
+-                this.explode(serverlevel);
 +                // CraftBukkit start
 +                if (!org.bukkit.craftbukkit.event.CraftEventFactory.callFireworkExplodeEvent(this).isCancelled()) {
-+                    this.explode(worldserver);
++                    this.explode(serverlevel);
 +                }
 +                // CraftBukkit end
              }
          }
  
 @@ -190,7 +198,7 @@
-         worldserver.broadcastEntityEvent(this, (byte) 17);
+         serverlevel.broadcastEntityEvent(this, (byte) 17);
          this.gameEvent(GameEvent.EXPLODE, this.getOwner());
-         this.dealExplosionDamage(worldserver);
+         this.dealExplosionDamage(serverlevel);
 -        this.discard();
 +        this.discard(EntityRemoveEvent.Cause.EXPLODE); // CraftBukkit - add Bukkit remove cause
      }
  
      @Override
 @@ -199,7 +207,11 @@
-         World world = this.level();
+         Level level = this.level();
  
-         if (world instanceof WorldServer worldserver) {
--            this.explode(worldserver);
+         if (level instanceof ServerLevel serverlevel) {
+-            this.explode(serverlevel);
 +            // CraftBukkit start
 +            if (!org.bukkit.craftbukkit.event.CraftEventFactory.callFireworkExplodeEvent(this).isCancelled()) {
-+                this.explode(worldserver);
++                this.explode(serverlevel);
 +            }
 +            // CraftBukkit end
          }
@@ -57,12 +57,12 @@
      }
 @@ -213,7 +225,11 @@
  
-         if (world instanceof WorldServer worldserver) {
+         if (level instanceof ServerLevel serverlevel) {
              if (this.hasExplosion()) {
--                this.explode(worldserver);
+-                this.explode(serverlevel);
 +                // CraftBukkit start
 +                if (!org.bukkit.craftbukkit.event.CraftEventFactory.callFireworkExplodeEvent(this).isCancelled()) {
-+                    this.explode(worldserver);
++                    this.explode(serverlevel);
 +                }
 +                // CraftBukkit end
              }

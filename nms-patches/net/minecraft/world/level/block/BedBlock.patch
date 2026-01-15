@@ -1,69 +1,69 @@
---- a/net/minecraft/world/level/block/BlockBed.java
-+++ b/net/minecraft/world/level/block/BlockBed.java
+--- a/net/minecraft/world/level/block/BedBlock.java
++++ b/net/minecraft/world/level/block/BedBlock.java
 @@ -96,7 +96,8 @@
  
-             BedRule bedrule = (BedRule) world.environmentAttributes().getValue(EnvironmentAttributes.BED_RULE, blockposition);
+             BedRule bedrule = (BedRule) level.environmentAttributes().getValue(EnvironmentAttributes.BED_RULE, blockpos);
  
 -            if (bedrule.explodes()) {
 +            // CraftBukkit - moved world and biome check into EntityHuman
 +            if (false && bedrule.explodes()) {
-                 bedrule.errorMessage().ifPresent((ichatbasecomponent) -> {
-                     entityhuman.displayClientMessage(ichatbasecomponent, true);
+                 bedrule.errorMessage().ifPresent((component) -> {
+                     player.displayClientMessage(component, true);
                  });
 @@ -118,7 +119,16 @@
  
-                 return EnumInteractionResult.SUCCESS_SERVER;
+                 return InteractionResult.SUCCESS_SERVER;
              } else {
 +                // CraftBukkit start
-+                IBlockData finaliblockdata = iblockdata;
-+                BlockPosition finalblockposition = blockposition;
++                BlockState finaliblockdata = blockstate;
++                BlockPos finalblockposition = blockpos;
 +                // CraftBukkit end
-                 entityhuman.startSleepInBed(blockposition).ifLeft((entityhuman_enumbedresult) -> {
+                 player.startSleepInBed(blockpos).ifLeft((player_bedsleepingproblem) -> {
 +                    // CraftBukkit start - handling bed explosion from below here
 +                    if (bedrule.explodes()) {
-+                        this.explodeBed(finaliblockdata, world, finalblockposition);
++                        this.explodeBed(finaliblockdata, level, finalblockposition);
 +                    } else
 +                    // CraftBukkit end
-                     if (entityhuman_enumbedresult.message() != null) {
-                         entityhuman.displayClientMessage(entityhuman_enumbedresult.message(), true);
+                     if (player_bedsleepingproblem.message() != null) {
+                         player.displayClientMessage(player_bedsleepingproblem.message(), true);
                      }
 @@ -129,6 +139,27 @@
          }
      }
  
 +    // CraftBukkit start
-+    private EnumInteractionResult explodeBed(IBlockData iblockdata, World world, BlockPosition blockposition) {
++    private InteractionResult explodeBed(BlockState blockstate, Level level, BlockPos blockpos) {
 +        {
 +            {
-+                org.bukkit.block.BlockState blockState = org.bukkit.craftbukkit.block.CraftBlock.at(world, blockposition).getState(); // CraftBukkit - capture BlockState before remove block
-+                world.removeBlock(blockposition, false);
-+                BlockPosition blockposition1 = blockposition.relative(((EnumDirection) iblockdata.getValue(BlockBed.FACING)).getOpposite());
++                org.bukkit.block.BlockState blockState = org.bukkit.craftbukkit.block.CraftBlock.at(level, blockpos).getState(); // CraftBukkit - capture BlockState before remove block
++                level.removeBlock(blockpos, false);
++                BlockPos blockpos1 = blockpos.relative(((Direction) blockstate.getValue(BedBlock.FACING)).getOpposite());
 +
-+                if (world.getBlockState(blockposition1).getBlock() == this) {
-+                    world.removeBlock(blockposition1, false);
++                if (level.getBlockState(blockpos1).getBlock() == this) {
++                    level.removeBlock(blockpos1, false);
 +                }
 +
-+                Vec3D vec3d = blockposition.getCenter();
++                Vec3 vec3 = blockpos.getCenter();
 +
-+                world.explode((Entity) null, world.damageSources().badRespawnPointExplosion(vec3d, blockState), (ExplosionDamageCalculator) null, vec3d, 5.0F, true, World.a.BLOCK); // CraftBukkit - add state
-+                return EnumInteractionResult.SUCCESS;
++                level.explode((Entity) null, level.damageSources().badRespawnPointExplosion(vec3, blockState), (ExplosionDamageCalculator) null, vec3, 5.0F, true, Level.ExplosionInteraction.BLOCK); // CraftBukkit - add state
++                return InteractionResult.SUCCESS;
 +            }
 +        }
 +    }
 +    // CraftBukkit end
 +
-     private boolean kickVillagerOutOfBed(World world, BlockPosition blockposition) {
-         List<EntityVillager> list = world.<EntityVillager>getEntitiesOfClass(EntityVillager.class, new AxisAlignedBB(blockposition), EntityLiving::isSleeping);
+     private boolean kickVillagerOutOfBed(Level level, BlockPos blockpos) {
+         List<Villager> list = level.<Villager>getEntitiesOfClass(Villager.class, new AABB(blockpos), LivingEntity::isSleeping);
  
 @@ -304,6 +335,11 @@
-             BlockPosition blockposition1 = blockposition.relative((EnumDirection) iblockdata.getValue(BlockBed.FACING));
+             BlockPos blockpos1 = blockpos.relative((Direction) blockstate.getValue(BedBlock.FACING));
  
-             world.setBlock(blockposition1, (IBlockData) iblockdata.setValue(BlockBed.PART, BlockPropertyBedPart.HEAD), 3);
+             level.setBlock(blockpos1, (BlockState) blockstate.setValue(BedBlock.PART, BedPart.HEAD), 3);
 +            // CraftBukkit start - SPIGOT-7315: Don't updated if we capture block states
-+            if (world.captureBlockStates) {
++            if (level.captureBlockStates) {
 +                return;
 +            }
 +            // CraftBukkit end
-             world.updateNeighborsAt(blockposition, Blocks.AIR);
-             iblockdata.updateNeighbourShapes(world, blockposition, 3);
+             level.updateNeighborsAt(blockpos, Blocks.AIR);
+             blockstate.updateNeighbourShapes(level, blockpos, 3);
          }

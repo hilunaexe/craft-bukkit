@@ -1,23 +1,23 @@
---- a/net/minecraft/world/entity/projectile/hurtingprojectile/EntityWitherSkull.java
-+++ b/net/minecraft/world/entity/projectile/hurtingprojectile/EntityWitherSkull.java
+--- a/net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java
++++ b/net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java
 @@ -25,6 +25,11 @@
- import net.minecraft.world.phys.MovingObjectPositionEntity;
- import net.minecraft.world.phys.Vec3D;
+ import net.minecraft.world.phys.HitResult;
+ import net.minecraft.world.phys.Vec3;
  
 +// CraftBukkit start
 +import org.bukkit.event.entity.EntityRemoveEvent;
 +import org.bukkit.event.entity.ExplosionPrimeEvent;
 +// CraftBukkit end
 +
- public class EntityWitherSkull extends EntityFireball {
+ public class WitherSkull extends AbstractHurtingProjectile {
  
-     private static final DataWatcherObject<Boolean> DATA_DANGEROUS = DataWatcher.<Boolean>defineId(EntityWitherSkull.class, DataWatcherRegistry.BOOLEAN);
+     private static final EntityDataAccessor<Boolean> DATA_DANGEROUS = SynchedEntityData.<Boolean>defineId(WitherSkull.class, EntityDataSerializers.BOOLEAN);
 @@ -71,7 +76,7 @@
                      if (entity.isAlive()) {
-                         EnchantmentManager.doPostAttackEffects(worldserver, entity, damagesource);
+                         EnchantmentHelper.doPostAttackEffects(serverlevel, entity, damagesource);
                      } else {
--                        entityliving.heal(5.0F);
-+                        entityliving.heal(5.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.WITHER); // CraftBukkit
+-                        livingentity.heal(5.0F);
++                        livingentity.heal(5.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.WITHER); // CraftBukkit
                      }
                  }
              } else {
@@ -25,16 +25,16 @@
                  }
  
                  if (i > 0) {
--                    entityliving1.addEffect(new MobEffect(MobEffects.WITHER, 20 * i, 1), this.getEffectSource());
-+                    entityliving1.addEffect(new MobEffect(MobEffects.WITHER, 20 * i, 1), this.getEffectSource(), org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK); // CraftBukkit
+-                    livingentity1.addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * i, 1), this.getEffectSource());
++                    livingentity1.addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * i, 1), this.getEffectSource(), org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK); // CraftBukkit
                  }
              }
  
 @@ -99,8 +104,16 @@
-     protected void onHit(MovingObjectPosition movingobjectposition) {
-         super.onHit(movingobjectposition);
+     protected void onHit(HitResult hitresult) {
+         super.onHit(hitresult);
          if (!this.level().isClientSide()) {
--            this.level().explode(this, this.getX(), this.getY(), this.getZ(), 1.0F, false, World.a.MOB);
+-            this.level().explode(this, this.getX(), this.getY(), this.getZ(), 1.0F, false, Level.ExplosionInteraction.MOB);
 -            this.discard();
 +            // CraftBukkit start
 +            // this.level().explode(this, this.getX(), this.getY(), this.getZ(), 1.0F, false, World.a.MOB);
@@ -42,7 +42,7 @@
 +            this.level().getCraftServer().getPluginManager().callEvent(event);
 +
 +            if (!event.isCancelled()) {
-+                this.level().explode(this, this.getX(), this.getY(), this.getZ(), event.getRadius(), event.getFire(), World.a.MOB);
++                this.level().explode(this, this.getX(), this.getY(), this.getZ(), event.getRadius(), event.getFire(), Level.ExplosionInteraction.MOB);
 +            }
 +            // CraftBukkit end
 +            this.discard(EntityRemoveEvent.Cause.HIT); // CraftBukkit - add Bukkit remove cause

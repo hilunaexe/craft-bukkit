@@ -1,22 +1,22 @@
---- a/net/minecraft/world/level/levelgen/ChunkProviderFlat.java
-+++ b/net/minecraft/world/level/levelgen/ChunkProviderFlat.java
+--- a/net/minecraft/world/level/levelgen/FlatLevelSource.java
++++ b/net/minecraft/world/level/levelgen/FlatLevelSource.java
 @@ -34,10 +34,16 @@
-     private final GeneratorSettingsFlat settings;
+     private final FlatLevelGeneratorSettings settings;
  
-     public ChunkProviderFlat(GeneratorSettingsFlat generatorsettingsflat) {
--        WorldChunkManagerHell worldchunkmanagerhell = new WorldChunkManagerHell(generatorsettingsflat.getBiome());
+     public FlatLevelSource(FlatLevelGeneratorSettings flatlevelgeneratorsettings) {
+-        FixedBiomeSource fixedbiomesource = new FixedBiomeSource(flatlevelgeneratorsettings.getBiome());
 +        // CraftBukkit start
-+        // WorldChunkManagerHell worldchunkmanagerhell = new WorldChunkManagerHell(generatorsettingsflat.getBiome());
++        // FixedBiomeSource fixedbiomesource = new FixedBiomeSource(flatlevelgeneratorsettings.getBiome());
  
--        Objects.requireNonNull(generatorsettingsflat);
--        super(worldchunkmanagerhell, SystemUtils.memoize(generatorsettingsflat::adjustGenerationSettings));
-+        // Objects.requireNonNull(generatorsettingsflat);
-+        this(generatorsettingsflat, new WorldChunkManagerHell(generatorsettingsflat.getBiome()));
+-        Objects.requireNonNull(flatlevelgeneratorsettings);
+-        super(fixedbiomesource, Util.memoize(flatlevelgeneratorsettings::adjustGenerationSettings));
++        // Objects.requireNonNull(fixedbiomesource);
++        this(flatlevelgeneratorsettings, new FixedBiomeSource(flatlevelgeneratorsettings.getBiome()));
 +    }
 +
-+    public ChunkProviderFlat(GeneratorSettingsFlat generatorsettingsflat, net.minecraft.world.level.biome.WorldChunkManager worldchunkmanager) {
-+        super(worldchunkmanager, SystemUtils.memoize(generatorsettingsflat::adjustGenerationSettings));
++    public FlatLevelSource(FlatLevelGeneratorSettings flatlevelgeneratorsettings, net.minecraft.world.level.biome.BiomeSource biomesource) {
++        super(biomesource, Util.memoize(flatlevelgeneratorsettings::adjustGenerationSettings));
 +        // CraftBukkit end
-         this.settings = generatorsettingsflat;
+         this.settings = flatlevelgeneratorsettings;
      }
  

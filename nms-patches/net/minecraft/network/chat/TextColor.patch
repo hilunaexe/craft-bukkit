@@ -1,29 +1,29 @@
---- a/net/minecraft/network/chat/ChatHexColor.java
-+++ b/net/minecraft/network/chat/ChatHexColor.java
+--- a/net/minecraft/network/chat/TextColor.java
++++ b/net/minecraft/network/chat/TextColor.java
 @@ -17,23 +17,29 @@
      private static final String CUSTOM_COLOR_PREFIX = "#";
-     public static final Codec<ChatHexColor> CODEC = Codec.STRING.comapFlatMap(ChatHexColor::parseColor, ChatHexColor::serialize);
-     private static final Map<EnumChatFormat, ChatHexColor> LEGACY_FORMAT_TO_COLOR = (Map) Stream.of(EnumChatFormat.values()).filter(EnumChatFormat::isColor).collect(ImmutableMap.toImmutableMap(Function.identity(), (enumchatformat) -> {
--        return new ChatHexColor(enumchatformat.getColor(), enumchatformat.getName());
-+        return new ChatHexColor(enumchatformat.getColor(), enumchatformat.getName(), enumchatformat); // CraftBukkit
+     public static final Codec<TextColor> CODEC = Codec.STRING.comapFlatMap(TextColor::parseColor, TextColor::serialize);
+     private static final Map<ChatFormatting, TextColor> LEGACY_FORMAT_TO_COLOR = (Map) Stream.of(ChatFormatting.values()).filter(ChatFormatting::isColor).collect(ImmutableMap.toImmutableMap(Function.identity(), (chatformatting) -> {
+-        return new TextColor(chatformatting.getColor(), chatformatting.getName());
++        return new TextColor(chatformatting.getColor(), chatformatting.getName(), chatformatting); // CraftBukkit
      }));
-     private static final Map<String, ChatHexColor> NAMED_COLORS = (Map) ChatHexColor.LEGACY_FORMAT_TO_COLOR.values().stream().collect(ImmutableMap.toImmutableMap((chathexcolor) -> {
-         return chathexcolor.name;
+     private static final Map<String, TextColor> NAMED_COLORS = (Map) TextColor.LEGACY_FORMAT_TO_COLOR.values().stream().collect(ImmutableMap.toImmutableMap((textcolor) -> {
+         return textcolor.name;
      }, Function.identity()));
      private final int value;
      public final @Nullable String name;
 +    // CraftBukkit start
 +    @Nullable
-+    public final EnumChatFormat format;
++    public final ChatFormatting format;
  
--    private ChatHexColor(int i, String s) {
-+    private ChatHexColor(int i, String s, EnumChatFormat format) {
+-    private TextColor(int i, String s) {
++    private TextColor(int i, String s, ChatFormatting format) {
          this.value = i & 16777215;
          this.name = s;
 +        this.format = format;
      }
  
-     private ChatHexColor(int i) {
+     private TextColor(int i) {
          this.value = i & 16777215;
          this.name = null;
 +        this.format = null;

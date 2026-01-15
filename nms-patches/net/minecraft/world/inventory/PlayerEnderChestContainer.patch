@@ -1,5 +1,5 @@
---- a/net/minecraft/world/inventory/InventoryEnderChest.java
-+++ b/net/minecraft/world/inventory/InventoryEnderChest.java
+--- a/net/minecraft/world/inventory/PlayerEnderChestContainer.java
++++ b/net/minecraft/world/inventory/PlayerEnderChestContainer.java
 @@ -10,12 +10,31 @@
  import net.minecraft.world.level.storage.ValueOutput;
  import org.jspecify.annotations.Nullable;
@@ -10,13 +10,13 @@
 +import org.bukkit.inventory.InventoryHolder;
 +// CraftBukkit end
 +
- public class InventoryEnderChest extends InventorySubcontainer {
+ public class PlayerEnderChestContainer extends SimpleContainer {
  
-     private @Nullable TileEntityEnderChest activeChest;
+     private @Nullable EnderChestBlockEntity activeChest;
 +    // CraftBukkit start
-+    private final EntityHuman owner;
++    private final Player owner;
  
--    public InventoryEnderChest() {
+-    public PlayerEnderChestContainer() {
 +    public InventoryHolder getBukkitOwner() {
 +        return owner.getBukkitEntity();
 +    }
@@ -26,10 +26,10 @@
 +        return this.activeChest != null ? CraftLocation.toBukkit(this.activeChest.getBlockPos(), this.activeChest.getLevel().getWorld()) : null;
 +    }
 +
-+    public InventoryEnderChest(EntityHuman owner) {
++    public PlayerEnderChestContainer(Player owner) {
          super(27);
 +        this.owner = owner;
 +        // CraftBukkit end
      }
  
-     public void setActiveChest(TileEntityEnderChest tileentityenderchest) {
+     public void setActiveChest(EnderChestBlockEntity enderchestblockentity) {

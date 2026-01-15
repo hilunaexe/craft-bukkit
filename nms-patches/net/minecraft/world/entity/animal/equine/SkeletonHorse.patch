@@ -1,5 +1,5 @@
---- a/net/minecraft/world/entity/animal/equine/EntityHorseSkeleton.java
-+++ b/net/minecraft/world/entity/animal/equine/EntityHorseSkeleton.java
+--- a/net/minecraft/world/entity/animal/equine/SkeletonHorse.java
++++ b/net/minecraft/world/entity/animal/equine/SkeletonHorse.java
 @@ -29,6 +29,10 @@
  import net.minecraft.world.level.storage.ValueOutput;
  import org.jspecify.annotations.Nullable;
@@ -8,9 +8,9 @@
 +import org.bukkit.event.entity.EntityRemoveEvent;
 +// CraftBukkit end
 +
- public class EntityHorseSkeleton extends EntityHorseAbstract {
+ public class SkeletonHorse extends AbstractHorse {
  
-     private final PathfinderGoalHorseTrap skeletonTrapGoal = new PathfinderGoalHorseTrap(this);
+     private final SkeletonTrapGoal skeletonTrapGoal = new SkeletonTrapGoal(this);
 @@ -126,7 +130,7 @@
      public void aiStep() {
          super.aiStep();

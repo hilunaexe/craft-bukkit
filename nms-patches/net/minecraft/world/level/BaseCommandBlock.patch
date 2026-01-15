@@ -1,45 +1,45 @@
---- a/net/minecraft/world/level/CommandBlockListenerAbstract.java
-+++ b/net/minecraft/world/level/CommandBlockListenerAbstract.java
-@@ -32,6 +32,9 @@
-     IChatBaseComponent lastOutput;
+--- a/net/minecraft/world/level/BaseCommandBlock.java
++++ b/net/minecraft/world/level/BaseCommandBlock.java
+@@ -31,6 +31,9 @@
+     private @Nullable Component lastOutput;
      private String command = "";
-     private @Nullable IChatBaseComponent customName;
+     private @Nullable Component customName;
 +    // CraftBukkit start
-+    public abstract org.bukkit.command.CommandSender getBukkitSender(CommandListenerWrapper wrapper);
++    public abstract org.bukkit.command.CommandSender getBukkitSender(CommandSourceStack wrapper);
 +    // CraftBukkit end
  
-     public CommandBlockListenerAbstract() {}
+     public BaseCommandBlock() {}
  
-@@ -114,7 +117,7 @@
+@@ -113,7 +116,7 @@
  
                          });
  
--                        worldserver.getServer().getCommands().performPrefixedCommand(commandlistenerwrapper, this.command);
-+                        worldserver.getServer().getCommands().dispatchServerCommand(commandlistenerwrapper, this.command); // CraftBukkit
+-                        serverlevel.getServer().getCommands().performPrefixedCommand(commandsourcestack, this.command);
++                        serverlevel.getServer().getCommands().dispatchServerCommand(commandsourcestack, this.command); // CraftBukkit
                      }
                  } catch (Throwable throwable) {
                      CrashReport crashreport = CrashReport.forThrowable(throwable, "Executing command block");
-@@ -139,7 +142,11 @@
+@@ -138,7 +141,11 @@
      }
  
-     public CommandBlockListenerAbstract.@Nullable CloseableCommandBlockSource createSource(WorldServer worldserver) {
--        return this.trackOutput ? new CommandBlockListenerAbstract.CloseableCommandBlockSource(worldserver) : null;
+     public BaseCommandBlock.@Nullable CloseableCommandBlockSource createSource(ServerLevel serverlevel) {
+-        return this.trackOutput ? new BaseCommandBlock.CloseableCommandBlockSource(serverlevel) : null;
 +        // CraftBukkit start - don't use a null source with no output as we still need the Bukkit sender, just close it immediately to give the same effect
-+        CommandBlockListenerAbstract.CloseableCommandBlockSource source = new CommandBlockListenerAbstract.CloseableCommandBlockSource(worldserver);
++        BaseCommandBlock.CloseableCommandBlockSource source = new BaseCommandBlock.CloseableCommandBlockSource(serverlevel);
 +        source.closed = !this.trackOutput;
 +        return source;
 +        // CraftBukkit end
      }
  
-     public IChatBaseComponent getName() {
-@@ -182,6 +189,13 @@
-             this.level = worldserver;
+     public Component getName() {
+@@ -181,6 +188,13 @@
+             this.level = serverlevel;
          }
  
 +        // CraftBukkit start
 +        @Override
-+        public org.bukkit.command.CommandSender getBukkitSender(CommandListenerWrapper wrapper) {
-+            return CommandBlockListenerAbstract.this.getBukkitSender(wrapper);
++        public org.bukkit.command.CommandSender getBukkitSender(CommandSourceStack wrapper) {
++            return BaseCommandBlock.this.getBukkitSender(wrapper);
 +        }
 +        // CraftBukkit end
 +

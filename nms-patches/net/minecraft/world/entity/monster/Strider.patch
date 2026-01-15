@@ -1,5 +1,5 @@
---- a/net/minecraft/world/entity/monster/EntityStrider.java
-+++ b/net/minecraft/world/entity/monster/EntityStrider.java
+--- a/net/minecraft/world/entity/monster/Strider.java
++++ b/net/minecraft/world/entity/monster/Strider.java
 @@ -324,7 +324,14 @@
  
              boolean flag2 = flag1;

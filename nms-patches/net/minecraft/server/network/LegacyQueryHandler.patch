@@ -1,5 +1,5 @@
---- a/net/minecraft/server/network/LegacyPingHandler.java
-+++ b/net/minecraft/server/network/LegacyPingHandler.java
+--- a/net/minecraft/server/network/LegacyQueryHandler.java
++++ b/net/minecraft/server/network/LegacyQueryHandler.java
 @@ -30,10 +30,11 @@
              if (bytebuf.readUnsignedByte() == 254) {
                  SocketAddress socketaddress = channelhandlercontext.channel().remoteAddress();
@@ -7,14 +7,14 @@
 +                org.bukkit.event.server.ServerListPingEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callServerListPingEvent(socketaddress, server.getMotd(), server.getPlayerCount(), server.getMaxPlayers()); // CraftBukkit
  
                  if (i == 0) {
-                     LegacyPingHandler.LOGGER.debug("Ping: (<1.3.x) from {}", socketaddress);
+                     LegacyQueryHandler.LOGGER.debug("Ping: (<1.3.x) from {}", socketaddress);
 -                    String s = createVersion0Response(this.server);
 +                    String s = createVersion0Response(this.server, event); // CraftBukkit
  
                      sendFlushAndClose(channelhandlercontext, createLegacyDisconnectPacket(channelhandlercontext.alloc(), s));
                  } else {
 @@ -51,7 +52,7 @@
-                         LegacyPingHandler.LOGGER.debug("Ping: (1.4-1.5.x) from {}", socketaddress);
+                         LegacyQueryHandler.LOGGER.debug("Ping: (1.4-1.5.x) from {}", socketaddress);
                      }
  
 -                    String s1 = createVersion1Response(this.server);

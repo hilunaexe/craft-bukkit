@@ -5,8 +5,7 @@ import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 import com.google.common.collect.HashMultiset;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.stats.StatisticWrapper;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.stats.StatType;
 import org.bukkit.craftbukkit.CraftStatistic;
 import org.bukkit.entity.EntityType;
 import org.bukkit.support.environment.AllFeatures;
@@ -33,18 +32,18 @@ public class StatisticsAndAchievementsTest {
     @SuppressWarnings("unchecked")
     public void verifyStatisticMapping() throws Throwable {
         HashMultiset<Statistic> statistics = HashMultiset.create();
-        for (StatisticWrapper wrapper : BuiltInRegistries.STAT_TYPE) {
+        for (StatType wrapper : BuiltInRegistries.STAT_TYPE) {
             for (Object child : wrapper.getRegistry()) {
-                net.minecraft.stats.Statistic<?> statistic = wrapper.get(child);
-                String message = String.format("org.bukkit.Statistic is missing: '%s'", statistic);
+                net.minecraft.stats.Stat<?> stat = wrapper.get(child);
+                String message = String.format("org.bukkit.Statistic is missing: '%s'", stat);
 
-                Statistic subject = CraftStatistic.getBukkitStatistic(statistic);
+                Statistic subject = CraftStatistic.getBukkitStatistic(stat);
                 assertThat(subject, is(not(nullValue())), message);
 
                 if (wrapper.getRegistry() == BuiltInRegistries.BLOCK || wrapper.getRegistry() == BuiltInRegistries.ITEM) {
-                    assertNotNull(CraftStatistic.getMaterialFromStatistic(statistic), "Material type map missing for " + wrapper.getRegistry().getKey(child));
+                    assertNotNull(CraftStatistic.getMaterialFromStatistic(stat), "Material type map missing for " + wrapper.getRegistry().getKey(child));
                 } else if (wrapper.getRegistry() == BuiltInRegistries.ENTITY_TYPE) {
-                    assertNotNull(CraftStatistic.getEntityTypeFromStatistic((net.minecraft.stats.Statistic<EntityTypes<?>>) statistic), "Entity type map missing for " + EntityTypes.getKey((EntityTypes<?>) child));
+                    assertNotNull(CraftStatistic.getEntityTypeFromStatistic((net.minecraft.stats.Stat<net.minecraft.world.entity.EntityType<?>>) stat), "Entity type map missing for " + net.minecraft.world.entity.EntityType.getKey((net.minecraft.world.entity.EntityType<?>) child));
                 }
 
                 statistics.add(subject);

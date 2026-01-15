@@ -1,24 +1,24 @@
---- a/net/minecraft/server/players/NameReferencingFileConverter.java
-+++ b/net/minecraft/server/players/NameReferencingFileConverter.java
+--- a/net/minecraft/server/players/OldUsersConverter.java
++++ b/net/minecraft/server/players/OldUsersConverter.java
 @@ -27,6 +27,12 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
 +// CraftBukkit start
-+import net.minecraft.nbt.NBTCompressedStreamTools;
-+import net.minecraft.nbt.NBTReadLimiter;
-+import net.minecraft.nbt.NBTTagCompound;
++import net.minecraft.nbt.NbtIo;
++import net.minecraft.nbt.NbtAccounter;
++import net.minecraft.nbt.CompoundTag;
 +// CraftBukkit end
 +
- public class NameReferencingFileConverter {
+ public class OldUsersConverter {
  
-     static final Logger LOGGER = LogUtils.getLogger();
+     private static final Logger LOGGER = LogUtils.getLogger();
 @@ -77,7 +83,7 @@
                  try {
-                     gameprofilebanlist.load();
+                     userbanlist.load();
                  } catch (IOException ioexception) {
--                    NameReferencingFileConverter.LOGGER.warn("Could not load existing file {}", gameprofilebanlist.getFile().getName(), ioexception);
-+                    NameReferencingFileConverter.LOGGER.warn("Could not load existing file {}", gameprofilebanlist.getFile().getName()); // CraftBukkit - don't print stacktrace
+-                    OldUsersConverter.LOGGER.warn("Could not load existing file {}", userbanlist.getFile().getName(), ioexception);
++                    OldUsersConverter.LOGGER.warn("Could not load existing file {}", userbanlist.getFile().getName()); // CraftBukkit - don't print stacktrace
                  }
              }
  
@@ -26,26 +26,26 @@
                  try {
                      ipbanlist.load();
                  } catch (IOException ioexception) {
--                    NameReferencingFileConverter.LOGGER.warn("Could not load existing file {}", ipbanlist.getFile().getName(), ioexception);
-+                    NameReferencingFileConverter.LOGGER.warn("Could not load existing file {}", ipbanlist.getFile().getName()); // CraftBukkit - don't print stacktrace
+-                    OldUsersConverter.LOGGER.warn("Could not load existing file {}", ipbanlist.getFile().getName(), ioexception);
++                    OldUsersConverter.LOGGER.warn("Could not load existing file {}", ipbanlist.getFile().getName()); // CraftBukkit - don't print stacktrace
                  }
              }
  
 @@ -176,7 +182,7 @@
                  try {
-                     oplist.load();
+                     serveroplist.load();
                  } catch (IOException ioexception) {
--                    NameReferencingFileConverter.LOGGER.warn("Could not load existing file {}", oplist.getFile().getName(), ioexception);
-+                    NameReferencingFileConverter.LOGGER.warn("Could not load existing file {}", oplist.getFile().getName()); // CraftBukkit - don't print stacktrace
+-                    OldUsersConverter.LOGGER.warn("Could not load existing file {}", serveroplist.getFile().getName(), ioexception);
++                    OldUsersConverter.LOGGER.warn("Could not load existing file {}", serveroplist.getFile().getName()); // CraftBukkit - don't print stacktrace
                  }
              }
  
 @@ -222,7 +228,7 @@
                  try {
-                     whitelist.load();
+                     userwhitelist.load();
                  } catch (IOException ioexception) {
--                    NameReferencingFileConverter.LOGGER.warn("Could not load existing file {}", whitelist.getFile().getName(), ioexception);
-+                    NameReferencingFileConverter.LOGGER.warn("Could not load existing file {}", whitelist.getFile().getName()); // CraftBukkit - don't print stacktrace
+-                    OldUsersConverter.LOGGER.warn("Could not load existing file {}", userwhitelist.getFile().getName(), ioexception);
++                    OldUsersConverter.LOGGER.warn("Could not load existing file {}", userwhitelist.getFile().getName()); // CraftBukkit - don't print stacktrace
                  }
              }
  
@@ -54,29 +54,29 @@
                          File file6 = new File(file4, s3 + ".dat");
  
 +                        // CraftBukkit start - Use old file name to seed lastKnownName
-+                        NBTTagCompound root = null;
++                        CompoundTag root = null;
 +
 +                        try {
-+                            root = NBTCompressedStreamTools.readCompressed(new java.io.FileInputStream(file5), NBTReadLimiter.unlimitedHeap());
++                            root = NbtIo.readCompressed(new java.io.FileInputStream(file5), NbtAccounter.unlimitedHeap());
 +                        } catch (Exception exception) {
 +                            exception.printStackTrace();
 +                        }
 +
 +                        if (root != null) {
 +                            if (!root.contains("bukkit")) {
-+                                root.put("bukkit", new NBTTagCompound());
++                                root.put("bukkit", new CompoundTag());
 +                            }
-+                            NBTTagCompound data = root.getCompoundOrEmpty("bukkit");
++                            CompoundTag data = root.getCompoundOrEmpty("bukkit");
 +                            data.putString("lastKnownName", s2);
 +
 +                            try {
-+                                NBTCompressedStreamTools.writeCompressed(root, new java.io.FileOutputStream(file2));
++                                NbtIo.writeCompressed(root, new java.io.FileOutputStream(file2));
 +                            } catch (Exception exception) {
 +                                exception.printStackTrace();
 +                            }
 +                       }
 +                        // CraftBukkit end
 +
-                         NameReferencingFileConverter.ensureDirectoryExists(file4);
+                         OldUsersConverter.ensureDirectoryExists(file4);
                          if (!file5.renameTo(file6)) {
-                             throw new NameReferencingFileConverter.FileConversionException("Could not convert file for " + s2);
+                             throw new OldUsersConverter.ConversionError("Could not convert file for " + s2);

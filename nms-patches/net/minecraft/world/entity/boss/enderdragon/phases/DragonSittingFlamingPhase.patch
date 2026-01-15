@@ -1,14 +1,14 @@
---- a/net/minecraft/world/entity/boss/enderdragon/phases/DragonControllerLandedFlame.java
-+++ b/net/minecraft/world/entity/boss/enderdragon/phases/DragonControllerLandedFlame.java
+--- a/net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingFlamingPhase.java
++++ b/net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingFlamingPhase.java
 @@ -12,6 +12,10 @@
- import net.minecraft.world.phys.Vec3D;
+ import net.minecraft.world.phys.Vec3;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
 +import org.bukkit.event.entity.EntityRemoveEvent;
 +// CraftBukkit end
 +
- public class DragonControllerLandedFlame extends AbstractDragonControllerLanded {
+ public class DragonSittingFlamingPhase extends AbstractDragonSittingPhase {
  
      private static final int FLAME_DURATION = 200;
 @@ -101,7 +105,7 @@

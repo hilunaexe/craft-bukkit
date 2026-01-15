@@ -1,22 +1,22 @@
---- a/net/minecraft/world/item/ItemSign.java
-+++ b/net/minecraft/world/item/ItemSign.java
+--- a/net/minecraft/world/item/SignItem.java
++++ b/net/minecraft/world/item/SignItem.java
 @@ -13,6 +13,8 @@
  
- public class ItemSign extends ItemBlockWallable {
+ public class SignItem extends StandingAndWallBlockItem {
  
-+    public static BlockPosition openSign; // CraftBukkit
++    public static BlockPos openSign; // CraftBukkit
 +
-     public ItemSign(Block block, Block block1, Item.Info item_info) {
-         super(block, block1, EnumDirection.DOWN, item_info);
+     public SignItem(Block block, Block block1, Item.Properties item_properties) {
+         super(block, block1, Direction.DOWN, item_properties);
      }
 @@ -35,7 +37,10 @@
-                 if (block instanceof BlockSign) {
-                     BlockSign blocksign = (BlockSign) block;
+                 if (block instanceof SignBlock) {
+                     SignBlock signblock = (SignBlock) block;
  
--                    blocksign.openTextEdit(entityhuman, tileentitysign, true);
+-                    signblock.openTextEdit(player, signblockentity, true);
 +                    // CraftBukkit start - SPIGOT-4678
-+                    // blocksign.openTextEdit(entityhuman, tileentitysign, true);
-+                    ItemSign.openSign = blockposition;
++                    // signblock.openTextEdit(player, signblockentity, true);
++                    SignItem.openSign = blockpos;
 +                    // CraftBukkit end
                  }
              }

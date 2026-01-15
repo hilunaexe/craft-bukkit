@@ -1,9 +1,9 @@
---- a/net/minecraft/world/item/trading/IMerchant.java
-+++ b/net/minecraft/world/item/trading/IMerchant.java
+--- a/net/minecraft/world/item/trading/Merchant.java
++++ b/net/minecraft/world/item/trading/Merchant.java
 @@ -54,4 +54,6 @@
      boolean isClientSide();
  
-     boolean stillValid(EntityHuman entityhuman);
+     boolean stillValid(Player player);
 +
 +    org.bukkit.craftbukkit.inventory.CraftMerchant getCraftMerchant(); // CraftBukkit
  }

@@ -1,29 +1,29 @@
---- a/net/minecraft/world/entity/projectile/arrow/EntityArrow.java
-+++ b/net/minecraft/world/entity/projectile/arrow/EntityArrow.java
+--- a/net/minecraft/world/entity/projectile/arrow/AbstractArrow.java
++++ b/net/minecraft/world/entity/projectile/arrow/AbstractArrow.java
 @@ -53,6 +53,13 @@
  import net.minecraft.world.phys.shapes.VoxelShape;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
-+import net.minecraft.world.entity.item.EntityItem;
++import net.minecraft.world.entity.item.ItemEntity;
 +import org.bukkit.event.entity.EntityCombustByEntityEvent;
 +import org.bukkit.event.entity.EntityRemoveEvent;
 +import org.bukkit.event.player.PlayerPickupArrowEvent;
 +// CraftBukkit end
 +
- public abstract class EntityArrow extends IProjectile {
+ public abstract class AbstractArrow extends Projectile {
  
      private static final double ARROW_BASE_DAMAGE = 2.0D;
 @@ -93,7 +100,14 @@
      }
  
-     protected EntityArrow(EntityTypes<? extends EntityArrow> entitytypes, double d0, double d1, double d2, World world, ItemStack itemstack, @Nullable ItemStack itemstack1) {
+     protected AbstractArrow(EntityType<? extends AbstractArrow> entitytype, double d0, double d1, double d2, Level level, ItemStack itemstack, @Nullable ItemStack itemstack1) {
 +        // CraftBukkit start - handle the owner before the rest of things
-+        this(entitytypes, d0, d1, d2, world, itemstack, itemstack1, null);
++        this(entitytype, d0, d1, d2, level, itemstack, itemstack1, null);
 +    }
 +
-+    protected EntityArrow(EntityTypes<? extends EntityArrow> entitytypes, double d0, double d1, double d2, World world, ItemStack itemstack, @Nullable ItemStack itemstack1, @Nullable EntityLiving ownerEntity) {
-         this(entitytypes, world);
++    protected AbstractArrow(EntityType<? extends AbstractArrow> entitytype, double d0, double d1, double d2, Level level, ItemStack itemstack, @Nullable ItemStack itemstack1, @Nullable LivingEntity ownerEntity) {
+         this(entitytype, level);
 +        this.setOwner(ownerEntity);
 +        // CraftBukkit end
          this.pickupItemStack = itemstack.copy();
@@ -32,29 +32,29 @@
 @@ -119,8 +133,8 @@
      }
  
-     protected EntityArrow(EntityTypes<? extends EntityArrow> entitytypes, EntityLiving entityliving, World world, ItemStack itemstack, @Nullable ItemStack itemstack1) {
--        this(entitytypes, entityliving.getX(), entityliving.getEyeY() - (double) 0.1F, entityliving.getZ(), world, itemstack, itemstack1);
--        this.setOwner(entityliving);
-+        this(entitytypes, entityliving.getX(), entityliving.getEyeY() - (double) 0.1F, entityliving.getZ(), world, itemstack, itemstack1, entityliving); // CraftBukkit
+     protected AbstractArrow(EntityType<? extends AbstractArrow> entitytype, LivingEntity livingentity, Level level, ItemStack itemstack, @Nullable ItemStack itemstack1) {
+-        this(entitytype, livingentity.getX(), livingentity.getEyeY() - (double) 0.1F, livingentity.getZ(), level, itemstack, itemstack1);
+-        this.setOwner(livingentity);
++        this(entitytype, livingentity.getX(), livingentity.getEyeY() - (double) 0.1F, livingentity.getZ(), level, itemstack, itemstack1, livingentity); // CraftBukkit
 +        // this.setOwner(entityliving); // SPIGOT-7744 - Moved to the above constructor
      }
  
-     public void setSoundEvent(SoundEffect soundeffect) {
+     public void setSoundEvent(SoundEvent soundevent) {
 @@ -289,7 +303,7 @@
  
                  if (arraylist.isEmpty()) {
-                     if (this.isAlive() && movingobjectpositionblock.getType() != MovingObjectPosition.EnumMovingObjectType.MISS) {
--                        this.hitTargetOrDeflectSelf(movingobjectpositionblock);
-+                        this.preHitTargetOrDeflectSelf(movingobjectpositionblock); // CraftBukkit - projectile hit event
+                     if (this.isAlive() && blockhitresult.getType() != HitResult.Type.MISS) {
+-                        this.hitTargetOrDeflectSelf(blockhitresult);
++                        this.preHitTargetOrDeflectSelf(blockhitresult); // CraftBukkit - projectile hit event
                          this.needsSync = true;
                      }
                  } else {
 @@ -312,7 +326,7 @@
  
-     private ProjectileDeflection hitTargetsOrDeflectSelf(Collection<MovingObjectPositionEntity> collection) {
-         for (MovingObjectPositionEntity movingobjectpositionentity : collection) {
--            ProjectileDeflection projectiledeflection = this.hitTargetOrDeflectSelf(movingobjectpositionentity);
-+            ProjectileDeflection projectiledeflection = this.preHitTargetOrDeflectSelf(movingobjectpositionentity); // CraftBukkit - projectile hit event
+     private ProjectileDeflection hitTargetsOrDeflectSelf(Collection<EntityHitResult> collection) {
+         for (EntityHitResult entityhitresult : collection) {
+-            ProjectileDeflection projectiledeflection = this.hitTargetOrDeflectSelf(entityhitresult);
++            ProjectileDeflection projectiledeflection = this.preHitTargetOrDeflectSelf(entityhitresult); // CraftBukkit - projectile hit event
  
              if (!this.isAlive() || projectiledeflection != ProjectileDeflection.NONE) {
                  return projectiledeflection;
@@ -101,7 +101,7 @@
          } else {
              entity.setRemainingFireTicks(k);
 @@ -541,7 +561,7 @@
-                         this.spawnAtLocation(worldserver2, this.getPickupItem(), 0.1F);
+                         this.spawnAtLocation(serverlevel2, this.getPickupItem(), 0.1F);
                      }
  
 -                    this.discard();
@@ -113,14 +113,14 @@
      protected void readAdditionalSaveData(ValueInput valueinput) {
          super.readAdditionalSaveData(valueinput);
          this.life = valueinput.getShortOr("life", (short) 0);
--        this.lastState = (IBlockData) valueinput.read("inBlockState", IBlockData.CODEC).orElse((Object) null);
-+        this.lastState = (IBlockData) valueinput.read("inBlockState", IBlockData.CODEC).orElse(null); // CraftBukkit - decompile error
+-        this.lastState = (BlockState) valueinput.read("inBlockState", BlockState.CODEC).orElse((Object) null);
++        this.lastState = (BlockState) valueinput.read("inBlockState", BlockState.CODEC).orElse(null); // CraftBukkit - decompile error
          this.shakeTime = valueinput.getByteOr("shake", (byte) 0) & 255;
          this.setInGround(valueinput.getBooleanOr("inGround", false));
          this.baseDamage = valueinput.getDoubleOr("damage", 2.0D);
 @@ -692,7 +712,7 @@
          this.setPierceLevel(valueinput.getByteOr("PierceLevel", (byte) 0));
-         this.soundEvent = (SoundEffect) valueinput.read("SoundEvent", BuiltInRegistries.SOUND_EVENT.byNameCodec()).orElse(this.getDefaultHitGroundSoundEvent());
+         this.soundEvent = (SoundEvent) valueinput.read("SoundEvent", BuiltInRegistries.SOUND_EVENT.byNameCodec()).orElse(this.getDefaultHitGroundSoundEvent());
          this.setPickupItemStack((ItemStack) valueinput.read("item", ItemStack.CODEC).orElse(this.getDefaultPickupItem()));
 -        this.firedFromWeapon = (ItemStack) valueinput.read("weapon", ItemStack.CODEC).orElse((Object) null);
 +        this.firedFromWeapon = (ItemStack) valueinput.read("weapon", ItemStack.CODEC).orElse(null); // CraftBukkit - decompile error
@@ -131,59 +131,59 @@
          Entity entity1 = entity;
          byte b0 = 0;
  
--        EntityArrow.PickupStatus entityarrow_pickupstatus;
-+        EntityArrow.PickupStatus entityarrow_pickupstatus = this.pickup; // CraftBukkit - decompile error
+-        AbstractArrow.Pickup abstractarrow_pickup;
++        AbstractArrow.Pickup abstractarrow_pickup = this.pickup; // CraftBukkit - decompile error
  
          label16:
 -        while(true) {
 -            //$FF: b0->value
--            //0->net/minecraft/world/entity/player/EntityHuman
+-            //0->net/minecraft/world/entity/player/Player
 -            //1->net/minecraft/world/entity/OminousItemSpawner
 -            switch (entity1.typeSwitch<invokedynamic>(entity1, b0)) {
 -                case -1:
 -                default:
--                    entityarrow_pickupstatus = this.pickup;
+-                    abstractarrow_pickup = this.pickup;
 -                    break label16;
 -                case 0:
--                    EntityHuman entityhuman = (EntityHuman)entity1;
+-                    Player player = (Player)entity1;
 +        // CraftBukkit start - decompile error
 +        while (true) {
 +            switch (entity1) {
-+                case EntityHuman entityhuman:
++                case Player player:
  
-                     if (this.pickup != EntityArrow.PickupStatus.DISALLOWED) {
+                     if (this.pickup != AbstractArrow.Pickup.DISALLOWED) {
                          b0 = 1;
 -                        break;
 +                        break label16;
                      }
  
-                     entityarrow_pickupstatus = EntityArrow.PickupStatus.ALLOWED;
+                     abstractarrow_pickup = AbstractArrow.Pickup.ALLOWED;
                      break label16;
 -                case 1:
 -                    OminousItemSpawner ominousitemspawner = (OminousItemSpawner)entity1;
 +                case OminousItemSpawner ominousitemspawner:
  
-                     entityarrow_pickupstatus = EntityArrow.PickupStatus.DISALLOWED;
+                     abstractarrow_pickup = AbstractArrow.Pickup.DISALLOWED;
                      break label16;
 +                case null: // SPIGOT-7751: Fix crash caused by null owner
 +                default:
-+                    entityarrow_pickupstatus = this.pickup;
++                    abstractarrow_pickup = this.pickup;
 +                    break label16;
              }
 +            // CraftBukkit end
          }
  
-         this.pickup = entityarrow_pickupstatus;
+         this.pickup = abstractarrow_pickup;
 @@ -737,9 +754,24 @@
      @Override
-     public void playerTouch(EntityHuman entityhuman) {
+     public void playerTouch(Player player) {
          if (!this.level().isClientSide() && (this.isInGround() || this.isNoPhysics()) && this.shakeTime <= 0) {
--            if (this.tryPickup(entityhuman)) {
+-            if (this.tryPickup(player)) {
 +            // CraftBukkit start
 +            ItemStack itemstack = this.getPickupItem();
-+            if (this.pickup == PickupStatus.ALLOWED && !itemstack.isEmpty() && entityhuman.getInventory().canHold(itemstack) > 0) {
-+                EntityItem item = new EntityItem(this.level(), this.getX(), this.getY(), this.getZ(), itemstack);
-+                PlayerPickupArrowEvent event = new PlayerPickupArrowEvent((org.bukkit.entity.Player) entityhuman.getBukkitEntity(), new org.bukkit.craftbukkit.entity.CraftItem(this.level().getCraftServer(), item), (org.bukkit.entity.AbstractArrow) this.getBukkitEntity());
++            if (this.pickup == Pickup.ALLOWED && !itemstack.isEmpty() && player.getInventory().canHold(itemstack) > 0) {
++                ItemEntity item = new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), itemstack);
++                PlayerPickupArrowEvent event = new PlayerPickupArrowEvent((org.bukkit.entity.Player) player.getBukkitEntity(), new org.bukkit.craftbukkit.entity.CraftItem(this.level().getCraftServer(), item), (org.bukkit.entity.AbstractArrow) this.getBukkitEntity());
 +                // event.setCancelled(!entityhuman.canPickUpLoot); TODO
 +                this.level().getCraftServer().getPluginManager().callEvent(event);
 +
@@ -193,9 +193,9 @@
 +                itemstack = item.getItem();
 +            }
 +
-+            if ((this.pickup == EntityArrow.PickupStatus.ALLOWED && entityhuman.getInventory().add(itemstack)) || (this.pickup == EntityArrow.PickupStatus.CREATIVE_ONLY && entityhuman.getAbilities().instabuild)) {
++            if ((this.pickup == AbstractArrow.Pickup.ALLOWED && player.getInventory().add(itemstack)) || (this.pickup == AbstractArrow.Pickup.CREATIVE_ONLY && player.getAbilities().instabuild)) {
 +                // CraftBukkit end
-                 entityhuman.take(this, 1);
+                 player.take(this, 1);
 -                this.discard();
 +                this.discard(EntityRemoveEvent.Cause.PICKUP); // CraftBukkit - add Bukkit remove cause
              }

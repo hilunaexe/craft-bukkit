@@ -1,11 +1,11 @@
---- a/net/minecraft/world/level/block/BlockWitherRose.java
-+++ b/net/minecraft/world/level/block/BlockWitherRose.java
+--- a/net/minecraft/world/level/block/WitherRoseBlock.java
++++ b/net/minecraft/world/level/block/WitherRoseBlock.java
 @@ -67,7 +67,7 @@
-         if (world instanceof WorldServer worldserver) {
-             if (world.getDifficulty() != EnumDifficulty.PEACEFUL && entity instanceof EntityLiving entityliving) {
-                 if (!entityliving.isInvulnerableTo(worldserver, world.damageSources().wither())) {
--                    entityliving.addEffect(this.getBeeInteractionEffect());
-+                    entityliving.addEffect(this.getBeeInteractionEffect(), org.bukkit.event.entity.EntityPotionEffectEvent.Cause.WITHER_ROSE); // CraftBukkit
+         if (level instanceof ServerLevel serverlevel) {
+             if (level.getDifficulty() != Difficulty.PEACEFUL && entity instanceof LivingEntity livingentity) {
+                 if (!livingentity.isInvulnerableTo(serverlevel, level.damageSources().wither())) {
+-                    livingentity.addEffect(this.getBeeInteractionEffect());
++                    livingentity.addEffect(this.getBeeInteractionEffect(), org.bukkit.event.entity.EntityPotionEffectEvent.Cause.WITHER_ROSE); // CraftBukkit
                  }
              }
          }

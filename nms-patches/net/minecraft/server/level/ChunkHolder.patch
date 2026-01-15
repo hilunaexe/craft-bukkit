@@ -1,5 +1,5 @@
---- a/net/minecraft/server/level/PlayerChunk.java
-+++ b/net/minecraft/server/level/PlayerChunk.java
+--- a/net/minecraft/server/level/ChunkHolder.java
++++ b/net/minecraft/server/level/ChunkHolder.java
 @@ -28,6 +28,10 @@
  import net.minecraft.world.level.lighting.LevelLightEngine;
  import org.jspecify.annotations.Nullable;
@@ -8,11 +8,11 @@
 +import net.minecraft.server.MinecraftServer;
 +// CraftBukkit end
 +
- public class PlayerChunk extends GenerationChunkHolder {
+ public class ChunkHolder extends GenerationChunkHolder {
  
-     public static final ChunkResult<Chunk> UNLOADED_LEVEL_CHUNK = ChunkResult.error("Unloaded level chunk");
+     public static final ChunkResult<LevelChunk> UNLOADED_LEVEL_CHUNK = ChunkResult.error("Unloaded level chunk");
 @@ -58,9 +62,9 @@
-         this.entityTickingChunkFuture = PlayerChunk.UNLOADED_LEVEL_CHUNK_FUTURE;
+         this.entityTickingChunkFuture = ChunkHolder.UNLOADED_LEVEL_CHUNK_FUTURE;
          this.blockChangedLightSectionFilter = new BitSet();
          this.skyChangedLightSectionFilter = new BitSet();
 -        this.pendingFullStateConfirmation = CompletableFuture.completedFuture((Object) null);
@@ -23,39 +23,39 @@
 +        this.saveSync = CompletableFuture.completedFuture(null); // CraftBukkit - decompile error
          this.levelHeightAccessor = levelheightaccessor;
          this.lightEngine = levellightengine;
-         this.onLevelChange = playerchunk_a;
+         this.onLevelChange = chunkholder_levelchangelistener;
 @@ -72,6 +76,18 @@
          this.changedBlocksPerSection = new ShortSet[levelheightaccessor.getSectionsCount()];
      }
  
 +    // CraftBukkit start
-+    public Chunk getFullChunkNow() {
++    public LevelChunk getFullChunkNow() {
 +        // Note: We use the oldTicketLevel for isLoaded checks.
 +        if (!ChunkLevel.fullStatus(this.oldTicketLevel).isOrAfter(FullChunkStatus.FULL)) return null;
 +        return this.getFullChunkNowUnchecked();
 +    }
 +
-+    public Chunk getFullChunkNowUnchecked() {
-+        return (Chunk) this.getChunkIfPresentUnchecked(ChunkStatus.FULL);
++    public LevelChunk getFullChunkNowUnchecked() {
++        return (LevelChunk) this.getChunkIfPresentUnchecked(ChunkStatus.FULL);
 +    }
 +    // CraftBukkit end
 +
-     public CompletableFuture<ChunkResult<Chunk>> getTickingChunkFuture() {
+     public CompletableFuture<ChunkResult<LevelChunk>> getTickingChunkFuture() {
          return this.tickingChunkFuture;
      }
 @@ -85,7 +101,7 @@
      }
  
-     public @Nullable Chunk getTickingChunk() {
--        return (Chunk) ((ChunkResult) this.getTickingChunkFuture().getNow(PlayerChunk.UNLOADED_LEVEL_CHUNK)).orElse((Object) null);
-+        return (Chunk) ((ChunkResult) this.getTickingChunkFuture().getNow(PlayerChunk.UNLOADED_LEVEL_CHUNK)).orElse(null); // CraftBukkit - decompile error
+     public @Nullable LevelChunk getTickingChunk() {
+-        return (LevelChunk) ((ChunkResult) this.getTickingChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK)).orElse((Object) null);
++        return (LevelChunk) ((ChunkResult) this.getTickingChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK)).orElse(null); // CraftBukkit - decompile error
      }
  
-     public @Nullable Chunk getChunkToSend() {
+     public @Nullable LevelChunk getChunkToSend() {
 @@ -135,6 +151,7 @@
          } else {
              boolean flag = this.hasChangedSections;
-             int i = this.levelHeightAccessor.getSectionIndex(blockposition.getY());
+             int i = this.levelHeightAccessor.getSectionIndex(blockpos.getY());
 +            if (i < 0 || i >= this.changedBlocksPerSection.length) return false; // CraftBukkit - SPIGOT-6086, SPIGOT-6296
              ShortSet shortset = this.changedBlocksPerSection[i];
  
@@ -63,49 +63,49 @@
 @@ -291,7 +308,7 @@
          this.pendingFullStateConfirmation = completablefuture1;
          completablefuture.thenAccept((chunkresult) -> {
-             chunkresult.ifSuccess((chunk) -> {
+             chunkresult.ifSuccess((levelchunk) -> {
 -                completablefuture1.complete((Object) null);
 +                completablefuture1.complete(null); // CraftBukkit - decompile error
              });
          });
      }
 @@ -301,6 +318,38 @@
-         playerchunkmap.onFullChunkStatusChange(this.pos, fullchunkstatus);
+         chunkmap.onFullChunkStatusChange(this.pos, fullchunkstatus);
      }
  
 +    // CraftBukkit start
 +    // ChunkUnloadEvent: Called before the chunk is unloaded: isChunkLoaded is still true and chunk can still be modified by plugins.
 +    // SPIGOT-7780: Moved out of updateFutures to call all chunk unload events before calling updateHighestAllowedStatus for all chunks
-+    protected void callEventIfUnloading(PlayerChunkMap playerchunkmap) {
++    protected void callEventIfUnloading(ChunkMap chunkmap) {
 +        FullChunkStatus oldFullChunkStatus = ChunkLevel.fullStatus(this.oldTicketLevel);
 +        FullChunkStatus newFullChunkStatus = ChunkLevel.fullStatus(this.ticketLevel);
 +        boolean oldIsFull = oldFullChunkStatus.isOrAfter(FullChunkStatus.FULL);
 +        boolean newIsFull = newFullChunkStatus.isOrAfter(FullChunkStatus.FULL);
 +        if (oldIsFull && !newIsFull) {
 +            this.getFullChunkFuture().thenAccept((either) -> {
-+                Chunk chunk = (Chunk) either.orElse(null);
-+                if (chunk != null) {
-+                    playerchunkmap.callbackExecutor.execute(() -> {
++                LevelChunk levelchunk = (LevelChunk) either.orElse(null);
++                if (levelchunk != null) {
++                    chunkmap.callbackExecutor.execute(() -> {
 +                        // Minecraft will apply the chunks tick lists to the world once the chunk got loaded, and then store the tick
 +                        // lists again inside the chunk once the chunk becomes inaccessible and set the chunk's needsSaving flag.
 +                        // These actions may however happen deferred, so we manually set the needsSaving flag already here.
-+                        chunk.markUnsaved();
-+                        chunk.unloadCallback();
++                        levelchunk.markUnsaved();
++                        levelchunk.unloadCallback();
 +                    });
 +                }
 +            }).exceptionally((throwable) -> {
 +                // ensure exceptions are printed, by default this is not the case
-+                MinecraftServer.LOGGER.error("Failed to schedule unload callback for chunk " + PlayerChunk.this.pos, throwable);
++                MinecraftServer.LOGGER.error("Failed to schedule unload callback for chunk " + ChunkHolder.this.pos, throwable);
 +                return null;
 +            });
 +
 +            // Run callback right away if the future was already done
-+            playerchunkmap.callbackExecutor.run();
++            chunkmap.callbackExecutor.run();
 +        }
 +    }
 +    // CraftBukkit end
 +
-     protected void updateFutures(PlayerChunkMap playerchunkmap, Executor executor) {
+     protected void updateFutures(ChunkMap chunkmap, Executor executor) {
          FullChunkStatus fullchunkstatus = ChunkLevel.fullStatus(this.oldTicketLevel);
          FullChunkStatus fullchunkstatus1 = ChunkLevel.fullStatus(this.ticketLevel);
 @@ -357,6 +406,26 @@
@@ -116,20 +116,20 @@
 +        // ChunkLoadEvent: Called after the chunk is loaded: isChunkLoaded returns true and chunk is ready to be modified by plugins.
 +        if (!fullchunkstatus.isOrAfter(FullChunkStatus.FULL) && fullchunkstatus1.isOrAfter(FullChunkStatus.FULL)) {
 +            this.getFullChunkFuture().thenAccept((either) -> {
-+                Chunk chunk = (Chunk) either.orElse(null);
-+                if (chunk != null) {
-+                    playerchunkmap.callbackExecutor.execute(() -> {
-+                        chunk.loadCallback();
++                LevelChunk levelchunk = (LevelChunk) either.orElse(null);
++                if (levelchunk != null) {
++                    chunkmap.callbackExecutor.execute(() -> {
++                        levelchunk.loadCallback();
 +                    });
 +                }
 +            }).exceptionally((throwable) -> {
 +                // ensure exceptions are printed, by default this is not the case
-+                MinecraftServer.LOGGER.error("Failed to schedule load callback for chunk " + PlayerChunk.this.pos, throwable);
++                MinecraftServer.LOGGER.error("Failed to schedule load callback for chunk " + ChunkHolder.this.pos, throwable);
 +                return null;
 +            });
 +
 +            // Run callback right away if the future was already done
-+            playerchunkmap.callbackExecutor.run();
++            chunkmap.callbackExecutor.run();
 +        }
 +        // CraftBukkit end
      }

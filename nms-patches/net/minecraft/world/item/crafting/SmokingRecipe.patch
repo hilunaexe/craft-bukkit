@@ -1,5 +1,5 @@
---- a/net/minecraft/world/item/crafting/RecipeSmoking.java
-+++ b/net/minecraft/world/item/crafting/RecipeSmoking.java
+--- a/net/minecraft/world/item/crafting/SmokingRecipe.java
++++ b/net/minecraft/world/item/crafting/SmokingRecipe.java
 @@ -4,6 +4,14 @@
  import net.minecraft.world.item.ItemStack;
  import net.minecraft.world.item.Items;
@@ -12,9 +12,9 @@
 +import org.bukkit.inventory.Recipe;
 +// CraftBukkit end
 +
- public class RecipeSmoking extends RecipeCooking {
+ public class SmokingRecipe extends AbstractCookingRecipe {
  
-     public RecipeSmoking(String s, CookingBookCategory cookingbookcategory, RecipeItemStack recipeitemstack, ItemStack itemstack, float f, int i) {
+     public SmokingRecipe(String s, CookingBookCategory cookingbookcategory, Ingredient ingredient, ItemStack itemstack, float f, int i) {
 @@ -29,4 +37,17 @@
      public RecipeBookCategory recipeBookCategory() {
          return RecipeBookCategories.SMOKER_FOOD;

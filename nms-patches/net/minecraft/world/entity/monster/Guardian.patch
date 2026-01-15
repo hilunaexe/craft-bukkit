@@ -1,19 +1,19 @@
---- a/net/minecraft/world/entity/monster/EntityGuardian.java
-+++ b/net/minecraft/world/entity/monster/EntityGuardian.java
+--- a/net/minecraft/world/entity/monster/Guardian.java
++++ b/net/minecraft/world/entity/monster/Guardian.java
 @@ -58,6 +58,7 @@
      private int clientSideAttackTime;
      private boolean clientSideTouchedGround;
-     public @Nullable PathfinderGoalRandomStroll randomStrollGoal;
-+    public EntityGuardian.PathfinderGoalGuardianAttack guardianAttackGoal; // CraftBukkit - add field
+     public @Nullable RandomStrollGoal randomStrollGoal;
++    public Guardian.GuardianAttackGoal guardianAttackGoal; // CraftBukkit - add field
  
-     public EntityGuardian(EntityTypes<? extends EntityGuardian> entitytypes, World world) {
-         super(entitytypes, world);
+     public Guardian(EntityType<? extends Guardian> entitytype, Level level) {
+         super(entitytype, level);
 @@ -73,7 +74,7 @@
-         PathfinderGoalMoveTowardsRestriction pathfindergoalmovetowardsrestriction = new PathfinderGoalMoveTowardsRestriction(this, 1.0D);
+         MoveTowardsRestrictionGoal movetowardsrestrictiongoal = new MoveTowardsRestrictionGoal(this, 1.0D);
  
-         this.randomStrollGoal = new PathfinderGoalRandomStroll(this, 1.0D, 80);
--        this.goalSelector.addGoal(4, new EntityGuardian.PathfinderGoalGuardianAttack(this));
-+        this.goalSelector.addGoal(4, guardianAttackGoal = new EntityGuardian.PathfinderGoalGuardianAttack(this)); // CraftBukkit - assign field
-         this.goalSelector.addGoal(5, pathfindergoalmovetowardsrestriction);
+         this.randomStrollGoal = new RandomStrollGoal(this, 1.0D, 80);
+-        this.goalSelector.addGoal(4, new Guardian.GuardianAttackGoal(this));
++        this.goalSelector.addGoal(4, guardianAttackGoal = new Guardian.GuardianAttackGoal(this)); // CraftBukkit - assign field
+         this.goalSelector.addGoal(5, movetowardsrestrictiongoal);
          this.goalSelector.addGoal(7, this.randomStrollGoal);
-         this.goalSelector.addGoal(8, new PathfinderGoalLookAtPlayer(this, EntityHuman.class, 8.0F));
+         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));

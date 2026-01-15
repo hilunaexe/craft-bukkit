@@ -1,50 +1,50 @@
---- a/net/minecraft/server/commands/CommandTime.java
-+++ b/net/minecraft/server/commands/CommandTime.java
-@@ -8,6 +8,11 @@
- import net.minecraft.network.chat.IChatBaseComponent;
- import net.minecraft.server.level.WorldServer;
+--- a/net/minecraft/server/commands/TimeCommand.java
++++ b/net/minecraft/server/commands/TimeCommand.java
+@@ -9,6 +9,11 @@
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.server.level.ServerLevel;
  
 +// CraftBukkit start
 +import org.bukkit.Bukkit;
 +import org.bukkit.event.world.TimeSkipEvent;
 +// CraftBukkit end
 +
- public class CommandTime {
+ public class TimeCommand {
  
-     public CommandTime() {}
-@@ -46,8 +51,15 @@
+     public TimeCommand() {}
+@@ -47,8 +52,15 @@
      }
  
-     public static int setTime(CommandListenerWrapper commandlistenerwrapper, int i) {
--        for (WorldServer worldserver : commandlistenerwrapper.getServer().getAllLevels()) {
--            worldserver.setDayTime((long) i);
+     public static int setTime(CommandSourceStack commandsourcestack, int i) {
+-        for (ServerLevel serverlevel : commandsourcestack.getServer().getAllLevels()) {
+-            serverlevel.setDayTime((long) i);
 +        // CraftBukkit start - SPIGOT-6496: Only set the time for the world the command originates in
 +        {
-+            WorldServer worldserver = commandlistenerwrapper.getLevel();
-+            TimeSkipEvent event = new TimeSkipEvent(worldserver.getWorld(), TimeSkipEvent.SkipReason.COMMAND, i - worldserver.getDayTime());
++            ServerLevel serverlevel = commandsourcestack.getLevel();
++            TimeSkipEvent event = new TimeSkipEvent(serverlevel.getWorld(), TimeSkipEvent.SkipReason.COMMAND, i - serverlevel.getDayTime());
 +            Bukkit.getPluginManager().callEvent(event);
 +            if (!event.isCancelled()) {
-+                worldserver.setDayTime((long) worldserver.getDayTime() + event.getSkipAmount());
++                serverlevel.setDayTime((long) serverlevel.getDayTime() + event.getSkipAmount());
 +            }
 +            // CraftBukkit end
          }
  
-         commandlistenerwrapper.getServer().forceTimeSynchronization();
-@@ -58,8 +70,15 @@
+         commandsourcestack.getServer().forceTimeSynchronization();
+@@ -59,8 +71,15 @@
      }
  
-     public static int addTime(CommandListenerWrapper commandlistenerwrapper, int i) {
--        for (WorldServer worldserver : commandlistenerwrapper.getServer().getAllLevels()) {
--            worldserver.setDayTime(worldserver.getDayTime() + (long) i);
+     public static int addTime(CommandSourceStack commandsourcestack, int i) {
+-        for (ServerLevel serverlevel : commandsourcestack.getServer().getAllLevels()) {
+-            serverlevel.setDayTime(serverlevel.getDayTime() + (long) i);
 +        // CraftBukkit start - SPIGOT-6496: Only set the time for the world the command originates in
 +        {
-+            WorldServer worldserver = commandlistenerwrapper.getLevel();
-+            TimeSkipEvent event = new TimeSkipEvent(worldserver.getWorld(), TimeSkipEvent.SkipReason.COMMAND, i);
++            ServerLevel serverlevel = commandsourcestack.getLevel();
++            TimeSkipEvent event = new TimeSkipEvent(serverlevel.getWorld(), TimeSkipEvent.SkipReason.COMMAND, i);
 +            Bukkit.getPluginManager().callEvent(event);
 +            if (!event.isCancelled()) {
-+                worldserver.setDayTime(worldserver.getDayTime() + event.getSkipAmount());
++                serverlevel.setDayTime(serverlevel.getDayTime() + event.getSkipAmount());
 +            }
 +            // CraftBukkit end
          }
  
-         commandlistenerwrapper.getServer().forceTimeSynchronization();
+         commandsourcestack.getServer().forceTimeSynchronization();

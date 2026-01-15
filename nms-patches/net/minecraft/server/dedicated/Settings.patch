@@ -1,20 +1,20 @@
---- a/net/minecraft/server/dedicated/PropertyManager.java
-+++ b/net/minecraft/server/dedicated/PropertyManager.java
+--- a/net/minecraft/server/dedicated/Settings.java
++++ b/net/minecraft/server/dedicated/Settings.java
 @@ -23,17 +23,37 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
 +import joptsimple.OptionSet; // CraftBukkit
 +
- public abstract class PropertyManager<T extends PropertyManager<T>> {
+ public abstract class Settings<T extends Settings<T>> {
  
      private static final Logger LOGGER = LogUtils.getLogger();
      public final Properties properties;
 +    // CraftBukkit start
 +    private OptionSet options = null;
  
--    public PropertyManager(Properties properties) {
-+    public PropertyManager(Properties properties, final OptionSet options) {
+-    public Settings(Properties properties) {
++    public Settings(Properties properties, final OptionSet options) {
          this.properties = properties;
 +
 +        this.options = options;
@@ -90,8 +90,8 @@
          V v1 = (V) MoreObjects.firstNonNull(s1 != null ? function.apply(s1) : null, v0);
  
          this.properties.put(s, function1.apply(v1));
--        return new PropertyManager.EditableProperty<V>(s, v1, function1);
-+        return new PropertyManager.EditableProperty(s, v1, function1); // CraftBukkit - decompile error
+-        return new Settings.MutableValue<V>(s, v1, function1);
++        return new Settings.MutableValue(s, v1, function1); // CraftBukkit - decompile error
      }
  
      protected <V> V get(String s, Function<String, @Nullable V> function, UnaryOperator<V> unaryoperator, Function<V, String> function1, V v0) {
@@ -99,26 +99,17 @@
          return properties;
      }
  
--    protected abstract T reload(IRegistryCustom iregistrycustom, Properties properties);
-+    protected abstract T reload(IRegistryCustom iregistrycustom, Properties properties, OptionSet optionset); // CraftBukkit
+-    protected abstract T reload(RegistryAccess registryaccess, Properties properties);
++    protected abstract T reload(RegistryAccess registryaccess, Properties properties, OptionSet optionset); // CraftBukkit
  
-     public class EditableProperty<V> implements Supplier<V> {
+     public class MutableValue<V> implements Supplier<V> {
  
-@@ -187,7 +222,7 @@
-         private final V value;
-         private final Function<V, String> serializer;
- 
--        EditableProperty(final String s, final Object object, final Function function) {
-+        EditableProperty(final String s, final V object, final Function function) { // CraftBukkit - decompile error
-             this.key = s;
-             this.value = object;
-             this.serializer = function;
 @@ -201,7 +236,7 @@
-             Properties properties = PropertyManager.this.cloneProperties();
+             Properties properties = Settings.this.cloneProperties();
  
              properties.put(this.key, this.serializer.apply(v0));
--            return (T) PropertyManager.this.reload(iregistrycustom, properties);
-+            return (T) PropertyManager.this.reload(iregistrycustom, properties, PropertyManager.this.options); // CraftBukkit
+-            return (T) Settings.this.reload(registryaccess, properties);
++            return (T) Settings.this.reload(registryaccess, properties, Settings.this.options); // CraftBukkit
          }
      }
  }

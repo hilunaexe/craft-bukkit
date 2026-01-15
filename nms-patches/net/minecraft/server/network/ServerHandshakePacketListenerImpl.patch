@@ -1,5 +1,5 @@
---- a/net/minecraft/server/network/HandshakeListener.java
-+++ b/net/minecraft/server/network/HandshakeListener.java
+--- a/net/minecraft/server/network/ServerHandshakePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerHandshakePacketListenerImpl.java
 @@ -12,8 +12,17 @@
  import net.minecraft.network.protocol.status.StatusProtocols;
  import net.minecraft.server.MinecraftServer;
@@ -9,26 +9,26 @@
 +import java.util.HashMap;
 +// CraftBukkit end
 +
- public class HandshakeListener implements PacketHandshakingInListener {
+ public class ServerHandshakePacketListenerImpl implements ServerHandshakePacketListener {
  
 +    // CraftBukkit start - add fields
 +    private static final HashMap<InetAddress, Long> throttleTracker = new HashMap<InetAddress, Long>();
 +    private static int throttleCounter = 0;
 +    // CraftBukkit end
-     private static final IChatBaseComponent IGNORE_STATUS_REASON = IChatBaseComponent.translatable("disconnect.ignoring_status_request");
+     private static final Component IGNORE_STATUS_REASON = Component.translatable("disconnect.ignoring_status_request");
      private final MinecraftServer server;
-     private final NetworkManager connection;
+     private final Connection connection;
 @@ -25,6 +34,7 @@
  
      @Override
-     public void handleIntention(PacketHandshakingInSetProtocol packethandshakinginsetprotocol) {
-+        this.connection.hostname = packethandshakinginsetprotocol.hostName() + ":" + packethandshakinginsetprotocol.port(); // CraftBukkit  - set hostname
-         switch (packethandshakinginsetprotocol.intention()) {
+     public void handleIntention(ClientIntentionPacket clientintentionpacket) {
++        this.connection.hostname = clientintentionpacket.hostName() + ":" + clientintentionpacket.port(); // CraftBukkit  - set hostname
+         switch (clientintentionpacket.intention()) {
              case LOGIN:
-                 this.beginLogin(packethandshakinginsetprotocol, false);
+                 this.beginLogin(clientintentionpacket, false);
 @@ -58,6 +68,40 @@
  
-     private void beginLogin(PacketHandshakingInSetProtocol packethandshakinginsetprotocol, boolean flag) {
+     private void beginLogin(ClientIntentionPacket clientintentionpacket, boolean flag) {
          this.connection.setupOutboundProtocol(LoginProtocols.CLIENTBOUND);
 +        // CraftBukkit start - Connection throttle
 +        try {
@@ -39,8 +39,8 @@
 +            synchronized (throttleTracker) {
 +                if (throttleTracker.containsKey(address) && !"127.0.0.1".equals(address.getHostAddress()) && currentTime - throttleTracker.get(address) < connectionThrottle) {
 +                    throttleTracker.put(address, currentTime);
-+                    IChatBaseComponent chatmessage = IChatBaseComponent.literal("Connection throttled! Please wait before reconnecting.");
-+                    this.connection.send(new PacketLoginOutDisconnect(chatmessage));
++                    Component chatmessage = Component.literal("Connection throttled! Please wait before reconnecting.");
++                    this.connection.send(new ClientboundLoginDisconnectPacket(chatmessage));
 +                    this.connection.disconnect(chatmessage);
 +                    return;
 +                }
@@ -64,6 +64,6 @@
 +            org.apache.logging.log4j.LogManager.getLogger().debug("Failed to check connection throttle", t);
 +        }
 +        // CraftBukkit end
-         if (packethandshakinginsetprotocol.protocolVersion() != SharedConstants.getCurrentVersion().protocolVersion()) {
-             IChatBaseComponent ichatbasecomponent;
+         if (clientintentionpacket.protocolVersion() != SharedConstants.getCurrentVersion().protocolVersion()) {
+             Component component;
  

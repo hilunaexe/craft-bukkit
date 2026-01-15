@@ -1,14 +1,14 @@
---- a/net/minecraft/network/NetworkManager.java
-+++ b/net/minecraft/network/NetworkManager.java
-@@ -89,6 +89,7 @@
+--- a/net/minecraft/network/Connection.java
++++ b/net/minecraft/network/Connection.java
+@@ -88,6 +88,7 @@
+     private boolean handlingFault;
      private volatile @Nullable DisconnectionDetails delayedDisconnect;
-     @Nullable
-     BandwidthDebugMonitor bandwidthDebugMonitor;
+     private @Nullable BandwidthDebugMonitor bandwidthDebugMonitor;
 +    public String hostname = ""; // CraftBukkit - add field
  
-     public NetworkManager(EnumProtocolDirection enumprotocoldirection) {
-         this.receiving = enumprotocoldirection;
-@@ -180,7 +181,7 @@
+     public Connection(PacketFlow packetflow) {
+         this.receiving = packetflow;
+@@ -179,7 +180,7 @@
      }
  
      private static <T extends PacketListener> void genericsFtw(Packet<T> packet, PacketListener packetlistener) {
@@ -17,16 +17,16 @@
      }
  
      private void validateListener(ProtocolInfo<?> protocolinfo, PacketListener packetlistener) {
-@@ -307,7 +308,7 @@
+@@ -306,7 +307,7 @@
              this.flushQueue();
              this.sendPacket(packet, channelfuturelistener, flag);
          } else {
--            this.pendingActions.add((Consumer) (networkmanager) -> {
-+            this.pendingActions.add((networkmanager) -> { // CraftBukkit - decompile error
-                 networkmanager.sendPacket(packet, channelfuturelistener, flag);
+-            this.pendingActions.add((Consumer) (connection) -> {
++            this.pendingActions.add((connection) -> { // CraftBukkit - decompile error
+                 connection.sendPacket(packet, channelfuturelistener, flag);
              });
          }
-@@ -433,7 +434,7 @@
+@@ -432,7 +433,7 @@
          }
  
          if (this.isConnected()) {

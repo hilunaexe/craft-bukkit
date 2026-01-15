@@ -8,7 +8,7 @@ import com.mojang.authlib.properties.PropertyMap;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.UUID;
-import net.minecraft.util.SystemUtils;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.component.ResolvableProfile;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -109,7 +109,7 @@ public class PlayerProfileTest {
         assertEquals(UNIQUE_ID, profile2.getUniqueId(), "Unique id is not the same");
         assertEquals(null, profile2.getName(), "Name is not null");
 
-        CraftPlayerProfile profile3 = new CraftPlayerProfile(new GameProfile(SystemUtils.NIL_UUID, NAME));
+        CraftPlayerProfile profile3 = new CraftPlayerProfile(new GameProfile(Util.NIL_UUID, NAME));
         assertEquals(null, profile3.getUniqueId(), "Unique id is not null");
         assertEquals(NAME, profile3.getName(), "Name is not the same");
     }
@@ -132,7 +132,7 @@ public class PlayerProfileTest {
         assertNotNull(gameProfile, "GameProfile is null");
 
         assertEquals(NAME, gameProfile.name(), "Names are not the same");
-        assertEquals(SystemUtils.NIL_UUID, gameProfile.id(), "Null unique id should be replaced with NIL_UUID");
+        assertEquals(Util.NIL_UUID, gameProfile.id(), "Null unique id should be replaced with NIL_UUID");
     }
 
     @Test

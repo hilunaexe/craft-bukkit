@@ -1,22 +1,22 @@
---- a/net/minecraft/world/inventory/InventoryMerchant.java
-+++ b/net/minecraft/world/inventory/InventoryMerchant.java
+--- a/net/minecraft/world/inventory/MerchantContainer.java
++++ b/net/minecraft/world/inventory/MerchantContainer.java
 @@ -10,6 +10,16 @@
- import net.minecraft.world.item.trading.MerchantRecipeList;
+ import net.minecraft.world.item.trading.MerchantOffers;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
 +import java.util.List;
-+import net.minecraft.world.entity.npc.villager.EntityVillager;
-+import net.minecraft.world.entity.npc.villager.EntityVillagerAbstract;
++import net.minecraft.world.entity.npc.villager.Villager;
++import net.minecraft.world.entity.npc.villager.AbstractVillager;
 +import org.bukkit.Location;
 +import org.bukkit.craftbukkit.entity.CraftHumanEntity;
 +import org.bukkit.craftbukkit.entity.CraftAbstractVillager;
 +import org.bukkit.entity.HumanEntity;
 +// CraftBukkit end
 +
- public class InventoryMerchant implements IInventory {
+ public class MerchantContainer implements Container {
  
-     private final IMerchant merchant;
+     private final Merchant merchant;
 @@ -18,6 +28,46 @@
      public int selectionHint;
      private int futureXp;
@@ -35,7 +35,7 @@
 +
 +    public void onClose(CraftHumanEntity who) {
 +        transaction.remove(who);
-+        merchant.setTradingPlayer((EntityHuman) null); // SPIGOT-4860
++        merchant.setTradingPlayer((Player) null); // SPIGOT-4860
 +    }
 +
 +    public List<HumanEntity> getViewers() {
@@ -52,15 +52,15 @@
 +    }
 +
 +    public org.bukkit.inventory.InventoryHolder getOwner() {
-+        return (merchant instanceof EntityVillagerAbstract) ? (CraftAbstractVillager) ((EntityVillagerAbstract) this.merchant).getBukkitEntity() : null;
++        return (merchant instanceof AbstractVillager) ? (CraftAbstractVillager) ((AbstractVillager) this.merchant).getBukkitEntity() : null;
 +    }
 +
 +    @Override
 +    public Location getLocation() {
-+        return (merchant instanceof EntityVillager) ? ((EntityVillager) this.merchant).getBukkitEntity().getLocation() : null;
++        return (merchant instanceof Villager) ? ((Villager) this.merchant).getBukkitEntity().getLocation() : null;
 +    }
 +    // CraftBukkit end
 +
-     public InventoryMerchant(IMerchant imerchant) {
+     public MerchantContainer(Merchant merchant) {
          this.itemStacks = NonNullList.<ItemStack>withSize(3, ItemStack.EMPTY);
-         this.merchant = imerchant;
+         this.merchant = merchant;

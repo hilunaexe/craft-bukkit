@@ -5,7 +5,7 @@ import java.awt.Color;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import net.minecraft.world.level.material.MaterialMapColor;
+import net.minecraft.world.level.material.MapColor;
 import org.bukkit.craftbukkit.map.CraftMapColorCache;
 import org.bukkit.support.environment.Normal;
 import org.bukkit.support.environment.Slow;
@@ -20,7 +20,7 @@ public class MapTest {
     @Test
     @Normal
     public void testColors() {
-        MaterialMapColor[] nmsColors = MaterialMapColor.MATERIAL_COLORS;
+        MapColor[] nmsColors = MapColor.MATERIAL_COLORS;
         Color[] bukkitColors = MapPalette.colors;
 
         boolean fail = false;

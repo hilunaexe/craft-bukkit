@@ -1,5 +1,5 @@
---- a/net/minecraft/world/item/crafting/RecipeBlasting.java
-+++ b/net/minecraft/world/item/crafting/RecipeBlasting.java
+--- a/net/minecraft/world/item/crafting/BlastingRecipe.java
++++ b/net/minecraft/world/item/crafting/BlastingRecipe.java
 @@ -4,6 +4,14 @@
  import net.minecraft.world.item.ItemStack;
  import net.minecraft.world.item.Items;
@@ -12,9 +12,9 @@
 +import org.bukkit.inventory.Recipe;
 +// CraftBukkit end
 +
- public class RecipeBlasting extends RecipeCooking {
+ public class BlastingRecipe extends AbstractCookingRecipe {
  
-     public RecipeBlasting(String s, CookingBookCategory cookingbookcategory, RecipeItemStack recipeitemstack, ItemStack itemstack, float f, int i) {
+     public BlastingRecipe(String s, CookingBookCategory cookingbookcategory, Ingredient ingredient, ItemStack itemstack, float f, int i) {
 @@ -43,4 +51,17 @@
  
          return recipebookcategory;

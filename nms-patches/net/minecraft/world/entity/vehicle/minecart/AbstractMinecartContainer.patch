@@ -1,7 +1,7 @@
---- a/net/minecraft/world/entity/vehicle/minecart/EntityMinecartContainer.java
-+++ b/net/minecraft/world/entity/vehicle/minecart/EntityMinecartContainer.java
+--- a/net/minecraft/world/entity/vehicle/minecart/AbstractMinecartContainer.java
++++ b/net/minecraft/world/entity/vehicle/minecart/AbstractMinecartContainer.java
 @@ -22,15 +22,65 @@
- import net.minecraft.world.phys.Vec3D;
+ import net.minecraft.world.phys.Vec3;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
@@ -13,7 +13,7 @@
 +import org.bukkit.inventory.InventoryHolder;
 +// CraftBukkit end
 +
- public abstract class EntityMinecartContainer extends EntityMinecartAbstract implements ContainerEntity {
+ public abstract class AbstractMinecartContainer extends AbstractMinecart implements ContainerEntity {
  
      private NonNullList<ItemStack> itemStacks;
      public @Nullable ResourceKey<LootTable> lootTable;
@@ -60,8 +60,8 @@
 +    }
 +    // CraftBukkit end
 +
-     protected EntityMinecartContainer(EntityTypes<?> entitytypes, World world) {
-         super(entitytypes, world);
+     protected AbstractMinecartContainer(EntityType<?> entitytype, Level level) {
+         super(entitytype, level);
 -        this.itemStacks = NonNullList.<ItemStack>withSize(36, ItemStack.EMPTY);
 +        this.itemStacks = NonNullList.<ItemStack>withSize(this.getContainerSize(), ItemStack.EMPTY); // CraftBukkit - SPIGOT-3513
      }
@@ -79,7 +79,7 @@
 +    public void remove(Entity.RemovalReason entity_removalreason, EntityRemoveEvent.Cause cause) {
 +        // CraftBukkit end
          if (!this.level().isClientSide() && entity_removalreason.shouldDestroy()) {
-             InventoryUtils.dropContents(this.level(), (Entity) this, this);
+             Containers.dropContents(this.level(), (Entity) this, this);
          }
  
 -        super.remove(entity_removalreason);

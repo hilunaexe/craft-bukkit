@@ -1,11 +1,11 @@
---- a/net/minecraft/world/entity/monster/skeleton/EntitySkeleton.java
-+++ b/net/minecraft/world/entity/monster/skeleton/EntitySkeleton.java
+--- a/net/minecraft/world/entity/monster/skeleton/Skeleton.java
++++ b/net/minecraft/world/entity/monster/skeleton/Skeleton.java
 @@ -96,12 +96,17 @@
      }
  
      protected void doFreezeConversion() {
--        this.convertTo(EntityTypes.STRAY, ConversionParams.single(this, true, true), (entityskeletonstray) -> {
-+        net.minecraft.world.entity.monster.skeleton.EntitySkeletonStray converted = this.convertTo(EntityTypes.STRAY, ConversionParams.single(this, true, true), (entityskeletonstray) -> { // CraftBukkit
+-        this.convertTo(EntityType.STRAY, ConversionParams.single(this, true, true), (stray) -> {
++        net.minecraft.world.entity.monster.skeleton.Stray converted = this.convertTo(EntityType.STRAY, ConversionParams.single(this, true, true), (stray) -> { // CraftBukkit
              if (!this.isSilent()) {
                  this.level().levelEvent((Entity) null, 1048, this.blockPosition(), 0);
              }

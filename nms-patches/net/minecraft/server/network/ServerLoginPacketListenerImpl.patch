@@ -1,21 +1,21 @@
---- a/net/minecraft/server/network/LoginListener.java
-+++ b/net/minecraft/server/network/LoginListener.java
+--- a/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 @@ -46,8 +46,38 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
--public class LoginListener implements PacketLoginInListener, TickablePacketListener {
+-public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener, TickablePacketListener {
 +// CraftBukkit start
-+import net.minecraft.network.EnumProtocol;
++import net.minecraft.network.ConnectionProtocol;
 +import net.minecraft.network.protocol.Packet;
-+import net.minecraft.network.protocol.PlayerConnectionUtils;
-+import net.minecraft.server.level.EntityPlayer;
++import net.minecraft.network.protocol.PacketUtils;
++import net.minecraft.server.level.ServerPlayer;
 +import org.bukkit.craftbukkit.entity.CraftPlayer;
 +import org.bukkit.craftbukkit.util.Waitable;
 +import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 +import org.bukkit.event.player.PlayerPreLoginEvent;
 +
-+public class LoginListener implements PacketLoginInListener, TickablePacketListener, CraftPlayer.TransferCookieConnection {
++public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener, TickablePacketListener, CraftPlayer.TransferCookieConnection {
 +
 +    @Override
 +    public boolean isTransferred() {
@@ -23,8 +23,8 @@
 +    }
 +
 +    @Override
-+    public EnumProtocol getProtocol() {
-+        return EnumProtocol.LOGIN;
++    public ConnectionProtocol getProtocol() {
++        return ConnectionProtocol.LOGIN;
 +    }
 +
 +    @Override
@@ -33,98 +33,98 @@
 +    }
  
 +    @Override
-+    public void kickPlayer(IChatBaseComponent reason) {
++    public void kickPlayer(Component reason) {
 +        disconnect(reason);
 +    }
 +    // CraftBukkit end
      private static final AtomicInteger UNIQUE_THREAD_ID = new AtomicInteger(0);
-     static final Logger LOGGER = LogUtils.getLogger();
+     private static final Logger LOGGER = LogUtils.getLogger();
      private static final int MAX_TICKS_BEFORE_LOGIN = 600;
-@@ -62,6 +92,7 @@
+@@ -61,6 +91,7 @@
      private @Nullable GameProfile authenticatedProfile;
      private final String serverId;
      private final boolean transferred;
-+    private EntityPlayer player; // CraftBukkit
++    private ServerPlayer player; // CraftBukkit
  
-     public LoginListener(MinecraftServer minecraftserver, NetworkManager networkmanager, boolean flag) {
-         this.state = LoginListener.EnumProtocolState.HELLO;
-@@ -79,6 +110,12 @@
+     public ServerLoginPacketListenerImpl(MinecraftServer minecraftserver, Connection connection, boolean flag) {
+         this.state = ServerLoginPacketListenerImpl.State.HELLO;
+@@ -78,6 +109,12 @@
              this.verifyLoginAndFinishConnectionSetup((GameProfile) Objects.requireNonNull(this.authenticatedProfile));
          }
  
 +        // CraftBukkit start
-+        if (this.state == LoginListener.EnumProtocolState.WAITING_FOR_COOKIES && !this.player.getBukkitEntity().isAwaitingCookies()) {
++        if (this.state == ServerLoginPacketListenerImpl.State.WAITING_FOR_COOKIES && !this.player.getBukkitEntity().isAwaitingCookies()) {
 +            this.postCookies(this.authenticatedProfile);
 +        }
 +        // CraftBukkit end
 +
-         if (this.state == LoginListener.EnumProtocolState.WAITING_FOR_DUPE_DISCONNECT && !this.isPlayerAlreadyInWorld((GameProfile) Objects.requireNonNull(this.authenticatedProfile))) {
+         if (this.state == ServerLoginPacketListenerImpl.State.WAITING_FOR_DUPE_DISCONNECT && !this.isPlayerAlreadyInWorld((GameProfile) Objects.requireNonNull(this.authenticatedProfile))) {
              this.finishLoginAndWaitForClient(this.authenticatedProfile);
          }
-@@ -89,6 +126,13 @@
+@@ -88,6 +125,13 @@
  
      }
  
 +    // CraftBukkit start
 +    @Deprecated
 +    public void disconnect(String s) {
-+        disconnect(IChatBaseComponent.literal(s));
++        disconnect(Component.literal(s));
 +    }
 +    // CraftBukkit end
 +
      @Override
      public boolean isAcceptingMessages() {
          return this.connection.isConnected();
-@@ -96,6 +140,7 @@
+@@ -95,6 +139,7 @@
  
-     public void disconnect(IChatBaseComponent ichatbasecomponent) {
+     public void disconnect(Component component) {
          try {
-+            this.state = EnumProtocolState.DISCONNECTED; // CraftBukkit - SPIGOT-8020: prevent repetition
-             LoginListener.LOGGER.info("Disconnecting {}: {}", this.getUserName(), ichatbasecomponent.getString());
-             this.connection.send(new PacketLoginOutDisconnect(ichatbasecomponent));
-             this.connection.disconnect(ichatbasecomponent);
-@@ -134,7 +179,27 @@
-                 this.state = LoginListener.EnumProtocolState.KEY;
-                 this.connection.send(new PacketLoginOutEncryptionBegin("", this.server.getKeyPair().getPublic().getEncoded(), this.challenge, true));
++            this.state = State.DISCONNECTED; // CraftBukkit - SPIGOT-8020: prevent repetition
+             ServerLoginPacketListenerImpl.LOGGER.info("Disconnecting {}: {}", this.getUserName(), component.getString());
+             this.connection.send(new ClientboundLoginDisconnectPacket(component));
+             this.connection.disconnect(component);
+@@ -133,7 +178,27 @@
+                 this.state = ServerLoginPacketListenerImpl.State.KEY;
+                 this.connection.send(new ClientboundHelloPacket("", this.server.getKeyPair().getPublic().getEncoded(), this.challenge, true));
              } else {
 -                this.startClientVerification(UUIDUtil.createOfflineProfile(this.requestedUsername));
 +                // CraftBukkit start
-+                Thread thread = new Thread("User Authenticator #" + LoginListener.UNIQUE_THREAD_ID.incrementAndGet()) {
++                Thread thread = new Thread("User Authenticator #" + ServerLoginPacketListenerImpl.UNIQUE_THREAD_ID.incrementAndGet()) {
 +
 +                    @Override
 +                    public void run() {
 +                        try {
-+                            GameProfile gameprofile = UUIDUtil.createOfflineProfile(LoginListener.this.requestedUsername);
++                            GameProfile gameprofile = UUIDUtil.createOfflineProfile(ServerLoginPacketListenerImpl.this.requestedUsername);
 +
-+                            LoginListener.this.callPlayerPreLoginEvents(gameprofile);
-+                            LoginListener.LOGGER.info("UUID of player {} is {}", gameprofile.name(), gameprofile.id());
-+                            LoginListener.this.startClientVerification(gameprofile);
++                            ServerLoginPacketListenerImpl.this.callPlayerPreLoginEvents(gameprofile);
++                            ServerLoginPacketListenerImpl.LOGGER.info("UUID of player {} is {}", gameprofile.name(), gameprofile.id());
++                            ServerLoginPacketListenerImpl.this.startClientVerification(gameprofile);
 +                        } catch (Exception ex) {
 +                            disconnect("Failed to verify username!");
-+                            server.server.getLogger().log(java.util.logging.Level.WARNING, "Exception verifying " + LoginListener.this.requestedUsername, ex);
++                            server.server.getLogger().log(java.util.logging.Level.WARNING, "Exception verifying " + ServerLoginPacketListenerImpl.this.requestedUsername, ex);
 +                        }
 +                    }
 +                };
 +
-+                thread.setUncaughtExceptionHandler(new DefaultUncaughtExceptionHandler(LoginListener.LOGGER));
++                thread.setUncaughtExceptionHandler(new DefaultUncaughtExceptionHandler(ServerLoginPacketListenerImpl.LOGGER));
 +                thread.start();
 +                // CraftBukkit end
              }
  
          }
-@@ -147,10 +212,24 @@
+@@ -146,10 +211,24 @@
  
      private void verifyLoginAndFinishConnectionSetup(GameProfile gameprofile) {
          PlayerList playerlist = this.server.getPlayerList();
--        IChatBaseComponent ichatbasecomponent = playerlist.canPlayerLogin(this.connection.getRemoteAddress(), new NameAndId(gameprofile));
+-        Component component = playerlist.canPlayerLogin(this.connection.getRemoteAddress(), new NameAndId(gameprofile));
 +        // CraftBukkit start - fire PlayerLoginEvent
 +        this.player = playerlist.canPlayerLogin(this, gameprofile); // CraftBukkit
  
--        if (ichatbasecomponent != null) {
--            this.disconnect(ichatbasecomponent);
+-        if (component != null) {
+-            this.disconnect(component);
 +        if (this.player != null) {
 +            if (this.player.getBukkitEntity().isAwaitingCookies()) {
-+                this.state = LoginListener.EnumProtocolState.WAITING_FOR_COOKIES;
++                this.state = ServerLoginPacketListenerImpl.State.WAITING_FOR_COOKIES;
 +            } else {
 +                this.postCookies(gameprofile);
 +            }
@@ -139,8 +139,8 @@
 +            // CraftBukkit end
          } else {
              if (this.server.getCompressionThreshold() >= 0 && !this.connection.isMemoryConnection()) {
-                 this.connection.send(new PacketLoginOutSetCompression(this.server.getCompressionThreshold()), PacketSendListener.thenRun(() -> {
-@@ -158,7 +237,7 @@
+                 this.connection.send(new ClientboundLoginCompressionPacket(this.server.getCompressionThreshold()), PacketSendListener.thenRun(() -> {
+@@ -157,7 +236,7 @@
                  }));
              }
  
@@ -148,8 +148,8 @@
 +            boolean flag = playerlist.disconnectAllPlayersWithProfile(gameprofile.id(), this.player); // CraftBukkit - add player reference
  
              if (flag) {
-                 this.state = LoginListener.EnumProtocolState.WAITING_FOR_DUPE_DISCONNECT;
-@@ -208,6 +287,12 @@
+                 this.state = ServerLoginPacketListenerImpl.State.WAITING_FOR_DUPE_DISCONNECT;
+@@ -207,6 +286,12 @@
                      if (profileresult != null) {
                          GameProfile gameprofile = profileresult.profile();
  
@@ -157,14 +157,14 @@
 +                        if (!connection.isConnected()) {
 +                            return;
 +                        }
-+                        LoginListener.this.callPlayerPreLoginEvents(gameprofile);
++                        ServerLoginPacketListenerImpl.this.callPlayerPreLoginEvents(gameprofile);
 +                        // CraftBukkit end
-                         LoginListener.LOGGER.info("UUID of player {} is {}", gameprofile.name(), gameprofile.id());
-                         LoginListener.this.serverActivityMonitor.reportLoginActivity();
-                         LoginListener.this.startClientVerification(gameprofile);
-@@ -226,6 +311,11 @@
-                         LoginListener.this.disconnect(IChatBaseComponent.translatable("multiplayer.disconnect.authservers_down"));
-                         LoginListener.LOGGER.error("Couldn't verify username because servers are unavailable");
+                         ServerLoginPacketListenerImpl.LOGGER.info("UUID of player {} is {}", gameprofile.name(), gameprofile.id());
+                         ServerLoginPacketListenerImpl.this.serverActivityMonitor.reportLoginActivity();
+                         ServerLoginPacketListenerImpl.this.startClientVerification(gameprofile);
+@@ -225,6 +310,11 @@
+                         ServerLoginPacketListenerImpl.this.disconnect(Component.translatable("multiplayer.disconnect.authservers_down"));
+                         ServerLoginPacketListenerImpl.LOGGER.error("Couldn't verify username because servers are unavailable");
                      }
 +                    // CraftBukkit start - catch all exceptions
 +                } catch (Exception exception) {
@@ -174,7 +174,7 @@
                  }
  
              }
-@@ -241,6 +331,43 @@
+@@ -240,6 +330,43 @@
          thread.start();
      }
  
@@ -183,7 +183,7 @@
 +        String playerName = gameprofile.name();
 +        java.net.InetAddress address = ((java.net.InetSocketAddress) connection.getRemoteAddress()).getAddress();
 +        java.util.UUID uniqueId = gameprofile.id();
-+        final org.bukkit.craftbukkit.CraftServer server = LoginListener.this.server.server;
++        final org.bukkit.craftbukkit.CraftServer server = ServerLoginPacketListenerImpl.this.server.server;
 +
 +        AsyncPlayerPreLoginEvent asyncEvent = new AsyncPlayerPreLoginEvent(playerName, address, uniqueId, this.transferred);
 +        server.getPluginManager().callEvent(asyncEvent);
@@ -201,7 +201,7 @@
 +                }
 +            };
 +
-+            LoginListener.this.server.processQueue.add(waitable);
++            ServerLoginPacketListenerImpl.this.server.processQueue.add(waitable);
 +            if (waitable.get() != PlayerPreLoginEvent.Result.ALLOWED) {
 +                disconnect(event.getKickMessage());
 +                return;
@@ -218,12 +218,12 @@
      @Override
      public void handleCustomQueryPacket(ServerboundCustomQueryAnswerPacket serverboundcustomqueryanswerpacket) {
          this.disconnect(ServerCommonPacketListenerImpl.DISCONNECT_UNEXPECTED_QUERY);
-@@ -248,10 +375,11 @@
+@@ -247,10 +374,11 @@
  
      @Override
      public void handleLoginAcknowledgement(ServerboundLoginAcknowledgedPacket serverboundloginacknowledgedpacket) {
-+        PlayerConnectionUtils.ensureRunningOnSameThread(serverboundloginacknowledgedpacket, this, this.server.packetProcessor()); // CraftBukkit
-         Validate.validState(this.state == LoginListener.EnumProtocolState.PROTOCOL_SWITCHING, "Unexpected login acknowledgement packet", new Object[0]);
++        PacketUtils.ensureRunningOnSameThread(serverboundloginacknowledgedpacket, this, this.server.packetProcessor()); // CraftBukkit
+         Validate.validState(this.state == ServerLoginPacketListenerImpl.State.PROTOCOL_SWITCHING, "Unexpected login acknowledgement packet", new Object[0]);
          this.connection.setupOutboundProtocol(ConfigurationProtocols.CLIENTBOUND);
          CommonListenerCookie commonlistenercookie = CommonListenerCookie.createInitial((GameProfile) Objects.requireNonNull(this.authenticatedProfile), this.transferred);
 -        ServerConfigurationPacketListenerImpl serverconfigurationpacketlistenerimpl = new ServerConfigurationPacketListenerImpl(this.server, this.connection, commonlistenercookie);
@@ -231,12 +231,12 @@
  
          this.connection.setupInboundProtocol(ConfigurationProtocols.SERVERBOUND, serverconfigurationpacketlistenerimpl);
          serverconfigurationpacketlistenerimpl.startConfiguration();
-@@ -267,12 +395,18 @@
+@@ -266,12 +394,18 @@
  
      @Override
      public void handleCookieResponse(ServerboundCookieResponsePacket serverboundcookieresponsepacket) {
 +        // CraftBukkit start
-+        PlayerConnectionUtils.ensureRunningOnSameThread(serverboundcookieresponsepacket, this, this.server.packetProcessor());
++        PacketUtils.ensureRunningOnSameThread(serverboundcookieresponsepacket, this, this.server.packetProcessor());
 +        if (this.player != null && this.player.getBukkitEntity().handleCookieResponse(serverboundcookieresponsepacket)) {
 +            return;
 +        }
@@ -244,10 +244,10 @@
          this.disconnect(ServerCommonPacketListenerImpl.DISCONNECT_UNEXPECTED_QUERY);
      }
  
-     private static enum EnumProtocolState {
+     private static enum State {
  
 -        HELLO, KEY, AUTHENTICATING, NEGOTIATING, VERIFYING, WAITING_FOR_DUPE_DISCONNECT, PROTOCOL_SWITCHING, ACCEPTED;
 +        HELLO, KEY, AUTHENTICATING, NEGOTIATING, VERIFYING, WAITING_FOR_DUPE_DISCONNECT, PROTOCOL_SWITCHING, ACCEPTED, WAITING_FOR_COOKIES, DISCONNECTED; // CraftBukkit
  
-         private EnumProtocolState() {}
+         private State() {}
      }

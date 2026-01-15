@@ -1,5 +1,5 @@
---- a/net/minecraft/world/item/crafting/IRecipe.java
-+++ b/net/minecraft/world/item/crafting/IRecipe.java
+--- a/net/minecraft/world/item/crafting/Recipe.java
++++ b/net/minecraft/world/item/crafting/Recipe.java
 @@ -46,4 +46,6 @@
      }
  

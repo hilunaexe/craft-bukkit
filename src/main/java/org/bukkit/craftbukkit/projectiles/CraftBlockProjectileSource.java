@@ -1,22 +1,20 @@
 package org.bukkit.craftbukkit.projectiles;
 
 import com.google.common.base.Preconditions;
-import net.minecraft.core.EnumDirection;
-import net.minecraft.core.IPosition;
-import net.minecraft.core.dispenser.SourceBlock;
-import net.minecraft.server.level.WorldServer;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Position;
+import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.projectile.IProjectile;
-import net.minecraft.world.entity.projectile.arrow.EntityArrow;
-import net.minecraft.world.entity.projectile.hurtingprojectile.EntityFireball;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ProjectileItem;
-import net.minecraft.world.level.block.BlockDispenser;
-import net.minecraft.world.level.block.entity.TileEntityDispenser;
-import net.minecraft.world.phys.Vec3D;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.phys.Vec3;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.AbstractArrow;
@@ -40,9 +38,9 @@ import org.bukkit.projectiles.BlockProjectileSource;
 import org.bukkit.util.Vector;
 
 public class CraftBlockProjectileSource implements BlockProjectileSource {
-    private final TileEntityDispenser dispenserBlock;
+    private final DispenserBlockEntity dispenserBlock;
 
-    public CraftBlockProjectileSource(TileEntityDispenser dispenserBlock) {
+    public CraftBlockProjectileSource(DispenserBlockEntity dispenserBlock) {
         this.dispenserBlock = dispenserBlock;
     }
 
@@ -60,10 +58,10 @@ public class CraftBlockProjectileSource implements BlockProjectileSource {
     public <T extends Projectile> T launchProjectile(Class<? extends T> projectile, Vector velocity) {
         Preconditions.checkArgument(getBlock().getType() == Material.DISPENSER, "Block is no longer dispenser");
         // Copied from BlockDispenser.dispense()
-        SourceBlock sourceblock = new SourceBlock((WorldServer) dispenserBlock.getLevel(), dispenserBlock.getBlockPos(), dispenserBlock.getBlockState(), dispenserBlock);
+        BlockSource blocksource = new BlockSource((ServerLevel) dispenserBlock.getLevel(), dispenserBlock.getBlockPos(), dispenserBlock.getBlockState(), dispenserBlock);
         // Copied from DispenseBehaviorProjectile
-        EnumDirection enumdirection = (EnumDirection) sourceblock.state().getValue(BlockDispenser.FACING);
-        net.minecraft.world.level.World world = dispenserBlock.getLevel();
+        Direction direction = (Direction) blocksource.state().getValue(DispenserBlock.FACING);
+        net.minecraft.world.level.Level level = dispenserBlock.getLevel();
         net.minecraft.world.item.Item item = null;
 
         if (Snowball.class.isAssignableFrom(projectile)) {
@@ -102,47 +100,47 @@ public class CraftBlockProjectileSource implements BlockProjectileSource {
 
         ItemStack itemstack = new ItemStack(item);
         ProjectileItem projectileItem = (ProjectileItem) item;
-        ProjectileItem.a dispenseConfig = projectileItem.createDispenseConfig();
+        ProjectileItem.DispenseConfig dispenseConfig = projectileItem.createDispenseConfig();
 
-        IPosition iposition = dispenseConfig.positionFunction().getDispensePosition(sourceblock, enumdirection);
-        IProjectile launch = projectileItem.asProjectile(world, iposition, itemstack, enumdirection);
+        Position position = dispenseConfig.positionFunction().getDispensePosition(blocksource, direction);
+        net.minecraft.world.entity.projectile.Projectile launch = projectileItem.asProjectile(level, position, itemstack, direction);
 
         if (Fireball.class.isAssignableFrom(projectile)) {
-            EntityFireball customFireball = null;
+            AbstractHurtingProjectile customFireball = null;
             if (WitherSkull.class.isAssignableFrom(projectile)) {
-                launch = customFireball = EntityTypes.WITHER_SKULL.create(world, EntitySpawnReason.TRIGGERED);
+                launch = customFireball = EntityType.WITHER_SKULL.create(level, EntitySpawnReason.TRIGGERED);
             } else if (DragonFireball.class.isAssignableFrom(projectile)) {
-                launch = EntityTypes.DRAGON_FIREBALL.create(world, EntitySpawnReason.TRIGGERED);
+                launch = EntityType.DRAGON_FIREBALL.create(level, EntitySpawnReason.TRIGGERED);
             } else if (BreezeWindCharge.class.isAssignableFrom(projectile)) {
-                launch = customFireball = EntityTypes.BREEZE_WIND_CHARGE.create(world, EntitySpawnReason.TRIGGERED);
+                launch = customFireball = EntityType.BREEZE_WIND_CHARGE.create(level, EntitySpawnReason.TRIGGERED);
             } else if (LargeFireball.class.isAssignableFrom(projectile)) {
-                launch = customFireball = EntityTypes.FIREBALL.create(world, EntitySpawnReason.TRIGGERED);
+                launch = customFireball = EntityType.FIREBALL.create(level, EntitySpawnReason.TRIGGERED);
             }
 
             if (customFireball != null) {
-                customFireball.setPos(iposition.x(), iposition.y(), iposition.z());
+                customFireball.setPos(position.x(), position.y(), position.z());
 
                 // Values from ItemFireball
-                RandomSource randomsource = world.getRandom();
-                double d0 = randomsource.triangle((double) enumdirection.getStepX(), 0.11485000000000001D);
-                double d1 = randomsource.triangle((double) enumdirection.getStepY(), 0.11485000000000001D);
-                double d2 = randomsource.triangle((double) enumdirection.getStepZ(), 0.11485000000000001D);
-                Vec3D vec3d = new Vec3D(d0, d1, d2);
-                customFireball.assignDirectionalMovement(vec3d, 0.1D);
+                RandomSource randomsource = level.getRandom();
+                double d0 = randomsource.triangle((double) direction.getStepX(), 0.11485000000000001D);
+                double d1 = randomsource.triangle((double) direction.getStepY(), 0.11485000000000001D);
+                double d2 = randomsource.triangle((double) direction.getStepZ(), 0.11485000000000001D);
+                Vec3 vec3 = new Vec3(d0, d1, d2);
+                customFireball.assignDirectionalMovement(vec3, 0.1D);
             }
         }
 
-        if (launch instanceof EntityArrow arrow) {
-            arrow.pickup = EntityArrow.PickupStatus.ALLOWED;
+        if (launch instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow) {
+            arrow.pickup = net.minecraft.world.entity.projectile.arrow.AbstractArrow.Pickup.ALLOWED;
         }
         launch.projectileSource = this;
-        projectileItem.shoot(launch, (double) enumdirection.getStepX(), (double) enumdirection.getStepY(), (double) enumdirection.getStepZ(), dispenseConfig.power(), dispenseConfig.uncertainty());
+        projectileItem.shoot(launch, (double) direction.getStepX(), (double) direction.getStepY(), (double) direction.getStepZ(), dispenseConfig.power(), dispenseConfig.uncertainty());
 
         if (velocity != null) {
             ((T) launch.getBukkitEntity()).setVelocity(velocity);
         }
 
-        world.addFreshEntity(launch);
+        level.addFreshEntity(launch);
         return (T) launch.getBukkitEntity();
     }
 }

@@ -1,30 +1,29 @@
 package org.bukkit.craftbukkit.inventory;
 
 import com.google.common.base.Preconditions;
-import net.minecraft.network.protocol.game.PacketPlayOutHeldItemSlot;
-import net.minecraft.network.protocol.game.PacketPlayOutSetSlot;
-import net.minecraft.server.level.EntityPlayer;
-import net.minecraft.world.entity.EnumItemSlot;
-import net.minecraft.world.entity.player.PlayerInventory;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.EntityEquipment;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.inventory.PlayerInventory, EntityEquipment {
-    public CraftInventoryPlayer(net.minecraft.world.entity.player.PlayerInventory inventory) {
+    public CraftInventoryPlayer(net.minecraft.world.entity.player.Inventory inventory) {
         super(inventory);
     }
 
     @Override
-    public PlayerInventory getInventory() {
-        return (PlayerInventory) inventory;
+    public Inventory getInventory() {
+        return (Inventory) inventory;
     }
 
     @Override
     public int getSize() {
-        return PlayerInventory.SLOT_OFFHAND + 1;
+        return Inventory.SLOT_OFFHAND + 1;
     }
 
     @Override
@@ -49,7 +48,7 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
 
     @Override
     public ItemStack getItemInOffHand() {
-        return CraftItemStack.asCraftMirror(getInventory().getItem(PlayerInventory.SLOT_OFFHAND));
+        return CraftItemStack.asCraftMirror(getInventory().getItem(Inventory.SLOT_OFFHAND));
     }
 
     @Override
@@ -78,7 +77,7 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
     public void setItem(int index, ItemStack item) {
         super.setItem(index, item);
         if (this.getHolder() == null) return;
-        EntityPlayer player = ((CraftPlayer) this.getHolder()).getHandle();
+        ServerPlayer player = ((CraftPlayer) this.getHolder()).getHandle();
         if (player.connection == null) return;
         // PacketPlayOutSetSlot places the items differently than setItem()
         //
@@ -108,18 +107,18 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
         // to reverse the order of the index from 8. That means we need 0 to correspond to 8, 1 to correspond to 7,
         // 2 to correspond to 6, and 3 to correspond to 5. We do this simply by taking the result of (index - 36) and
         // subtracting that value from 8.
-        if (index < PlayerInventory.getSelectionSize()) {
+        if (index < Inventory.getSelectionSize()) {
             index += 36;
         } else if (index > 39) {
             index += 5; // Off hand
         } else if (index > 35) {
             index = 8 - (index - 36);
         }
-        player.connection.send(new PacketPlayOutSetSlot(player.inventoryMenu.containerId, player.inventoryMenu.incrementStateId(), index, CraftItemStack.asNMSCopy(item)));
+        player.connection.send(new ClientboundContainerSetSlotPacket(player.inventoryMenu.containerId, player.inventoryMenu.incrementStateId(), index, CraftItemStack.asNMSCopy(item)));
     }
 
     @Override
-    public void setItem(EquipmentSlot slot, ItemStack item) {
+    public void setItem(org.bukkit.inventory.EquipmentSlot slot, ItemStack item) {
         Preconditions.checkArgument(slot != null, "slot must not be null");
 
         switch (slot) {
@@ -147,12 +146,12 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
     }
 
     @Override
-    public void setItem(EquipmentSlot slot, ItemStack item, boolean silent) {
+    public void setItem(org.bukkit.inventory.EquipmentSlot slot, ItemStack item, boolean silent) {
         setItem(slot, item); // Silence doesn't apply to players
     }
 
     @Override
-    public ItemStack getItem(EquipmentSlot slot) {
+    public ItemStack getItem(org.bukkit.inventory.EquipmentSlot slot) {
         Preconditions.checkArgument(slot != null, "slot must not be null");
 
         switch (slot) {
@@ -180,34 +179,34 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
 
     @Override
     public void setHeldItemSlot(int slot) {
-        Preconditions.checkArgument(slot >= 0 && slot < PlayerInventory.getSelectionSize(), "Slot (%s) is not between 0 and %s inclusive", slot, PlayerInventory.getSelectionSize() - 1);
+        Preconditions.checkArgument(slot >= 0 && slot < Inventory.getSelectionSize(), "Slot (%s) is not between 0 and %s inclusive", slot, Inventory.getSelectionSize() - 1);
         this.getInventory().setSelectedSlot(slot);
-        ((CraftPlayer) this.getHolder()).getHandle().connection.send(new PacketPlayOutHeldItemSlot(slot));
+        ((CraftPlayer) this.getHolder()).getHandle().connection.send(new ClientboundSetHeldSlotPacket(slot));
     }
 
     @Override
     public ItemStack getHelmet() {
-        return getItem(EnumItemSlot.HEAD.getIndex(PlayerInventory.INVENTORY_SIZE));
+        return getItem(EquipmentSlot.HEAD.getIndex(Inventory.INVENTORY_SIZE));
     }
 
     @Override
     public ItemStack getChestplate() {
-        return getItem(EnumItemSlot.CHEST.getIndex(PlayerInventory.INVENTORY_SIZE));
+        return getItem(EquipmentSlot.CHEST.getIndex(Inventory.INVENTORY_SIZE));
     }
 
     @Override
     public ItemStack getLeggings() {
-        return getItem(EnumItemSlot.LEGS.getIndex(PlayerInventory.INVENTORY_SIZE));
+        return getItem(EquipmentSlot.LEGS.getIndex(Inventory.INVENTORY_SIZE));
     }
 
     @Override
     public ItemStack getBoots() {
-        return getItem(EnumItemSlot.FEET.getIndex(PlayerInventory.INVENTORY_SIZE));
+        return getItem(EquipmentSlot.FEET.getIndex(Inventory.INVENTORY_SIZE));
     }
 
     @Override
     public void setHelmet(ItemStack helmet) {
-        setItem(EnumItemSlot.HEAD.getIndex(PlayerInventory.INVENTORY_SIZE), helmet);
+        setItem(EquipmentSlot.HEAD.getIndex(Inventory.INVENTORY_SIZE), helmet);
     }
 
     @Override
@@ -217,7 +216,7 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
 
     @Override
     public void setChestplate(ItemStack chestplate) {
-        setItem(EnumItemSlot.CHEST.getIndex(PlayerInventory.INVENTORY_SIZE), chestplate);
+        setItem(EquipmentSlot.CHEST.getIndex(Inventory.INVENTORY_SIZE), chestplate);
     }
 
     @Override
@@ -227,7 +226,7 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
 
     @Override
     public void setLeggings(ItemStack leggings) {
-        setItem(EnumItemSlot.LEGS.getIndex(PlayerInventory.INVENTORY_SIZE), leggings);
+        setItem(EquipmentSlot.LEGS.getIndex(Inventory.INVENTORY_SIZE), leggings);
     }
 
     @Override
@@ -237,7 +236,7 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
 
     @Override
     public void setBoots(ItemStack boots) {
-        setItem(EnumItemSlot.FEET.getIndex(PlayerInventory.INVENTORY_SIZE), boots);
+        setItem(EquipmentSlot.FEET.getIndex(Inventory.INVENTORY_SIZE), boots);
     }
 
     @Override
@@ -267,12 +266,12 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
 
     @Override
     public void setStorageContents(ItemStack[] items) throws IllegalArgumentException {
-        setSlots(items, 0, PlayerInventory.INVENTORY_SIZE);
+        setSlots(items, 0, Inventory.INVENTORY_SIZE);
     }
 
     @Override
     public void setArmorContents(ItemStack[] items) {
-        setSlots(items, PlayerInventory.INVENTORY_SIZE, PlayerInventory.SLOT_OFFHAND - PlayerInventory.INVENTORY_SIZE);
+        setSlots(items, Inventory.INVENTORY_SIZE, Inventory.SLOT_OFFHAND - Inventory.INVENTORY_SIZE);
     }
 
     @Override
@@ -282,7 +281,7 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
 
     @Override
     public void setExtraContents(ItemStack[] items) {
-        setSlots(items, PlayerInventory.SLOT_OFFHAND, 1);
+        setSlots(items, Inventory.SLOT_OFFHAND, 1);
     }
 
     @Override

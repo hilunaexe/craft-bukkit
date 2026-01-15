@@ -1,5 +1,5 @@
---- a/net/minecraft/world/inventory/InventoryCraftResult.java
-+++ b/net/minecraft/world/inventory/InventoryCraftResult.java
+--- a/net/minecraft/world/inventory/ResultContainer.java
++++ b/net/minecraft/world/inventory/ResultContainer.java
 @@ -8,11 +8,50 @@
  import net.minecraft.world.item.crafting.RecipeHolder;
  import org.jspecify.annotations.Nullable;
@@ -10,7 +10,7 @@
 +import org.bukkit.entity.HumanEntity;
 +// CraftBukkit end
 +
- public class InventoryCraftResult implements IInventory, RecipeCraftingHolder {
+ public class ResultContainer implements Container, RecipeCraftingHolder {
  
      private final NonNullList<ItemStack> itemStacks;
      private @Nullable RecipeHolder<?> recipeUsed;
@@ -48,6 +48,6 @@
 +    }
 +    // CraftBukkit end
 +
-     public InventoryCraftResult() {
+     public ResultContainer() {
          this.itemStacks = NonNullList.<ItemStack>withSize(1, ItemStack.EMPTY);
      }

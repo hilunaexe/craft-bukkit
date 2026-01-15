@@ -1,9 +1,9 @@
---- a/net/minecraft/server/CustomFunctionData.java
-+++ b/net/minecraft/server/CustomFunctionData.java
-@@ -37,7 +37,7 @@
+--- a/net/minecraft/server/ServerFunctionManager.java
++++ b/net/minecraft/server/ServerFunctionManager.java
+@@ -38,7 +38,7 @@
      }
  
-     public CommandDispatcher<CommandListenerWrapper> getDispatcher() {
+     public CommandDispatcher<CommandSourceStack> getDispatcher() {
 -        return this.server.getCommands().getDispatcher();
 +        return this.server.vanillaCommandDispatcher.getDispatcher(); // CraftBukkit
      }

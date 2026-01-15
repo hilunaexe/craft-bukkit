@@ -1,7 +1,7 @@
---- a/net/minecraft/world/entity/animal/sheep/EntitySheep.java
-+++ b/net/minecraft/world/entity/animal/sheep/EntitySheep.java
+--- a/net/minecraft/world/entity/animal/sheep/Sheep.java
++++ b/net/minecraft/world/entity/animal/sheep/Sheep.java
 @@ -51,6 +51,11 @@
- import net.minecraft.world.level.storage.loot.LootTables;
+ import net.minecraft.world.level.storage.loot.BuiltInLootTables;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
@@ -9,31 +9,31 @@
 +import org.bukkit.event.entity.SheepRegrowWoolEvent;
 +// CraftBukkit end
 +
- public class EntitySheep extends EntityAnimal implements IShearable {
+ public class Sheep extends Animal implements Shearable {
  
      private static final int EAT_ANIMATION_TICKS = 40;
 @@ -145,6 +150,11 @@
-                 WorldServer worldserver = (WorldServer) world;
+                 ServerLevel serverlevel = (ServerLevel) level;
  
                  if (this.readyForShearing()) {
 +                    // CraftBukkit start
-+                    if (!CraftEventFactory.handlePlayerShearEntityEvent(entityhuman, this, itemstack, enumhand)) {
-+                        return EnumInteractionResult.PASS;
++                    if (!CraftEventFactory.handlePlayerShearEntityEvent(player, this, itemstack, interactionhand)) {
++                        return InteractionResult.PASS;
 +                    }
 +                    // CraftBukkit end
-                     this.shear(worldserver, SoundCategory.PLAYERS, itemstack);
-                     this.gameEvent(GameEvent.SHEAR, entityhuman);
-                     itemstack.hurtAndBreak(1, entityhuman, enumhand.asEquipmentSlot());
+                     this.shear(serverlevel, SoundSource.PLAYERS, itemstack);
+                     this.gameEvent(GameEvent.SHEAR, player);
+                     itemstack.hurtAndBreak(1, player, interactionhand.asEquipmentSlot());
 @@ -163,7 +173,9 @@
-         worldserver.playSound((Entity) null, (Entity) this, SoundEffects.SHEEP_SHEAR, soundcategory, 1.0F, 1.0F);
-         this.dropFromShearingLootTable(worldserver, LootTables.SHEAR_SHEEP, itemstack, (worldserver1, itemstack1) -> {
+         serverlevel.playSound((Entity) null, (Entity) this, SoundEvents.SHEEP_SHEAR, soundsource, 1.0F, 1.0F);
+         this.dropFromShearingLootTable(serverlevel, BuiltInLootTables.SHEAR_SHEEP, itemstack, (serverlevel1, itemstack1) -> {
              for (int i = 0; i < itemstack1.getCount(); ++i) {
 +                this.forceDrops = true; // CraftBukkit
-                 EntityItem entityitem = this.spawnAtLocation(worldserver1, itemstack1.copyWithCount(1), 1.0F);
+                 ItemEntity itementity = this.spawnAtLocation(serverlevel1, itemstack1.copyWithCount(1), 1.0F);
 +                this.forceDrops = false; // CraftBukkit
  
-                 if (entityitem != null) {
-                     entityitem.setDeltaMovement(entityitem.getDeltaMovement().add((double) ((this.random.nextFloat() - this.random.nextFloat()) * 0.1F), (double) (this.random.nextFloat() * 0.05F), (double) ((this.random.nextFloat() - this.random.nextFloat()) * 0.1F)));
+                 if (itementity != null) {
+                     itementity.setDeltaMovement(itementity.getDeltaMovement().add((double) ((this.random.nextFloat() - this.random.nextFloat()) * 0.1F), (double) (this.random.nextFloat() * 0.05F), (double) ((this.random.nextFloat() - this.random.nextFloat()) * 0.1F)));
 @@ -281,6 +293,12 @@
  
      @Override

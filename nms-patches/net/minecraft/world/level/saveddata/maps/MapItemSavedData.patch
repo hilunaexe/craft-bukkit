@@ -1,5 +1,5 @@
---- a/net/minecraft/world/level/saveddata/maps/WorldMap.java
-+++ b/net/minecraft/world/level/saveddata/maps/WorldMap.java
+--- a/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
++++ b/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
 @@ -41,6 +41,16 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
@@ -14,26 +14,26 @@
 +import org.bukkit.craftbukkit.util.CraftChatMessage;
 +// CraftBukkit end
 +
- public class WorldMap extends PersistentBase {
+ public class MapItemSavedData extends SavedData {
  
      private static final Logger LOGGER = LogUtils.getLogger();
 @@ -70,6 +80,14 @@
-             return List.copyOf(worldmap.bannerMarkers.values());
-         }), WorldMapFrame.CODEC.listOf().optionalFieldOf("frames", List.of()).forGetter((worldmap) -> {
-             return List.copyOf(worldmap.frameMarkers.values());
+             return List.copyOf(mapitemsaveddata.bannerMarkers.values());
+         }), MapFrame.CODEC.listOf().optionalFieldOf("frames", List.of()).forGetter((mapitemsaveddata) -> {
+             return List.copyOf(mapitemsaveddata.frameMarkers.values());
 +            // CraftBukkit start
-+        }), Codec.LONG.optionalFieldOf("UUIDLeast", 0L).forGetter((worldmap) -> {
-+            UUID uuid = worldmap.updateUUID();
++        }), Codec.LONG.optionalFieldOf("UUIDLeast", 0L).forGetter((mapitemsaveddata) -> {
++            UUID uuid = mapitemsaveddata.updateUUID();
 +            return (uuid != null) ? uuid.getLeastSignificantBits() : 0L;
-+        }), Codec.LONG.optionalFieldOf("UUIDMost", 0L).forGetter((worldmap) -> {
-+            UUID uuid = worldmap.updateUUID();
++        }), Codec.LONG.optionalFieldOf("UUIDMost", 0L).forGetter((mapitemsaveddata) -> {
++            UUID uuid = mapitemsaveddata.updateUUID();
 +            return (uuid != null) ? uuid.getMostSignificantBits() : 0L;
 +            // CraftBukkit end
-         })).apply(instance, WorldMap::new);
+         })).apply(instance, MapItemSavedData::new);
      });
      public int centerX;
 @@ -87,6 +105,46 @@
-     private final Map<String, WorldMapFrame> frameMarkers;
+     private final Map<String, MapFrame> frameMarkers;
      private int trackedDecorationCount;
  
 +    // CraftBukkit start
@@ -41,8 +41,8 @@
 +    public UUID uniqueId = null;
 +    public MapId id;
 +
-+    private static ResourceKey<World> getWorldKey(ResourceKey<World> resourcekey, long uuidLeast, long uuidMost) {
-+        World lookup = MinecraftServer.getServer().getLevel(resourcekey);
++    private static ResourceKey<Level> getWorldKey(ResourceKey<Level> resourcekey, long uuidLeast, long uuidMost) {
++        Level lookup = MinecraftServer.getServer().getLevel(resourcekey);
 +        if (lookup != null) {
 +            return resourcekey;
 +        }
@@ -66,9 +66,9 @@
 +    @Nullable
 +    private UUID updateUUID() {
 +        if (this.uniqueId == null) {
-+            World world = MinecraftServer.getServer().getLevel(this.dimension);
-+            if (world != null) {
-+                this.uniqueId = world.getWorld().getUID();
++            Level level = MinecraftServer.getServer().getLevel(this.dimension);
++            if (level != null) {
++                this.uniqueId = level.getWorld().getUID();
 +            }
 +        }
 +
@@ -76,8 +76,8 @@
 +    }
 +    // CraftBukkit end
 +
-     public static SavedDataType<WorldMap> type(MapId mapid) {
-         return new SavedDataType<WorldMap>(mapid.key(), () -> {
+     public static SavedDataType<MapItemSavedData> type(MapId mapid) {
+         return new SavedDataType<MapItemSavedData>(mapid.key(), () -> {
              throw new IllegalStateException("Should never create an empty map saved data");
 @@ -107,17 +165,21 @@
          this.trackingPosition = flag;
@@ -88,37 +88,37 @@
 +        mapView = new CraftMapView(this);
      }
  
--    private WorldMap(ResourceKey<World> resourcekey, int i, int j, byte b0, ByteBuffer bytebuffer, boolean flag, boolean flag1, boolean flag2, List<MapIconBanner> list, List<WorldMapFrame> list1) {
--        this(i, j, (byte) MathHelper.clamp(b0, 0, 4), flag, flag1, flag2, resourcekey);
-+    private WorldMap(ResourceKey<World> resourcekey, int i, int j, byte b0, ByteBuffer bytebuffer, boolean flag, boolean flag1, boolean flag2, List<MapIconBanner> list, List<WorldMapFrame> list1, long uuidLeast, long uuidMost) {
-+        this(i, j, (byte) MathHelper.clamp(b0, 0, 4), flag, flag1, flag2, getWorldKey(resourcekey, uuidLeast, uuidMost));
+-    private MapItemSavedData(ResourceKey<Level> resourcekey, int i, int j, byte b0, ByteBuffer bytebuffer, boolean flag, boolean flag1, boolean flag2, List<MapBanner> list, List<MapFrame> list1) {
+-        this(i, j, (byte) Mth.clamp(b0, 0, 4), flag, flag1, flag2, resourcekey);
++    private MapItemSavedData(ResourceKey<Level> resourcekey, int i, int j, byte b0, ByteBuffer bytebuffer, boolean flag, boolean flag1, boolean flag2, List<MapBanner> list, List<MapFrame> list1, long uuidLeast, long uuidMost) {
++        this(i, j, (byte) Mth.clamp(b0, 0, 4), flag, flag1, flag2, getWorldKey(resourcekey, uuidLeast, uuidMost));
 +        // CraftBukkit end
          if (bytebuffer.array().length == 16384) {
              this.colors = bytebuffer.array();
          }
  
-         for (MapIconBanner mapiconbanner : list) {
-             this.bannerMarkers.put(mapiconbanner.getId(), mapiconbanner);
--            this.addDecoration(mapiconbanner.getDecoration(), (GeneratorAccess) null, mapiconbanner.getId(), (double) mapiconbanner.pos().getX(), (double) mapiconbanner.pos().getZ(), 180.0D, (IChatBaseComponent) mapiconbanner.name().orElse((Object) null));
-+            this.addDecoration(mapiconbanner.getDecoration(), (GeneratorAccess) null, mapiconbanner.getId(), (double) mapiconbanner.pos().getX(), (double) mapiconbanner.pos().getZ(), 180.0D, (IChatBaseComponent) mapiconbanner.name().orElse(null)); // CraftBukkit - decompile error
+         for (MapBanner mapbanner : list) {
+             this.bannerMarkers.put(mapbanner.getId(), mapbanner);
+-            this.addDecoration(mapbanner.getDecoration(), (LevelAccessor) null, mapbanner.getId(), (double) mapbanner.pos().getX(), (double) mapbanner.pos().getZ(), 180.0D, (Component) mapbanner.name().orElse((Object) null));
++            this.addDecoration(mapbanner.getDecoration(), (LevelAccessor) null, mapbanner.getId(), (double) mapbanner.pos().getX(), (double) mapbanner.pos().getZ(), 180.0D, (Component) mapbanner.name().orElse(null)); // CraftBukkit - decompile error
          }
  
-         for (WorldMapFrame worldmapframe : list1) {
+         for (MapFrame mapframe : list1) {
 @@ -396,7 +458,7 @@
  
              if (!this.isTrackedCountOverLimit(256)) {
-                 this.bannerMarkers.put(mapiconbanner.getId(), mapiconbanner);
--                this.addDecoration(mapiconbanner.getDecoration(), generatoraccess, mapiconbanner.getId(), d0, d1, 180.0D, (IChatBaseComponent) mapiconbanner.name().orElse((Object) null));
-+                this.addDecoration(mapiconbanner.getDecoration(), generatoraccess, mapiconbanner.getId(), d0, d1, 180.0D, (IChatBaseComponent) mapiconbanner.name().orElse(null)); // CraftBukkit - decompile error
+                 this.bannerMarkers.put(mapbanner.getId(), mapbanner);
+-                this.addDecoration(mapbanner.getDecoration(), levelaccessor, mapbanner.getId(), d0, d1, 180.0D, (Component) mapbanner.name().orElse((Object) null));
++                this.addDecoration(mapbanner.getDecoration(), levelaccessor, mapbanner.getId(), d0, d1, 180.0D, (Component) mapbanner.name().orElse(null)); // CraftBukkit - decompile error
                  this.setDirty();
                  return true;
              }
 @@ -547,7 +609,7 @@
-             this.player = entityhuman;
+             this.player = player;
          }
  
--        private WorldMap.c createPatch() {
-+        private WorldMap.c createPatch(byte[] buffer) { // CraftBukkit
+-        private MapItemSavedData.MapPatch createPatch() {
++        private MapItemSavedData.MapPatch createPatch(byte[] buffer) { // CraftBukkit
              int i = this.minDirtyX;
              int j = this.minDirtyY;
              int k = this.maxDirtyX + 1 - this.minDirtyX;
@@ -126,37 +126,37 @@
  
              for (int i1 = 0; i1 < k; ++i1) {
                  for (int j1 = 0; j1 < l; ++j1) {
--                    abyte[i1 + j1 * k] = WorldMap.this.colors[i + i1 + (j + j1) * 128];
+-                    abyte[i1 + j1 * k] = MapItemSavedData.this.colors[i + i1 + (j + j1) * 128];
 +                    abyte[i1 + j1 * k] = buffer[i + i1 + (j + j1) * 128]; // CraftBukkit
                  }
              }
  
-@@ -566,19 +628,29 @@
-         @Nullable
-         Packet<?> nextUpdatePacket(MapId mapid) {
-             WorldMap.c worldmap_c;
-+            org.bukkit.craftbukkit.map.RenderData render = WorldMap.this.mapView.render((org.bukkit.craftbukkit.entity.CraftPlayer) this.player.getBukkitEntity()); // CraftBukkit
+@@ -565,19 +627,29 @@
+ 
+         private @Nullable Packet<?> nextUpdatePacket(MapId mapid) {
+             MapItemSavedData.MapPatch mapitemsaveddata_mappatch;
++            org.bukkit.craftbukkit.map.RenderData render = MapItemSavedData.this.mapView.render((org.bukkit.craftbukkit.entity.CraftPlayer) this.player.getBukkitEntity()); // CraftBukkit
  
              if (this.dirtyData) {
                  this.dirtyData = false;
--                worldmap_c = this.createPatch();
-+                worldmap_c = this.createPatch(render.buffer); // CraftBukkit
+-                mapitemsaveddata_mappatch = this.createPatch();
++                mapitemsaveddata_mappatch = this.createPatch(render.buffer); // CraftBukkit
              } else {
-                 worldmap_c = null;
+                 mapitemsaveddata_mappatch = null;
              }
  
-             Collection<MapIcon> collection;
+             Collection<MapDecoration> collection;
  
 -            if (this.dirtyDecorations && this.tick++ % 5 == 0) {
 +            if ((true || this.dirtyDecorations) && this.tick++ % 5 == 0) { // CraftBukkit - custom maps don't update this yet
                  this.dirtyDecorations = false;
--                collection = WorldMap.this.decorations.values();
+-                collection = MapItemSavedData.this.decorations.values();
 +                // CraftBukkit start
-+                java.util.Collection<MapIcon> icons = new java.util.ArrayList<MapIcon>();
++                java.util.Collection<MapDecoration> icons = new java.util.ArrayList<MapDecoration>();
 +
 +                for (org.bukkit.map.MapCursor cursor : render.cursors) {
 +                    if (cursor.isVisible()) {
-+                        icons.add(new MapIcon(CraftMapCursor.CraftType.bukkitToMinecraftHolder(cursor.getType()), cursor.getX(), cursor.getY(), cursor.getDirection(), CraftChatMessage.fromStringOrOptional(cursor.getCaption())));
++                        icons.add(new MapDecoration(CraftMapCursor.CraftType.bukkitToMinecraftHolder(cursor.getType()), cursor.getX(), cursor.getY(), cursor.getDirection(), CraftChatMessage.fromStringOrOptional(cursor.getCaption())));
 +                    }
 +                }
 +                collection = icons;

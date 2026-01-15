@@ -1,11 +1,11 @@
---- a/net/minecraft/world/level/block/BlockBeehive.java
-+++ b/net/minecraft/world/level/block/BlockBeehive.java
+--- a/net/minecraft/world/level/block/BeehiveBlock.java
++++ b/net/minecraft/world/level/block/BeehiveBlock.java
 @@ -124,7 +124,7 @@
-                 if (entitybee.getTarget() == null) {
-                     EntityHuman entityhuman = (EntityHuman) SystemUtils.getRandom(list1, world.random);
+                 if (bee.getTarget() == null) {
+                     Player player = (Player) Util.getRandom(list1, level.random);
  
--                    entitybee.setTarget(entityhuman);
-+                    entitybee.setTarget(entityhuman, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER, true); // CraftBukkit
+-                    bee.setTarget(player);
++                    bee.setTarget(player, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER, true); // CraftBukkit
                  }
              }
          }

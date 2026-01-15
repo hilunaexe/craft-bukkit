@@ -1,14 +1,14 @@
---- a/net/minecraft/world/level/block/BlockBell.java
-+++ b/net/minecraft/world/level/block/BlockBell.java
+--- a/net/minecraft/world/level/block/BellBlock.java
++++ b/net/minecraft/world/level/block/BellBlock.java
 @@ -150,6 +150,11 @@
-             if (enumdirection == null) {
-                 enumdirection = (EnumDirection) world.getBlockState(blockposition).getValue(BlockBell.FACING);
+             if (direction == null) {
+                 direction = (Direction) level.getBlockState(blockpos).getValue(BellBlock.FACING);
              }
 +            // CraftBukkit start
-+            if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleBellRingEvent(world, blockposition, enumdirection, entity)) {
++            if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleBellRingEvent(level, blockpos, direction, entity)) {
 +                return false;
 +            }
 +            // CraftBukkit end
  
-             ((TileEntityBell) tileentity).onHit(enumdirection);
-             world.playSound((Entity) null, blockposition, SoundEffects.BELL_BLOCK, SoundCategory.BLOCKS, 2.0F, 1.0F);
+             ((BellBlockEntity) blockentity).onHit(direction);
+             level.playSound((Entity) null, blockpos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2.0F, 1.0F);

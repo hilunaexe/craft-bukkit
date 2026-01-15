@@ -1,6 +1,6 @@
---- a/net/minecraft/world/entity/EntityLiving.java
-+++ b/net/minecraft/world/entity/EntityLiving.java
-@@ -141,6 +141,36 @@
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -141,6 +141,31 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
@@ -10,17 +10,12 @@
 +import java.util.Set;
 +import java.util.LinkedList;
 +import java.util.UUID;
-+import net.minecraft.nbt.NBTTagFloat;
-+import net.minecraft.nbt.NBTTagInt;
-+import net.minecraft.nbt.NBTTagList;
 +import net.minecraft.world.damagesource.DamageType;
 +import net.minecraft.world.item.component.Consumable;
 +import org.bukkit.Location;
 +import org.bukkit.craftbukkit.attribute.CraftAttributeMap;
 +import org.bukkit.craftbukkit.event.CraftEventFactory;
 +import org.bukkit.craftbukkit.inventory.CraftItemStack;
-+import org.bukkit.entity.LivingEntity;
-+import org.bukkit.entity.Player;
 +import org.bukkit.event.entity.ArrowBodyCountChangeEvent;
 +import org.bukkit.event.entity.EntityDamageEvent;
 +import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
@@ -34,13 +29,13 @@
 +import org.bukkit.event.player.PlayerItemConsumeEvent;
 +// CraftBukkit end
 +
- public abstract class EntityLiving extends Entity implements Attackable, WaypointTransmitter {
+ public abstract class LivingEntity extends Entity implements Attackable, WaypointTransmitter {
  
      private static final Logger LOGGER = LogUtils.getLogger();
-@@ -262,6 +292,20 @@
-     private final EnumMap<EnumItemSlot, Reference2ObjectMap<Enchantment, Set<EnchantmentLocationBasedEffect>>> activeLocationDependentEnchantments;
+@@ -262,6 +287,20 @@
+     private final EnumMap<EquipmentSlot, Reference2ObjectMap<Enchantment, Set<EnchantmentLocationBasedEffect>>> activeLocationDependentEnchantments;
      public final EntityEquipment equipment;
-     private Waypoint.a locatorBarIcon;
+     private Waypoint.Icon locatorBarIcon;
 +    // CraftBukkit start
 +    public int expToDrop;
 +    public ArrayList<org.bukkit.inventory.ItemStack> drops = new ArrayList<org.bukkit.inventory.ItemStack>();
@@ -56,44 +51,44 @@
 +    }
 +    // CraftBukkit end
  
-     protected EntityLiving(EntityTypes<? extends EntityLiving> entitytypes, World world) {
-         super(entitytypes, world);
-@@ -271,7 +315,9 @@
-         this.activeLocationDependentEnchantments = new EnumMap(EnumItemSlot.class);
-         this.locatorBarIcon = new Waypoint.a();
-         this.attributes = new AttributeMapBase(AttributeDefaults.getSupplier(entitytypes));
+     protected LivingEntity(EntityType<? extends LivingEntity> entitytype, Level level) {
+         super(entitytype, level);
+@@ -271,7 +310,9 @@
+         this.activeLocationDependentEnchantments = new EnumMap(EquipmentSlot.class);
+         this.locatorBarIcon = new Waypoint.Icon();
+         this.attributes = new AttributeMap(DefaultAttributes.getSupplier(entitytype));
 -        this.setHealth(this.getMaxHealth());
 +        this.craftAttributes = new CraftAttributeMap(attributes); // CraftBukkit
 +        // CraftBukkit - setHealth(getMaxHealth()) inlined and simplified to skip the instanceof check for EntityPlayer, as getBukkitEntity() is not initialized in constructor
-+        this.entityData.set(EntityLiving.DATA_HEALTH_ID, (float) this.getAttribute(GenericAttributes.MAX_HEALTH).getValue());
++        this.entityData.set(LivingEntity.DATA_HEALTH_ID, (float) this.getAttribute(Attributes.MAX_HEALTH).getValue());
          this.equipment = this.createEquipment();
          this.blocksBuilding = true;
          this.reapplyPosition();
-@@ -357,7 +403,13 @@
+@@ -357,7 +398,13 @@
                      double d8 = Math.min((double) 0.2F + d1 / 15.0D, 2.5D);
                      int i = (int) (150.0D * d8);
  
--                    worldserver.sendParticles(new ParticleParamBlock(Particles.BLOCK, iblockdata), d2, d3, d4, i, 0.0D, 0.0D, 0.0D, (double) 0.15F);
+-                    serverlevel.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, blockstate), d2, d3, d4, i, 0.0D, 0.0D, 0.0D, (double) 0.15F);
 +                    // CraftBukkit start - visiblity api
-+                    if (this instanceof EntityPlayer) {
-+                        worldserver.sendParticlesSource((EntityPlayer) this, new ParticleParamBlock(Particles.BLOCK, iblockdata), false, false, d2, d3, d4, i, 0.0D, 0.0D, 0.0D, (double) 0.15F);
++                    if (this instanceof ServerPlayer) {
++                        serverlevel.sendParticlesSource((ServerPlayer) this, new BlockParticleOption(ParticleTypes.BLOCK, blockstate), false, false, d2, d3, d4, i, 0.0D, 0.0D, 0.0D, (double) 0.15F);
 +                    } else {
-+                        worldserver.sendParticles(new ParticleParamBlock(Particles.BLOCK, iblockdata), d2, d3, d4, i, 0.0D, 0.0D, 0.0D, (double) 0.15F);
++                        serverlevel.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, blockstate), d2, d3, d4, i, 0.0D, 0.0D, 0.0D, (double) 0.15F);
 +                    }
 +                    // CraftBukkit end
                  }
              }
          }
-@@ -388,7 +440,7 @@
+@@ -388,7 +435,7 @@
              this.getSleepingPos().ifPresent(this::setPosToBed);
          }
  
--        WorldServer worldserver = this.level();
-+        WorldServer worldserver = (WorldServer) this.level(); // CraftBukkit - decompile error
+-        ServerLevel serverlevel = this.level();
++        ServerLevel serverlevel = (ServerLevel) this.level(); // CraftBukkit - decompile error
  
-         if (worldserver instanceof WorldServer worldserver1) {
-             EnchantmentManager.tickEffects(worldserver1, this);
-@@ -562,7 +614,7 @@
+         if (serverlevel instanceof ServerLevel serverlevel1) {
+             EnchantmentHelper.tickEffects(serverlevel1, this);
+@@ -562,7 +609,7 @@
          ++this.deathTime;
          if (this.deathTime >= 20 && !this.level().isClientSide() && !this.isRemoved()) {
              this.level().broadcastEntityEvent(this, (byte) 60);
@@ -102,26 +97,26 @@
          }
  
      }
-@@ -678,11 +730,17 @@
+@@ -678,11 +725,17 @@
      }
  
-     public void onEquipItem(EnumItemSlot enumitemslot, ItemStack itemstack, ItemStack itemstack1) {
+     public void onEquipItem(EquipmentSlot equipmentslot, ItemStack itemstack, ItemStack itemstack1) {
 +        // CraftBukkit start
-+        onEquipItem(enumitemslot, itemstack, itemstack1, false);
++        onEquipItem(equipmentslot, itemstack, itemstack1, false);
 +    }
 +
-+    public void onEquipItem(EnumItemSlot enumitemslot, ItemStack itemstack, ItemStack itemstack1, boolean silent) {
++    public void onEquipItem(EquipmentSlot equipmentslot, ItemStack itemstack, ItemStack itemstack1, boolean silent) {
 +        // CraftBukkit end
          if (!this.level().isClientSide() && !this.isSpectator()) {
              if (!ItemStack.isSameItemSameComponents(itemstack, itemstack1) && !this.firstTick) {
                  Equippable equippable = (Equippable) itemstack1.get(DataComponents.EQUIPPABLE);
  
--                if (!this.isSilent() && equippable != null && enumitemslot == equippable.slot()) {
-+                if (!this.isSilent() && equippable != null && enumitemslot == equippable.slot() && !silent) { // CraftBukkit
-                     this.level().playSeededSound((Entity) null, this.getX(), this.getY(), this.getZ(), this.getEquipSound(enumitemslot, itemstack1, equippable), this.getSoundSource(), 1.0F, 1.0F, this.random.nextLong());
+-                if (!this.isSilent() && equippable != null && equipmentslot == equippable.slot()) {
++                if (!this.isSilent() && equippable != null && equipmentslot == equippable.slot() && !silent) { // CraftBukkit
+                     this.level().playSeededSound((Entity) null, this.getX(), this.getY(), this.getZ(), this.getEquipSound(equipmentslot, itemstack1, equippable), this.getSoundSource(), 1.0F, 1.0F, this.random.nextLong());
                  }
  
-@@ -700,6 +758,13 @@
+@@ -700,6 +753,13 @@
  
      @Override
      public void remove(Entity.RemovalReason entity_removalreason) {
@@ -133,9 +128,9 @@
 +    public void remove(Entity.RemovalReason entity_removalreason, EntityRemoveEvent.Cause cause) {
 +        // CraftBukkit end
          if (entity_removalreason == Entity.RemovalReason.KILLED || entity_removalreason == Entity.RemovalReason.DISCARDED) {
-             World world = this.level();
+             Level level = this.level();
  
-@@ -710,7 +775,7 @@
+@@ -710,7 +770,7 @@
              }
          }
  
@@ -144,35 +139,35 @@
          this.brain.clearMemories();
      }
  
-@@ -730,6 +795,7 @@
-             mobeffect.onMobRemoved(worldserver, this, entity_removalreason);
+@@ -730,6 +790,7 @@
+             mobeffectinstance.onMobRemoved(serverlevel, this, entity_removalreason);
          }
  
 +        this.removeAllEffects(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.DEATH); // CraftBukkit
          this.activeEffects.clear();
      }
  
-@@ -779,6 +845,12 @@
+@@ -779,6 +840,12 @@
      }
  
-     public @Nullable EntityItem drop(ItemStack itemstack, boolean flag, boolean flag1) {
+     public @Nullable ItemEntity drop(ItemStack itemstack, boolean flag, boolean flag1) {
 +        // CraftBukkit start - SPIGOT-2942: Add boolean to call event
 +        return drop(itemstack, flag, flag1, true);
 +    }
 +
-+    public @Nullable EntityItem drop(ItemStack itemstack, boolean flag, boolean flag1, boolean callEvent) {
++    public @Nullable ItemEntity drop(ItemStack itemstack, boolean flag, boolean flag1, boolean callEvent) {
 +        // CraftBukkit end
          if (itemstack.isEmpty()) {
              return null;
          } else if (this.level().isClientSide()) {
-@@ -788,6 +860,31 @@
-             EntityItem entityitem = this.createItemStackToDrop(itemstack, flag, flag1);
+@@ -788,6 +855,31 @@
+             ItemEntity itementity = this.createItemStackToDrop(itemstack, flag, flag1);
  
-             if (entityitem != null) {
+             if (itementity != null) {
 +                // CraftBukkit start - fire PlayerDropItemEvent
-+                if (callEvent && this instanceof EntityPlayer) {
-+                    Player player = (Player) this.getBukkitEntity();
-+                    org.bukkit.entity.Item drop = (org.bukkit.entity.Item) entityitem.getBukkitEntity();
++                if (callEvent && this instanceof ServerPlayer) {
++                    org.bukkit.entity.Player player = (org.bukkit.entity.Player) this.getBukkitEntity();
++                    org.bukkit.entity.Item drop = (org.bukkit.entity.Item) itementity.getBukkitEntity();
 +
 +                    PlayerDropItemEvent event = new PlayerDropItemEvent(player, drop);
 +                    this.level().getCraftServer().getPluginManager().callEvent(event);
@@ -194,33 +189,33 @@
 +                    }
 +                }
 +                // CraftBukkit end
-                 this.level().addFreshEntity(entityitem);
+                 this.level().addFreshEntity(itementity);
              }
  
-@@ -799,7 +896,7 @@
+@@ -799,7 +891,7 @@
      protected void readAdditionalSaveData(ValueInput valueinput) {
          this.internalSetAbsorptionAmount(valueinput.getFloatOr("AbsorptionAmount", 0.0F));
          if (this.level() != null && !this.level().isClientSide()) {
--            Optional optional = valueinput.read("attributes", AttributeModifiable.a.LIST_CODEC);
-+            Optional<List<AttributeModifiable.a>> optional = valueinput.read("attributes", AttributeModifiable.a.LIST_CODEC); // CraftBukkit - decompile error
-             AttributeMapBase attributemapbase = this.getAttributes();
+-            Optional optional = valueinput.read("attributes", AttributeInstance.Packed.LIST_CODEC);
++            Optional<List<AttributeInstance.Packed>> optional = valueinput.read("attributes", AttributeInstance.Packed.LIST_CODEC); // CraftBukkit - decompile error
+             AttributeMap attributemap = this.getAttributes();
  
-             java.util.Objects.requireNonNull(attributemapbase);
-@@ -815,6 +912,13 @@
+             java.util.Objects.requireNonNull(attributemap);
+@@ -815,6 +907,13 @@
              this.effectsDirty = true;
          }
  
 +        // CraftBukkit start
 +        float maxHealth = valueinput.getFloatOr("Bukkit.MaxHealth", -1);
 +        if (maxHealth > 0) {
-+            this.getAttribute(GenericAttributes.MAX_HEALTH).setBaseValue(maxHealth);
++            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealth);
 +        }
 +        // CraftBukkit end
 +
          this.setHealth(valueinput.getFloatOr("Health", this.getMaxHealth()));
          this.hurtTime = valueinput.getShortOr("HurtTime", (short) 0);
          this.deathTime = valueinput.getShortOr("DeathTime", (short) 0);
-@@ -855,12 +959,35 @@
+@@ -855,12 +954,35 @@
          this.updateDirtyEffects();
      }
  
@@ -230,16 +225,16 @@
 +
 +    private static class ProcessableEffect {
 +
-+        private Holder<MobEffectList> type;
-+        private MobEffect effect;
++        private Holder<MobEffect> type;
++        private MobEffectInstance effect;
 +        private final EntityPotionEffectEvent.Cause cause;
 +
-+        private ProcessableEffect(MobEffect effect, EntityPotionEffectEvent.Cause cause) {
++        private ProcessableEffect(MobEffectInstance effect, EntityPotionEffectEvent.Cause cause) {
 +            this.effect = effect;
 +            this.cause = cause;
 +        }
 +
-+        private ProcessableEffect(Holder<MobEffectList> type, EntityPotionEffectEvent.Cause cause) {
++        private ProcessableEffect(Holder<MobEffect> type, EntityPotionEffectEvent.Cause cause) {
 +            this.type = type;
 +            this.cause = cause;
 +        }
@@ -247,29 +242,29 @@
 +    // CraftBukkit end
 +
      protected void tickEffects() {
-         World world = this.level();
+         Level level = this.level();
  
-         if (world instanceof WorldServer worldserver) {
-             Iterator<Holder<MobEffectList>> iterator = this.activeEffects.keySet().iterator();
+         if (level instanceof ServerLevel serverlevel) {
+             Iterator<Holder<MobEffect>> iterator = this.activeEffects.keySet().iterator();
  
 +            isTickingEffects = true; // CraftBukkit
              try {
                  while (iterator.hasNext()) {
-                     Holder<MobEffectList> holder = (Holder) iterator.next();
-@@ -869,6 +996,12 @@
-                     if (!mobeffect.tickServer(worldserver, this, () -> {
-                         this.onEffectUpdated(mobeffect, true, (Entity) null);
+                     Holder<MobEffect> holder = (Holder) iterator.next();
+@@ -869,6 +991,12 @@
+                     if (!mobeffectinstance.tickServer(serverlevel, this, () -> {
+                         this.onEffectUpdated(mobeffectinstance, true, (Entity) null);
                      })) {
 +                        // CraftBukkit start
-+                        EntityPotionEffectEvent event = CraftEventFactory.callEntityPotionEffectChangeEvent(this, mobeffect, null, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.EXPIRATION);
++                        EntityPotionEffectEvent event = CraftEventFactory.callEntityPotionEffectChangeEvent(this, mobeffectinstance, null, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.EXPIRATION);
 +                        if (event.isCancelled()) {
 +                            continue;
 +                        }
 +                        // CraftBukkit end
                          iterator.remove();
-                         this.onEffectsRemoved(List.of(mobeffect));
-                     } else if (mobeffect.getDuration() % 600 == 0) {
-@@ -878,6 +1011,17 @@
+                         this.onEffectsRemoved(List.of(mobeffectinstance));
+                     } else if (mobeffectinstance.getDuration() % 600 == 0) {
+@@ -878,6 +1006,17 @@
              } catch (ConcurrentModificationException concurrentmodificationexception) {
                  ;
              }
@@ -285,10 +280,10 @@
 +            effectsToProcess.clear();
 +            // CraftBukkit end
          } else {
-             for (MobEffect mobeffect1 : this.activeEffects.values()) {
-                 mobeffect1.tickClient();
-@@ -988,17 +1132,36 @@
-         this.entityData.set(EntityLiving.DATA_EFFECT_PARTICLES, List.of());
+             for (MobEffectInstance mobeffectinstance1 : this.activeEffects.values()) {
+                 mobeffectinstance1.tickClient();
+@@ -988,17 +1127,36 @@
+         this.entityData.set(LivingEntity.DATA_EFFECT_PARTICLES, List.of());
      }
  
 +    // CraftBukkit start
@@ -303,16 +298,16 @@
          } else if (this.activeEffects.isEmpty()) {
              return false;
          } else {
--            Map<Holder<MobEffectList>, MobEffect> map = Maps.newHashMap(this.activeEffects);
+-            Map<Holder<MobEffect>, MobEffectInstance> map = Maps.newHashMap(this.activeEffects);
 +            // CraftBukkit start
-+            List<MobEffect> toRemove = new LinkedList<>();
-+            Iterator<MobEffect> iterator = this.activeEffects.values().iterator();
++            List<MobEffectInstance> toRemove = new LinkedList<>();
++            Iterator<MobEffectInstance> iterator = this.activeEffects.values().iterator();
  
 -            this.activeEffects.clear();
 -            this.onEffectsRemoved(map.values());
 -            return true;
 +            while (iterator.hasNext()) {
-+                MobEffect effect = iterator.next();
++                MobEffectInstance effect = iterator.next();
 +                EntityPotionEffectEvent event = CraftEventFactory.callEntityPotionEffectChangeEvent(this, effect, null, cause, EntityPotionEffectEvent.Action.CLEARED);
 +                if (event.isCancelled()) {
 +                    continue;
@@ -328,74 +323,74 @@
          }
      }
  
-@@ -1028,20 +1191,50 @@
-         return this.addEffect(mobeffect, (Entity) null);
+@@ -1028,20 +1186,50 @@
+         return this.addEffect(mobeffectinstance, (Entity) null);
      }
  
 +    // CraftBukkit start
-+    public boolean addEffect(MobEffect mobeffect, EntityPotionEffectEvent.Cause cause) {
-+        return this.addEffect(mobeffect, (Entity) null, cause);
++    public boolean addEffect(MobEffectInstance mobeffectinstance, EntityPotionEffectEvent.Cause cause) {
++        return this.addEffect(mobeffectinstance, (Entity) null, cause);
 +    }
 +
-     public boolean addEffect(MobEffect mobeffect, @Nullable Entity entity) {
-+        return this.addEffect(mobeffect, entity, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN);
+     public boolean addEffect(MobEffectInstance mobeffectinstance, @Nullable Entity entity) {
++        return this.addEffect(mobeffectinstance, entity, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN);
 +    }
 +
-+    public boolean addEffect(MobEffect mobeffect, @Nullable Entity entity, EntityPotionEffectEvent.Cause cause) {
++    public boolean addEffect(MobEffectInstance mobeffectinstance, @Nullable Entity entity, EntityPotionEffectEvent.Cause cause) {
 +        if (isTickingEffects) {
-+            effectsToProcess.add(new ProcessableEffect(mobeffect, cause));
++            effectsToProcess.add(new ProcessableEffect(mobeffectinstance, cause));
 +            return true;
 +        }
 +        // CraftBukkit end
 +
-         if (!this.canBeAffected(mobeffect)) {
+         if (!this.canBeAffected(mobeffectinstance)) {
              return false;
          } else {
-             MobEffect mobeffect1 = (MobEffect) this.activeEffects.get(mobeffect.getEffect());
+             MobEffectInstance mobeffectinstance1 = (MobEffectInstance) this.activeEffects.get(mobeffectinstance.getEffect());
              boolean flag = false;
  
 +            // CraftBukkit start
 +            boolean override = false;
-+            if (mobeffect1 != null) {
-+                override = new MobEffect(mobeffect1).update(mobeffect);
++            if (mobeffectinstance1 != null) {
++                override = new MobEffectInstance(mobeffectinstance1).update(mobeffectinstance);
 +            }
 +
-+            EntityPotionEffectEvent event = CraftEventFactory.callEntityPotionEffectChangeEvent(this, mobeffect1, mobeffect, cause, override);
++            EntityPotionEffectEvent event = CraftEventFactory.callEntityPotionEffectChangeEvent(this, mobeffectinstance1, mobeffectinstance, cause, override);
 +            if (event.isCancelled()) {
 +                return false;
 +            }
 +            // CraftBukkit end
 +
-             if (mobeffect1 == null) {
-                 this.activeEffects.put(mobeffect.getEffect(), mobeffect);
-                 this.onEffectAdded(mobeffect, entity);
+             if (mobeffectinstance1 == null) {
+                 this.activeEffects.put(mobeffectinstance.getEffect(), mobeffectinstance);
+                 this.onEffectAdded(mobeffectinstance, entity);
                  flag = true;
-                 mobeffect.onEffectAdded(this);
--            } else if (mobeffect1.update(mobeffect)) {
+                 mobeffectinstance.onEffectAdded(this);
+-            } else if (mobeffectinstance1.update(mobeffectinstance)) {
 +                // CraftBukkit start
 +            } else if (event.isOverride()) {
-+                mobeffect1.update(mobeffect);
-                 this.onEffectUpdated(mobeffect1, true, entity);
++                mobeffectinstance1.update(mobeffectinstance);
+                 this.onEffectUpdated(mobeffectinstance1, true, entity);
 +                // CraftBukkit end
                  flag = true;
              }
  
-@@ -1072,12 +1265,37 @@
-         return this.getType().is(TagsEntity.INVERTED_HEALING_AND_HARM);
+@@ -1072,12 +1260,37 @@
+         return this.getType().is(EntityTypeTags.INVERTED_HEALING_AND_HARM);
      }
  
 +    // CraftBukkit start
-     public final @Nullable MobEffect removeEffectNoUpdate(Holder<MobEffectList> holder) {
+     public final @Nullable MobEffectInstance removeEffectNoUpdate(Holder<MobEffect> holder) {
 +        return removeEffectNoUpdate(holder, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN);
 +    }
 +
-+    public final @Nullable MobEffect removeEffectNoUpdate(Holder<MobEffectList> holder, EntityPotionEffectEvent.Cause cause) {
++    public final @Nullable MobEffectInstance removeEffectNoUpdate(Holder<MobEffect> holder, EntityPotionEffectEvent.Cause cause) {
 +        if (isTickingEffects) {
 +            effectsToProcess.add(new ProcessableEffect(holder, cause));
 +            return null;
 +        }
 +
-+        MobEffect effect = this.activeEffects.get(holder);
++        MobEffectInstance effect = this.activeEffects.get(holder);
 +        if (effect == null) {
 +            return null;
 +        }
@@ -405,21 +400,21 @@
 +            return null;
 +        }
 +
-         return (MobEffect) this.activeEffects.remove(holder);
+         return (MobEffectInstance) this.activeEffects.remove(holder);
      }
  
-     public boolean removeEffect(Holder<MobEffectList> holder) {
--        MobEffect mobeffect = this.removeEffectNoUpdate(holder);
+     public boolean removeEffect(Holder<MobEffect> holder) {
+-        MobEffectInstance mobeffectinstance = this.removeEffectNoUpdate(holder);
 +        return removeEffect(holder, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN);
 +    }
 +
-+    public boolean removeEffect(Holder<MobEffectList> holder, EntityPotionEffectEvent.Cause cause) {
-+        MobEffect mobeffect = this.removeEffectNoUpdate(holder, cause);
++    public boolean removeEffect(Holder<MobEffect> holder, EntityPotionEffectEvent.Cause cause) {
++        MobEffectInstance mobeffectinstance = this.removeEffectNoUpdate(holder, cause);
 +        // CraftBukkit end
  
-         if (mobeffect != null) {
-             this.onEffectsRemoved(List.of(mobeffect));
-@@ -1182,20 +1400,55 @@
+         if (mobeffectinstance != null) {
+             this.onEffectsRemoved(List.of(mobeffectinstance));
+@@ -1182,20 +1395,55 @@
  
      }
  
@@ -449,17 +444,17 @@
  
      public float getHealth() {
 +        // CraftBukkit start - Use unscaled health
-+        if (this instanceof EntityPlayer) {
-+            return (float) ((EntityPlayer) this).getBukkitEntity().getHealth();
++        if (this instanceof ServerPlayer) {
++            return (float) ((ServerPlayer) this).getBukkitEntity().getHealth();
 +        }
 +        // CraftBukkit end
-         return (Float) this.entityData.get(EntityLiving.DATA_HEALTH_ID);
+         return (Float) this.entityData.get(LivingEntity.DATA_HEALTH_ID);
      }
  
      public void setHealth(float f) {
 +        // CraftBukkit start - Handle scaled health
-+        if (this instanceof EntityPlayer) {
-+            org.bukkit.craftbukkit.entity.CraftPlayer player = ((EntityPlayer) this).getBukkitEntity();
++        if (this instanceof ServerPlayer) {
++            org.bukkit.craftbukkit.entity.CraftPlayer player = ((ServerPlayer) this).getBukkitEntity();
 +            // Squeeze
 +            if (f < 0.0F) {
 +                player.setRealHealth(0.0D);
@@ -473,38 +468,38 @@
 +            return;
 +        }
 +        // CraftBukkit end
-         this.entityData.set(EntityLiving.DATA_HEALTH_ID, MathHelper.clamp(f, 0.0F, this.getMaxHealth()));
+         this.entityData.set(LivingEntity.DATA_HEALTH_ID, Mth.clamp(f, 0.0F, this.getMaxHealth()));
      }
  
-@@ -1207,7 +1460,7 @@
-     public boolean hurtServer(WorldServer worldserver, DamageSource damagesource, float f) {
-         if (this.isInvulnerableTo(worldserver, damagesource)) {
+@@ -1207,7 +1455,7 @@
+     public boolean hurtServer(ServerLevel serverlevel, DamageSource damagesource, float f) {
+         if (this.isInvulnerableTo(serverlevel, damagesource)) {
              return false;
 -        } else if (this.isDeadOrDying()) {
 +        } else if (this.isRemoved() || this.dead || this.getHealth() <= 0.0F) { // CraftBukkit - Don't allow entities that got set to dead/killed elsewhere to get damaged and die
              return false;
          } else if (damagesource.is(DamageTypeTags.IS_FIRE) && this.hasEffect(MobEffects.FIRE_RESISTANCE)) {
              return false;
-@@ -1223,38 +1476,64 @@
+@@ -1223,38 +1471,64 @@
  
              float f1 = f;
              ItemStack itemstack = this.getUseItem();
 +            /* // CraftBukkit start - Moved into handleEntityDamage(DamageSource, float) for get f and actuallyHurt(DamageSource, float, EntityDamageEvent) for handle damage
-             float f2 = this.applyItemBlocking(worldserver, damagesource, f);
+             float f2 = this.applyItemBlocking(serverlevel, damagesource, f);
  
              f -= f2;
              boolean flag = f2 > 0.0F;
 +             */ // CraftBukkit end
  
--            if (damagesource.is(DamageTypeTags.IS_FREEZING) && this.getType().is(TagsEntity.FREEZE_HURTS_EXTRA_TYPES)) {
+-            if (damagesource.is(DamageTypeTags.IS_FREEZING) && this.getType().is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
 +            // CraftBukkit - Moved into handleEntityDamage(DamageSource, float) for get f
-+            if (false && damagesource.is(DamageTypeTags.IS_FREEZING) && this.getType().is(TagsEntity.FREEZE_HURTS_EXTRA_TYPES)) {
++            if (false && damagesource.is(DamageTypeTags.IS_FREEZING) && this.getType().is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
                  f *= 5.0F;
              }
  
--            if (damagesource.is(DamageTypeTags.DAMAGES_HELMET) && !this.getItemBySlot(EnumItemSlot.HEAD).isEmpty()) {
+-            if (damagesource.is(DamageTypeTags.DAMAGES_HELMET) && !this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
 +            // CraftBukkit - Moved into handleEntityDamage(DamageSource, float) for get f and actuallyHurt(DamageSource, float, EntityDamageEvent) for handle damage
-+            if (false && damagesource.is(DamageTypeTags.DAMAGES_HELMET) && !this.getItemBySlot(EnumItemSlot.HEAD).isEmpty()) {
++            if (false && damagesource.is(DamageTypeTags.DAMAGES_HELMET) && !this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
                  this.hurtHelmet(damagesource, f);
                  f *= 0.75F;
              }
@@ -534,9 +529,9 @@
                      return false;
                  }
  
--                this.actuallyHurt(worldserver, damagesource, f - this.lastHurt);
+-                this.actuallyHurt(serverlevel, damagesource, f - this.lastHurt);
 +                // CraftBukkit start
-+                if (!this.actuallyHurt(worldserver, damagesource, (float) event.getFinalDamage() - this.lastHurt, event)) {
++                if (!this.actuallyHurt(serverlevel, damagesource, (float) event.getFinalDamage() - this.lastHurt, event)) {
 +                    return false;
 +                }
 +                // CraftBukkit end
@@ -544,20 +539,20 @@
                  flag1 = false;
              } else {
 +                // CraftBukkit start
-+                if (!this.actuallyHurt(worldserver, damagesource, (float) event.getFinalDamage(), event)) {
++                if (!this.actuallyHurt(serverlevel, damagesource, (float) event.getFinalDamage(), event)) {
 +                    return false;
 +                }
                  this.lastHurt = f;
 -                this.invulnerableTime = 20;
--                this.actuallyHurt(worldserver, damagesource, f);
+-                this.actuallyHurt(serverlevel, damagesource, f);
 +                this.invulnerableTime = this.invulnerableDuration; // CraftBukkit - restore use of maxNoDamageTicks
-+                // this.actuallyHurt(worldserver, damagesource, f);
++                // this.actuallyHurt(serverlevel, damagesource, f);
 +                // CraftBukkit end
                  this.hurtDuration = 10;
                  this.hurtTime = this.hurtDuration;
              }
-@@ -1270,7 +1549,7 @@
-                     worldserver.broadcastDamageEvent(this, damagesource);
+@@ -1270,7 +1544,7 @@
+                     serverlevel.broadcastDamageEvent(this, damagesource);
                  }
  
 -                if (!damagesource.is(DamageTypeTags.NO_IMPACT) && (!flag || f > 0.0F)) {
@@ -565,7 +560,7 @@
                      this.markHurt();
                  }
  
-@@ -1290,7 +1569,7 @@
+@@ -1290,7 +1564,7 @@
                          d1 = damagesource.getSourcePosition().z() - this.getZ();
                      }
  
@@ -574,7 +569,7 @@
                      if (!flag) {
                          this.indicateDamage(d0, d1);
                      }
-@@ -1311,13 +1590,13 @@
+@@ -1311,13 +1585,13 @@
                  this.playSecondaryHurtSound(damagesource);
              }
  
@@ -585,17 +580,17 @@
                  this.lastDamageSource = damagesource;
                  this.lastDamageStamp = this.level().getGameTime();
  
--                for (MobEffect mobeffect : this.getActiveEffects()) {
-+                for (MobEffect mobeffect : new LinkedList<>(this.getActiveEffects())) { // CraftBukkit - SPIGOT-7999: copy to prevent CME in unrelated events
-                     mobeffect.onMobHurt(worldserver, this, damagesource, f);
+-                for (MobEffectInstance mobeffectinstance : this.getActiveEffects()) {
++                for (MobEffectInstance mobeffectinstance : new LinkedList<>(this.getActiveEffects())) { // CraftBukkit - SPIGOT-7999: copy to prevent CME in unrelated events
+                     mobeffectinstance.onMobHurt(serverlevel, this, damagesource, f);
                  }
              }
-@@ -1344,6 +1623,12 @@
+@@ -1344,6 +1618,12 @@
      }
  
-     public float applyItemBlocking(WorldServer worldserver, DamageSource damagesource, float f) {
+     public float applyItemBlocking(ServerLevel serverlevel, DamageSource damagesource, float f) {
 +        // CraftBukkit start
-+        return actuallyDoItemBlocking(worldserver, damagesource, calculateItemBlocking(damagesource, f));
++        return actuallyDoItemBlocking(serverlevel, damagesource, calculateItemBlocking(damagesource, f));
 +    }
 +
 +    private float calculateItemBlocking(DamageSource damagesource, float f) {
@@ -603,7 +598,7 @@
          if (f <= 0.0F) {
              return 0.0F;
          } else {
-@@ -1355,7 +1640,7 @@
+@@ -1355,7 +1635,7 @@
                  BlocksAttacks blocksattacks = (BlocksAttacks) itemstack.get(DataComponents.BLOCKS_ATTACKS);
  
                  if (blocksattacks != null) {
@@ -612,7 +607,7 @@
  
                      java.util.Objects.requireNonNull(damagesource);
                      if (!(Boolean) optional.map(damagesource::is).orElse(false)) {
-@@ -1384,6 +1669,26 @@
+@@ -1384,6 +1664,26 @@
  
                          float f1 = blocksattacks.resolveBlockedDamage(damagesource, f, d0);
  
@@ -626,7 +621,7 @@
 +        }
 +    }
 +
-+    private float actuallyDoItemBlocking(WorldServer worldserver, DamageSource damagesource, float f1) {
++    private float actuallyDoItemBlocking(ServerLevel serverlevel, DamageSource damagesource, float f1) {
 +        {
 +            {
 +                ItemStack itemstack = this.getItemBlockingWith();
@@ -639,29 +634,29 @@
                          blocksattacks.hurtBlockingItem(this.level(), itemstack, this, this.getUsedItemHand(), f1);
                          if (f1 > 0.0F && !damagesource.is(DamageTypeTags.IS_PROJECTILE)) {
                              Entity entity1 = damagesource.getDirectEntity();
-@@ -1448,7 +1753,7 @@
+@@ -1448,7 +1748,7 @@
      }
  
-     protected void blockedByItem(EntityLiving entityliving) {
--        entityliving.knockback(0.5D, entityliving.getX() - this.getX(), entityliving.getZ() - this.getZ());
-+        entityliving.knockback(0.5D, entityliving.getX() - this.getX(), entityliving.getZ() - this.getZ(), this, EntityKnockbackEvent.KnockbackCause.SHIELD_BLOCK); // CraftBukkit
+     protected void blockedByItem(LivingEntity livingentity) {
+-        livingentity.knockback(0.5D, livingentity.getX() - this.getX(), livingentity.getZ() - this.getZ());
++        livingentity.knockback(0.5D, livingentity.getX() - this.getX(), livingentity.getZ() - this.getZ(), this, EntityKnockbackEvent.KnockbackCause.SHIELD_BLOCK); // CraftBukkit
      }
  
      private boolean checkTotemDeathProtection(DamageSource damagesource) {
-@@ -1458,19 +1763,34 @@
+@@ -1458,19 +1758,34 @@
              ItemStack itemstack = null;
              DeathProtection deathprotection = null;
  
 +            // CraftBukkit start
-+            EnumHand hand = null;
++            InteractionHand hand = null;
 +            ItemStack itemstack1 = ItemStack.EMPTY;
-             for (EnumHand enumhand : EnumHand.values()) {
--                ItemStack itemstack1 = this.getItemInHand(enumhand);
-+                itemstack1 = this.getItemInHand(enumhand);
+             for (InteractionHand interactionhand : InteractionHand.values()) {
+-                ItemStack itemstack1 = this.getItemInHand(interactionhand);
++                itemstack1 = this.getItemInHand(interactionhand);
  
                  deathprotection = (DeathProtection) itemstack1.get(DataComponents.DEATH_PROTECTION);
                  if (deathprotection != null) {
-+                    hand = enumhand; // CraftBukkit
++                    hand = interactionhand; // CraftBukkit
                      itemstack = itemstack1.copy();
 -                    itemstack1.shrink(1);
 +                    // itemstack1.shrink(1); // CraftBukkit
@@ -670,9 +665,9 @@
              }
  
 -            if (itemstack != null) {
--                if (this instanceof EntityPlayer) {
+-                if (this instanceof ServerPlayer) {
 +            org.bukkit.inventory.EquipmentSlot handSlot = (hand != null) ? org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand) : null;
-+            EntityResurrectEvent event = new EntityResurrectEvent((LivingEntity) this.getBukkitEntity(), handSlot);
++            EntityResurrectEvent event = new EntityResurrectEvent((org.bukkit.entity.LivingEntity) this.getBukkitEntity(), handSlot);
 +            event.setCancelled(itemstack == null);
 +            this.level().getCraftServer().getPluginManager().callEvent(event);
 +
@@ -682,78 +677,78 @@
 +                if (!itemstack1.isEmpty()) {
 +                    itemstack1.shrink(1);
 +                }
-+                if (itemstack != null && this instanceof EntityPlayer) {
++                if (itemstack != null && this instanceof ServerPlayer) {
 +                    // CraftBukkit end
-                     EntityPlayer entityplayer = (EntityPlayer) this;
+                     ServerPlayer serverplayer = (ServerPlayer) this;
  
-                     entityplayer.awardStat(StatisticList.ITEM_USED.get(itemstack.getItem()));
-@@ -1569,14 +1889,22 @@
-                     IBlockData iblockdata = Blocks.WITHER_ROSE.defaultBlockState();
+                     serverplayer.awardStat(Stats.ITEM_USED.get(itemstack.getItem()));
+@@ -1569,14 +1884,22 @@
+                     BlockState blockstate = Blocks.WITHER_ROSE.defaultBlockState();
  
-                     if (this.level().getBlockState(blockposition).isAir() && iblockdata.canSurvive(this.level(), blockposition)) {
--                        this.level().setBlock(blockposition, iblockdata, 3);
+                     if (this.level().getBlockState(blockpos).isAir() && blockstate.canSurvive(this.level(), blockpos)) {
+-                        this.level().setBlock(blockpos, blockstate, 3);
 -                        flag = true;
 +                        // CraftBukkit start - call EntityBlockFormEvent for Wither Rose
-+                        flag = org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockFormEvent(this.level(), blockposition, iblockdata, 3, this);
++                        flag = org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockFormEvent(this.level(), blockpos, blockstate, 3, this);
 +                        // CraftBukkit end
                      }
                  }
  
                  if (!flag) {
-                     EntityItem entityitem = new EntityItem(this.level(), this.getX(), this.getY(), this.getZ(), new ItemStack(Items.WITHER_ROSE));
+                     ItemEntity itementity = new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), new ItemStack(Items.WITHER_ROSE));
  
 +                    // CraftBukkit start
-+                    org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) entityitem.getBukkitEntity());
++                    org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) itementity.getBukkitEntity());
 +                    CraftEventFactory.callEvent(event);
 +                    if (event.isCancelled()) {
 +                        return;
 +                    }
 +                    // CraftBukkit end
-                     this.level().addFreshEntity(entityitem);
+                     this.level().addFreshEntity(itementity);
                  }
              }
-@@ -1587,22 +1915,37 @@
-     protected void dropAllDeathLoot(WorldServer worldserver, DamageSource damagesource) {
+@@ -1587,22 +1910,37 @@
+     protected void dropAllDeathLoot(ServerLevel serverlevel, DamageSource damagesource) {
          boolean flag = this.lastHurtByPlayerMemoryTime > 0;
  
-+        this.dropEquipment(worldserver); // CraftBukkit - from below
-         if (this.shouldDropLoot(worldserver)) {
-             this.dropFromLootTable(worldserver, damagesource, flag);
-             this.dropCustomDeathLoot(worldserver, damagesource, flag);
++        this.dropEquipment(serverlevel); // CraftBukkit - from below
+         if (this.shouldDropLoot(serverlevel)) {
+             this.dropFromLootTable(serverlevel, damagesource, flag);
+             this.dropCustomDeathLoot(serverlevel, damagesource, flag);
          }
 +        // CraftBukkit start - Call death event
 +        CraftEventFactory.callEntityDeathEvent(this, damagesource, this.drops);
 +        this.drops = new ArrayList<>();
 +        // CraftBukkit end
  
--        this.dropEquipment(worldserver);
-+        // this.dropEquipment(worldserver);// CraftBukkit - moved up
-         this.dropExperience(worldserver, damagesource.getEntity());
+-        this.dropEquipment(serverlevel);
++        // this.dropEquipment(serverlevel);// CraftBukkit - moved up
+         this.dropExperience(serverlevel, damagesource.getEntity());
      }
  
-     protected void dropEquipment(WorldServer worldserver) {}
+     protected void dropEquipment(ServerLevel serverlevel) {}
  
--    protected void dropExperience(WorldServer worldserver, @Nullable Entity entity) {
-+    public int getExpReward(WorldServer worldserver, @Nullable Entity entity) { // CraftBukkit
-         if (!this.wasExperienceConsumed() && (this.isAlwaysExperienceDropper() || this.lastHurtByPlayerMemoryTime > 0 && this.shouldDropExperience() && (Boolean) worldserver.getGameRules().get(GameRules.MOB_DROPS))) {
--            EntityExperienceOrb.award(worldserver, this.position(), this.getExperienceReward(worldserver, entity));
-+            return this.getExperienceReward(worldserver, entity); // CraftBukkit
+-    protected void dropExperience(ServerLevel serverlevel, @Nullable Entity entity) {
++    public int getExpReward(ServerLevel serverlevel, @Nullable Entity entity) { // CraftBukkit
+         if (!this.wasExperienceConsumed() && (this.isAlwaysExperienceDropper() || this.lastHurtByPlayerMemoryTime > 0 && this.shouldDropExperience() && (Boolean) serverlevel.getGameRules().get(GameRules.MOB_DROPS))) {
+-            ExperienceOrb.award(serverlevel, this.position(), this.getExperienceReward(serverlevel, entity));
++            return this.getExperienceReward(serverlevel, entity); // CraftBukkit
          }
  
 +        return 0; // CraftBukkit
 +    }
 +
-+    protected void dropExperience(WorldServer worldserver, @Nullable Entity entity) {
++    protected void dropExperience(ServerLevel serverlevel, @Nullable Entity entity) {
 +        // CraftBukkit start - Update getExpReward() above if the removed if() changes!
-+        if (!(this instanceof net.minecraft.world.entity.boss.enderdragon.EntityEnderDragon)) { // CraftBukkit - SPIGOT-2420: Special case ender dragon will drop the xp over time
-+            EntityExperienceOrb.award(worldserver, this.position(), this.expToDrop);
++        if (!(this instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)) { // CraftBukkit - SPIGOT-2420: Special case ender dragon will drop the xp over time
++            ExperienceOrb.award(serverlevel, this.position(), this.expToDrop);
 +            this.expToDrop = 0;
 +        }
 +        // CraftBukkit end
      }
  
-     protected void dropCustomDeathLoot(WorldServer worldserver, DamageSource damagesource, boolean flag) {}
-@@ -1684,9 +2027,14 @@
+     protected void dropCustomDeathLoot(ServerLevel serverlevel, DamageSource damagesource, boolean flag) {}
+@@ -1684,9 +2022,14 @@
      }
  
      public void knockback(double d0, double d1, double d2) {
@@ -762,20 +757,20 @@
 +    }
 +
 +    public void knockback(double d0, double d1, double d2, Entity attacker, EntityKnockbackEvent.KnockbackCause cause) {
-         d0 *= 1.0D - this.getAttributeValue(GenericAttributes.KNOCKBACK_RESISTANCE);
+         d0 *= 1.0D - this.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
 -        if (d0 > 0.0D) {
 -            this.needsSync = true;
 +        if (true || d0 > 0.0D) { // CraftBukkit - Call event even when force is 0
 +            //this.needsSync = true; // CraftBukkit - Move down
  
-             Vec3D vec3d;
+             Vec3 vec3;
  
-@@ -1696,7 +2044,14 @@
+@@ -1696,7 +2039,14 @@
  
-             Vec3D vec3d1 = (new Vec3D(d1, 0.0D, d2)).normalize().scale(d0);
+             Vec3 vec31 = (new Vec3(d1, 0.0D, d2)).normalize().scale(d0);
  
--            this.setDeltaMovement(vec3d.x / 2.0D - vec3d1.x, this.onGround() ? Math.min(0.4D, vec3d.y / 2.0D + d0) : vec3d.y, vec3d.z / 2.0D - vec3d1.z);
-+            EntityKnockbackEvent event = CraftEventFactory.callEntityKnockbackEvent((org.bukkit.craftbukkit.entity.CraftLivingEntity) this.getBukkitEntity(), attacker, cause, d0, vec3d1, vec3d.x / 2.0D - vec3d1.x, this.onGround() ? Math.min(0.4D, vec3d.y / 2.0D + d0) : vec3d.y, vec3d.z / 2.0D - vec3d1.z);
+-            this.setDeltaMovement(vec3.x / 2.0D - vec31.x, this.onGround() ? Math.min(0.4D, vec3.y / 2.0D + d0) : vec3.y, vec3.z / 2.0D - vec31.z);
++            EntityKnockbackEvent event = CraftEventFactory.callEntityKnockbackEvent((org.bukkit.craftbukkit.entity.CraftLivingEntity) this.getBukkitEntity(), attacker, cause, d0, vec31, vec3.x / 2.0D - vec31.x, this.onGround() ? Math.min(0.4D, vec3.y / 2.0D + d0) : vec3.y, vec3.z / 2.0D - vec31.z);
 +            if (event.isCancelled()) {
 +                return;
 +            }
@@ -786,33 +781,33 @@
          }
      }
  
-@@ -1758,6 +2113,20 @@
-         return new EntityLiving.a(SoundEffects.GENERIC_SMALL_FALL, SoundEffects.GENERIC_BIG_FALL);
+@@ -1758,6 +2108,20 @@
+         return new LivingEntity.Fallsounds(SoundEvents.GENERIC_SMALL_FALL, SoundEvents.GENERIC_BIG_FALL);
      }
  
 +    // CraftBukkit start - Add delegate methods
-+    public SoundEffect getHurtSound0(DamageSource damagesource) {
++    public SoundEvent getHurtSound0(DamageSource damagesource) {
 +        return getHurtSound(damagesource);
 +    }
 +
-+    public SoundEffect getDeathSound0() {
++    public SoundEvent getDeathSound0() {
 +        return getDeathSound();
 +    }
 +
-+    public SoundEffect getFallDamageSound0(int fallHeight) {
++    public SoundEvent getFallDamageSound0(int fallHeight) {
 +        return getFallDamageSound(fallHeight);
 +    }
 +    // CraftBukkit end
 +
-     public Optional<BlockPosition> getLastClimbablePos() {
+     public Optional<BlockPos> getLastClimbablePos() {
          return this.lastClimbablePos;
      }
-@@ -1831,9 +2200,14 @@
+@@ -1831,9 +2195,14 @@
          int i = this.calculateFallDamage(d0, f);
  
          if (i > 0) {
 +            // CraftBukkit start
-+            if (!this.hurtServer((WorldServer) this.level(), damagesource, (float) i)) {
++            if (!this.hurtServer((ServerLevel) this.level(), damagesource, (float) i)) {
 +                return true;
 +            }
 +            // CraftBukkit end
@@ -823,16 +818,16 @@
              return true;
          } else {
              return flag;
-@@ -1902,7 +2276,7 @@
+@@ -1902,7 +2271,7 @@
  
      protected float getDamageAfterArmorAbsorb(DamageSource damagesource, float f) {
          if (!damagesource.is(DamageTypeTags.BYPASSES_ARMOR)) {
 -            this.hurtArmor(damagesource, f);
 +            // this.hurtArmor(damagesource, f); // CraftBukkit - actuallyHurt(DamageSource, float, EntityDamageEvent) for handle damage
-             f = CombatMath.getDamageAfterAbsorb(this, f, damagesource, (float) this.getArmorValue(), (float) this.getAttributeValue(GenericAttributes.ARMOR_TOUGHNESS));
+             f = CombatRules.getDamageAfterAbsorb(this, f, damagesource, (float) this.getArmorValue(), (float) this.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
          }
  
-@@ -1913,7 +2287,8 @@
+@@ -1913,7 +2282,8 @@
          if (damagesource.is(DamageTypeTags.BYPASSES_EFFECTS)) {
              return f;
          } else {
@@ -842,11 +837,11 @@
                  int i = (this.getEffect(MobEffects.RESISTANCE).getAmplifier() + 1) * 5;
                  int j = 25 - i;
                  float f1 = f * (float) j;
-@@ -1956,15 +2331,136 @@
+@@ -1956,15 +2326,136 @@
          }
      }
  
--    protected void actuallyHurt(WorldServer worldserver, DamageSource damagesource, float f) {
+-    protected void actuallyHurt(ServerLevel serverlevel, DamageSource damagesource, float f) {
 +    // CraftBukkit start
 +    private EntityDamageEvent handleEntityDamage(final DamageSource damagesource, float f) {
 +        float originalDamage = f;
@@ -854,7 +849,7 @@
 +        com.google.common.base.Function<Double, Double> freezing = new com.google.common.base.Function<Double, Double>() {
 +            @Override
 +            public Double apply(Double f) {
-+                if (damagesource.is(DamageTypeTags.IS_FREEZING) && EntityLiving.this.getType().is(TagsEntity.FREEZE_HURTS_EXTRA_TYPES)) {
++                if (damagesource.is(DamageTypeTags.IS_FREEZING) && LivingEntity.this.getType().is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
 +                    return -(f - (f * 5.0F));
 +                }
 +                return -0.0;
@@ -866,7 +861,7 @@
 +        com.google.common.base.Function<Double, Double> hardHat = new com.google.common.base.Function<Double, Double>() {
 +            @Override
 +            public Double apply(Double f) {
-+                if (damagesource.is(DamageTypeTags.DAMAGES_HELMET) && !EntityLiving.this.getItemBySlot(EnumItemSlot.HEAD).isEmpty()) {
++                if (damagesource.is(DamageTypeTags.DAMAGES_HELMET) && !LivingEntity.this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
 +                    return -(f - (f * 0.75F));
 +                }
 +                return -0.0;
@@ -878,7 +873,7 @@
 +        com.google.common.base.Function<Double, Double> blocking = new com.google.common.base.Function<Double, Double>() {
 +            @Override
 +            public Double apply(Double f) {
-+                return -((double) EntityLiving.this.calculateItemBlocking(damagesource, f.floatValue()));
++                return -((double) LivingEntity.this.calculateItemBlocking(damagesource, f.floatValue()));
 +            }
 +        };
 +        float blockingModifier = blocking.apply((double) f).floatValue();
@@ -887,7 +882,7 @@
 +        com.google.common.base.Function<Double, Double> armor = new com.google.common.base.Function<Double, Double>() {
 +            @Override
 +            public Double apply(Double f) {
-+                return -(f - EntityLiving.this.getDamageAfterArmorAbsorb(damagesource, f.floatValue()));
++                return -(f - LivingEntity.this.getDamageAfterArmorAbsorb(damagesource, f.floatValue()));
 +            }
 +        };
 +        float armorModifier = armor.apply((double) f).floatValue();
@@ -896,8 +891,8 @@
 +        com.google.common.base.Function<Double, Double> resistance = new com.google.common.base.Function<Double, Double>() {
 +            @Override
 +            public Double apply(Double f) {
-+                if (!damagesource.is(DamageTypeTags.BYPASSES_EFFECTS) && EntityLiving.this.hasEffect(MobEffects.RESISTANCE) && !damagesource.is(DamageTypeTags.BYPASSES_RESISTANCE)) {
-+                    int i = (EntityLiving.this.getEffect(MobEffects.RESISTANCE).getAmplifier() + 1) * 5;
++                if (!damagesource.is(DamageTypeTags.BYPASSES_EFFECTS) && LivingEntity.this.hasEffect(MobEffects.RESISTANCE) && !damagesource.is(DamageTypeTags.BYPASSES_RESISTANCE)) {
++                    int i = (LivingEntity.this.getEffect(MobEffects.RESISTANCE).getAmplifier() + 1) * 5;
 +                    int j = 25 - i;
 +                    float f1 = f.floatValue() * (float) j;
 +
@@ -912,7 +907,7 @@
 +        com.google.common.base.Function<Double, Double> magic = new com.google.common.base.Function<Double, Double>() {
 +            @Override
 +            public Double apply(Double f) {
-+                return -(f - EntityLiving.this.getDamageAfterMagicAbsorb(damagesource, f.floatValue()));
++                return -(f - LivingEntity.this.getDamageAfterMagicAbsorb(damagesource, f.floatValue()));
 +            }
 +        };
 +        float magicModifier = magic.apply((double) f).floatValue();
@@ -921,7 +916,7 @@
 +        com.google.common.base.Function<Double, Double> absorption = new com.google.common.base.Function<Double, Double>() {
 +            @Override
 +            public Double apply(Double f) {
-+                return -(Math.max(f - Math.max(f - EntityLiving.this.getAbsorptionAmount(), 0.0F), 0.0F));
++                return -(Math.max(f - Math.max(f - LivingEntity.this.getAbsorptionAmount(), 0.0F), 0.0F));
 +            }
 +        };
 +        float absorptionModifier = absorption.apply((double) f).floatValue();
@@ -929,8 +924,8 @@
 +        return CraftEventFactory.handleLivingEntityDamageEvent(this, damagesource, originalDamage, freezingModifier, hardHatModifier, blockingModifier, armorModifier, resistanceModifier, magicModifier, absorptionModifier, freezing, hardHat, blocking, armor, resistance, magic, absorption);
 +    }
 +
-+    protected boolean actuallyHurt(WorldServer worldserver, final DamageSource damagesource, float f, final EntityDamageEvent event) { // void -> boolean, add final
-         if (!this.isInvulnerableTo(worldserver, damagesource)) {
++    protected boolean actuallyHurt(ServerLevel serverlevel, final DamageSource damagesource, float f, final EntityDamageEvent event) { // void -> boolean, add final
+         if (!this.isInvulnerableTo(serverlevel, damagesource)) {
 -            f = this.getDamageAfterArmorAbsorb(damagesource, f);
 -            f = this.getDamageAfterMagicAbsorb(damagesource, f);
 -            float f1 = f;
@@ -941,24 +936,24 @@
 -            f = Math.max(f - this.getAbsorptionAmount(), 0.0F);
 -            this.setAbsorptionAmount(this.getAbsorptionAmount() - (f1 - f));
 -            float f2 = f1 - f;
-+            if (damagesource.getEntity() instanceof EntityHuman) {
-+                ((EntityHuman) damagesource.getEntity()).resetAttackStrengthTicker(); // Moved from EntityHuman in order to make the cooldown reset get called after the damage event is fired
++            if (damagesource.getEntity() instanceof Player) {
++                ((Player) damagesource.getEntity()).resetAttackStrengthTicker(); // Moved from EntityHuman in order to make the cooldown reset get called after the damage event is fired
 +            }
 +
 +            // Resistance
 +            if (event.getDamage(DamageModifier.RESISTANCE) < 0) {
 +                float f3 = (float) -event.getDamage(DamageModifier.RESISTANCE);
 +                if (f3 > 0.0F && f3 < 3.4028235E37F) {
-+                    if (this instanceof EntityPlayer) {
-+                        ((EntityPlayer) this).awardStat(StatisticList.DAMAGE_RESISTED, Math.round(f3 * 10.0F));
-+                    } else if (damagesource.getEntity() instanceof EntityPlayer) {
-+                        ((EntityPlayer) damagesource.getEntity()).awardStat(StatisticList.DAMAGE_DEALT_RESISTED, Math.round(f3 * 10.0F));
++                    if (this instanceof ServerPlayer) {
++                        ((ServerPlayer) this).awardStat(Stats.DAMAGE_RESISTED, Math.round(f3 * 10.0F));
++                    } else if (damagesource.getEntity() instanceof ServerPlayer) {
++                        ((ServerPlayer) damagesource.getEntity()).awardStat(Stats.DAMAGE_DEALT_RESISTED, Math.round(f3 * 10.0F));
 +                    }
 +                }
 +            }
 +
 +            // Apply damage to helmet
-+            if (damagesource.is(DamageTypeTags.DAMAGES_HELMET) && !this.getItemBySlot(EnumItemSlot.HEAD).isEmpty()) {
++            if (damagesource.is(DamageTypeTags.DAMAGES_HELMET) && !this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
 +                this.hurtHelmet(damagesource, f);
 +            }
 +
@@ -970,23 +965,23 @@
 +
 +            // Apply blocking code // PAIL: steal from above
 +            if (event.getDamage(DamageModifier.BLOCKING) < 0) {
-+                actuallyDoItemBlocking(worldserver, damagesource, (float) -event.getDamage(DamageModifier.BLOCKING));
++                actuallyDoItemBlocking(serverlevel, damagesource, (float) -event.getDamage(DamageModifier.BLOCKING));
 +            }
 +
-+            boolean human = this instanceof EntityHuman;
++            boolean human = this instanceof Player;
 +            float originalDamage = (float) event.getDamage();
 +            float absorptionModifier = (float) -event.getDamage(DamageModifier.ABSORPTION);
 +            this.setAbsorptionAmount(Math.max(this.getAbsorptionAmount() - absorptionModifier, 0.0F));
 +            float f2 = absorptionModifier;
 +
-+            if (f2 > 0.0F && f2 < 3.4028235E37F && this instanceof EntityHuman) {
-+                ((EntityHuman) this).awardStat(StatisticList.DAMAGE_ABSORBED, Math.round(f2 * 10.0F));
++            if (f2 > 0.0F && f2 < 3.4028235E37F && this instanceof Player) {
++                ((Player) this).awardStat(Stats.DAMAGE_ABSORBED, Math.round(f2 * 10.0F));
 +            }
 +            // CraftBukkit end
  
              if (f2 > 0.0F && f2 < 3.4028235E37F) {
                  Entity entity = damagesource.getEntity();
-@@ -1976,13 +2472,48 @@
+@@ -1976,13 +2467,48 @@
                  }
              }
  
@@ -995,9 +990,9 @@
 +            if (f > 0 || !human) {
 +                if (human) {
 +                    // PAIL: Be sure to drag all this code from the EntityHuman subclass each update.
-+                    ((EntityHuman) this).causeFoodExhaustion(damagesource.getFoodExhaustion(), org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.DAMAGED); // CraftBukkit - EntityExhaustionEvent
++                    ((Player) this).causeFoodExhaustion(damagesource.getFoodExhaustion(), org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.DAMAGED); // CraftBukkit - EntityExhaustionEvent
 +                    if (f < 3.4028235E37F) {
-+                        ((EntityHuman) this).awardStat(StatisticList.DAMAGE_TAKEN, Math.round(f * 10.0F));
++                        ((Player) this).awardStat(Stats.DAMAGE_TAKEN, Math.round(f * 10.0F));
 +                    }
 +                }
 +                // CraftBukkit end
@@ -1014,16 +1009,16 @@
 +            } else {
 +                // Duplicate triggers if blocking
 +                if (event.getDamage(DamageModifier.BLOCKING) < 0) {
-+                    if (this instanceof EntityPlayer) {
-+                        CriterionTriggers.ENTITY_HURT_PLAYER.trigger((EntityPlayer) this, damagesource, f, originalDamage, true);
++                    if (this instanceof ServerPlayer) {
++                        CriteriaTriggers.ENTITY_HURT_PLAYER.trigger((ServerPlayer) this, damagesource, f, originalDamage, true);
 +                        f2 = (float) -event.getDamage(DamageModifier.BLOCKING);
 +                        if (f2 > 0.0F && f2 < 3.4028235E37F) {
-+                            ((EntityPlayer) this).awardStat(StatisticList.DAMAGE_BLOCKED_BY_SHIELD, Math.round(originalDamage * 10.0F));
++                            ((ServerPlayer) this).awardStat(Stats.DAMAGE_BLOCKED_BY_SHIELD, Math.round(originalDamage * 10.0F));
 +                        }
 +                    }
 +
-+                    if (damagesource.getEntity() instanceof EntityPlayer) {
-+                        CriterionTriggers.PLAYER_HURT_ENTITY.trigger((EntityPlayer) damagesource.getEntity(), this, damagesource, f, originalDamage, true);
++                    if (damagesource.getEntity() instanceof ServerPlayer) {
++                        CriteriaTriggers.PLAYER_HURT_ENTITY.trigger((ServerPlayer) damagesource.getEntity(), this, damagesource, f, originalDamage, true);
 +                    }
 +
 +                    return true;
@@ -1037,11 +1032,11 @@
      }
  
      public CombatTracker getCombatTracker() {
-@@ -2006,9 +2537,19 @@
+@@ -2006,9 +2532,19 @@
      }
  
      public final void setArrowCount(int i) {
--        this.entityData.set(EntityLiving.DATA_ARROW_COUNT_ID, i);
+-        this.entityData.set(LivingEntity.DATA_ARROW_COUNT_ID, i);
 +        // CraftBukkit start
 +        setArrowCount(i, false);
      }
@@ -1051,29 +1046,29 @@
 +        if (event.isCancelled()) {
 +            return;
 +        }
-+        this.entityData.set(EntityLiving.DATA_ARROW_COUNT_ID, event.getNewAmount());
++        this.entityData.set(LivingEntity.DATA_ARROW_COUNT_ID, event.getNewAmount());
 +    }
 +    // CraftBukkit end
 +
      public final int getStingerCount() {
-         return (Integer) this.entityData.get(EntityLiving.DATA_STINGER_COUNT_ID);
+         return (Integer) this.entityData.get(LivingEntity.DATA_STINGER_COUNT_ID);
      }
-@@ -2295,7 +2836,13 @@
+@@ -2295,7 +2831,13 @@
      }
  
-     public void setItemSlot(EnumItemSlot enumitemslot, ItemStack itemstack) {
--        this.onEquipItem(enumitemslot, this.equipment.set(enumitemslot, itemstack), itemstack);
+     public void setItemSlot(EquipmentSlot equipmentslot, ItemStack itemstack) {
+-        this.onEquipItem(equipmentslot, this.equipment.set(equipmentslot, itemstack), itemstack);
 +        // CraftBukkit start
-+        this.setItemSlot(enumitemslot, itemstack, false);
++        this.setItemSlot(equipmentslot, itemstack, false);
 +    }
 +
-+    public void setItemSlot(EnumItemSlot enumitemslot, ItemStack itemstack, boolean silent) {
-+        this.onEquipItem(enumitemslot, this.equipment.set(enumitemslot, itemstack), itemstack, silent);
++    public void setItemSlot(EquipmentSlot equipmentslot, ItemStack itemstack, boolean silent) {
++        this.onEquipItem(equipmentslot, this.equipment.set(equipmentslot, itemstack), itemstack, silent);
 +        // CraftBukkit end
      }
  
      public float getArmorCoverPercentage() {
-@@ -2606,6 +3153,11 @@
+@@ -2606,6 +3148,11 @@
      }
  
      public void stopFallFlying() {
@@ -1085,16 +1080,16 @@
          this.setSharedFlag(7, true);
          this.setSharedFlag(7, false);
      }
-@@ -2761,7 +3313,7 @@
+@@ -2761,7 +3308,7 @@
  
-     public void causeExtraKnockback(Entity entity, float f, Vec3D vec3d) {
-         if (f > 0.0F && entity instanceof EntityLiving entityliving) {
--            entityliving.knockback((double) f, (double) MathHelper.sin((double) (this.getYRot() * ((float) Math.PI / 180F))), (double) (-MathHelper.cos((double) (this.getYRot() * ((float) Math.PI / 180F)))));
-+            entityliving.knockback((double) f, (double) MathHelper.sin((double) (this.getYRot() * ((float) Math.PI / 180F))), (double) (-MathHelper.cos((double) (this.getYRot() * ((float) Math.PI / 180F)))), entity, org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.ENTITY_ATTACK); // CraftBukkit
+     public void causeExtraKnockback(Entity entity, float f, Vec3 vec3) {
+         if (f > 0.0F && entity instanceof LivingEntity livingentity) {
+-            livingentity.knockback((double) f, (double) Mth.sin((double) (this.getYRot() * ((float) Math.PI / 180F))), (double) (-Mth.cos((double) (this.getYRot() * ((float) Math.PI / 180F)))));
++            livingentity.knockback((double) f, (double) Mth.sin((double) (this.getYRot() * ((float) Math.PI / 180F))), (double) (-Mth.cos((double) (this.getYRot() * ((float) Math.PI / 180F)))), entity, org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.ENTITY_ATTACK); // CraftBukkit
              this.setDeltaMovement(this.getDeltaMovement().multiply(0.6D, 1.0D, 0.6D));
          }
  
-@@ -2801,7 +3353,7 @@
+@@ -2801,7 +3348,7 @@
                  }
              }
  
@@ -1103,16 +1098,16 @@
              if (this.tickCount % 20 == 0) {
                  this.getCombatTracker().recheckStatus();
              }
-@@ -2948,7 +3500,7 @@
+@@ -2948,7 +3495,7 @@
  
      public void onAttack() {}
  
 -    public void detectEquipmentUpdates() {
 +    public void detectEquipmentUpdatesPublic() { // CraftBukkit
-         Map<EnumItemSlot, ItemStack> map = this.collectEquipmentChanges();
+         Map<EquipmentSlot, ItemStack> map = this.collectEquipmentChanges();
  
          if (map != null) {
-@@ -3232,6 +3784,7 @@
+@@ -3232,6 +3779,7 @@
          this.checkFallDistanceAccumulation();
          if (!this.level().isClientSide()) {
              if (!this.canGlide()) {
@@ -1120,7 +1115,7 @@
                  this.setSharedFlag(7, false);
                  return;
              }
-@@ -3419,14 +3972,21 @@
+@@ -3419,13 +3967,20 @@
  
      @Override
      public boolean isPickable() {
@@ -1132,29 +1127,28 @@
      public boolean isPushable() {
 -        return this.isAlive() && !this.isSpectator() && !this.onClimbable();
 +        return this.isAlive() && !this.isSpectator() && !this.onClimbable() && this.collides; // CraftBukkit
-     }
- 
++    }
++
 +    // CraftBukkit start - collidable API
 +    @Override
 +    public boolean canCollideWithBukkit(Entity entity) {
 +        return isPushable() && this.collides != this.collidableExemptions.contains(entity.getUUID());
-+    }
+     }
 +    // CraftBukkit end
-+
+ 
      @Override
      public float getYHeadRot() {
-         return this.yHeadRot;
-@@ -3633,7 +4193,30 @@
+@@ -3633,7 +4188,30 @@
                  this.releaseUsingItem();
              } else {
                  if (!this.useItem.isEmpty() && this.isUsingItem()) {
 -                    ItemStack itemstack = this.useItem.finishUsingItem(this.level(), this);
 +                    // CraftBukkit start - fire PlayerItemConsumeEvent
 +                    ItemStack itemstack;
-+                    if (this instanceof EntityPlayer entityPlayer) {
++                    if (this instanceof ServerPlayer entityPlayer) {
 +                        org.bukkit.inventory.ItemStack craftItem = CraftItemStack.asBukkitCopy(this.useItem);
-+                        org.bukkit.inventory.EquipmentSlot hand = org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(enumhand);
-+                        PlayerItemConsumeEvent event = new PlayerItemConsumeEvent((Player) this.getBukkitEntity(), craftItem, hand);
++                        org.bukkit.inventory.EquipmentSlot hand = org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(interactionhand);
++                        PlayerItemConsumeEvent event = new PlayerItemConsumeEvent((org.bukkit.entity.Player) this.getBukkitEntity(), craftItem, hand);
 +                        this.level().getCraftServer().getPluginManager().callEvent(event);
 +
 +                        if (event.isCancelled()) {
@@ -1175,8 +1169,8 @@
 +                    // CraftBukkit end
  
                      if (itemstack != this.useItem) {
-                         this.setItemInHand(enumhand, itemstack);
-@@ -3733,6 +4316,12 @@
+                         this.setItemInHand(interactionhand, itemstack);
+@@ -3733,6 +4311,12 @@
      }
  
      public boolean randomTeleport(double d0, double d1, double d2, boolean flag) {
@@ -1189,7 +1183,7 @@
          double d3 = this.getX();
          double d4 = this.getY();
          double d5 = this.getZ();
-@@ -3757,16 +4346,41 @@
+@@ -3757,16 +4341,41 @@
              }
  
              if (flag2) {
@@ -1199,14 +1193,14 @@
 +
 +                // first set position, to check if the place to teleport is valid
 +                this.setPos(d0, d6, d2);
-                 if (world.noCollision((Entity) this) && !world.containsAnyLiquid(this.getBoundingBox())) {
+                 if (level.noCollision((Entity) this) && !level.containsAnyLiquid(this.getBoundingBox())) {
                      flag1 = true;
                  }
 +                // now revert and call event if the teleport place is valid
 +                this.setPos(d3, d4, d5);
 +
 +                if (flag1) {
-+                    if (!(this instanceof EntityPlayer)) {
++                    if (!(this instanceof ServerPlayer)) {
 +                        EntityTeleportEvent teleport = new EntityTeleportEvent(this.getBukkitEntity(), new Location(this.level().getWorld(), d3, d4, d5), new Location(this.level().getWorld(), d0, d6, d2));
 +                        this.level().getCraftServer().getPluginManager().callEvent(teleport);
 +                        if (!teleport.isCancelled()) {
@@ -1217,7 +1211,7 @@
 +                        }
 +                    } else {
 +                        // player teleport event is called in the underlining code
-+                        if (!((EntityPlayer) this).connection.teleport(d0, d6, d2, this.getYRot(), this.getXRot(), cause)) {
++                        if (!((ServerPlayer) this).connection.teleport(d0, d6, d2, this.getYRot(), this.getXRot(), cause)) {
 +                            return Optional.empty();
 +                        }
 +                    }
@@ -1233,9 +1227,9 @@
 +            return Optional.of(false); // CraftBukkit
          } else {
              if (flag) {
-                 world.broadcastEntityEvent(this, (byte) 46);
-@@ -3778,7 +4392,7 @@
-                 entitycreature.getNavigation().stop();
+                 level.broadcastEntityEvent(this, (byte) 46);
+@@ -3778,7 +4387,7 @@
+                 pathfindermob.getNavigation().stop();
              }
  
 -            return true;
@@ -1243,21 +1237,21 @@
          }
      }
  
-@@ -3871,7 +4485,7 @@
+@@ -3871,7 +4480,7 @@
      }
  
      public void stopSleeping() {
 -        Optional optional = this.getSleepingPos();
-+        Optional<BlockPosition> optional = this.getSleepingPos(); // CraftBukkit - decompile error
-         World world = this.level();
++        Optional<BlockPos> optional = this.getSleepingPos(); // CraftBukkit - decompile error
+         Level level = this.level();
  
-         java.util.Objects.requireNonNull(world);
-@@ -3904,7 +4518,7 @@
+         java.util.Objects.requireNonNull(level);
+@@ -3904,7 +4513,7 @@
      }
  
-     public @Nullable EnumDirection getBedOrientation() {
--        BlockPosition blockposition = (BlockPosition) this.getSleepingPos().orElse((Object) null);
-+        BlockPosition blockposition = (BlockPosition) this.getSleepingPos().orElse(null); // CraftBukkit - decompile error
+     public @Nullable Direction getBedOrientation() {
+-        BlockPos blockpos = (BlockPos) this.getSleepingPos().orElse((Object) null);
++        BlockPos blockpos = (BlockPos) this.getSleepingPos().orElse(null); // CraftBukkit - decompile error
  
-         return blockposition != null ? BlockBed.getBedOrientation(this.level(), blockposition) : null;
+         return blockpos != null ? BedBlock.getBedOrientation(this.level(), blockpos) : null;
      }

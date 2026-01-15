@@ -1,5 +1,5 @@
---- a/net/minecraft/world/level/SpawnerCreature.java
-+++ b/net/minecraft/world/level/SpawnerCreature.java
+--- a/net/minecraft/world/level/NaturalSpawner.java
++++ b/net/minecraft/world/level/NaturalSpawner.java
 @@ -52,6 +52,13 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
@@ -11,66 +11,66 @@
 +import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 +// CraftBukkit end
 +
- public final class SpawnerCreature {
+ public final class NaturalSpawner {
  
      private static final Logger LOGGER = LogUtils.getLogger();
 @@ -107,11 +114,28 @@
-         return (BiomeBase) ichunkaccess.getNoiseBiome(QuartPos.fromBlock(blockposition.getX()), QuartPos.fromBlock(blockposition.getY()), QuartPos.fromBlock(blockposition.getZ())).value();
+         return (Biome) chunkaccess.getNoiseBiome(QuartPos.fromBlock(blockpos.getX()), QuartPos.fromBlock(blockpos.getY()), QuartPos.fromBlock(blockpos.getZ())).value();
      }
  
--    public static List<EnumCreatureType> getFilteredSpawningCategories(SpawnerCreature.d spawnercreature_d, boolean flag, boolean flag1, boolean flag2) {
+-    public static List<MobCategory> getFilteredSpawningCategories(NaturalSpawner.SpawnState naturalspawner_spawnstate, boolean flag, boolean flag1, boolean flag2) {
 +    // CraftBukkit start - add server
-+    public static List<EnumCreatureType> getFilteredSpawningCategories(SpawnerCreature.d spawnercreature_d, boolean flag, boolean flag1, boolean flag2, WorldServer worldserver) {
-+        WorldData worlddata = worldserver.getLevelData(); // CraftBukkit - Other mob type spawn tick rate
++    public static List<MobCategory> getFilteredSpawningCategories(NaturalSpawner.SpawnState naturalspawner_spawnstate, boolean flag, boolean flag1, boolean flag2, ServerLevel serverlevel) {
++        LevelData leveldata = serverlevel.getLevelData(); // CraftBukkit - Other mob type spawn tick rate
 +        // CraftBukkit end
-         List<EnumCreatureType> list = new ArrayList(SpawnerCreature.SPAWNING_CATEGORIES.length);
+         List<MobCategory> list = new ArrayList(NaturalSpawner.SPAWNING_CATEGORIES.length);
  
-         for (EnumCreatureType enumcreaturetype : SpawnerCreature.SPAWNING_CATEGORIES) {
--            if ((flag || !enumcreaturetype.isFriendly()) && (flag1 || enumcreaturetype.isFriendly()) && (flag2 || !enumcreaturetype.isPersistent()) && spawnercreature_d.canSpawnForCategoryGlobal(enumcreaturetype)) {
+         for (MobCategory mobcategory : NaturalSpawner.SPAWNING_CATEGORIES) {
+-            if ((flag || !mobcategory.isFriendly()) && (flag1 || mobcategory.isFriendly()) && (flag2 || !mobcategory.isPersistent()) && naturalspawner_spawnstate.canSpawnForCategoryGlobal(mobcategory)) {
 +            // CraftBukkit start - Use per-world spawn limits
 +            boolean spawnThisTick = true;
-+            int limit = enumcreaturetype.getMaxInstancesPerChunk();
-+            SpawnCategory spawnCategory = CraftSpawnCategory.toBukkit(enumcreaturetype);
++            int limit = mobcategory.getMaxInstancesPerChunk();
++            SpawnCategory spawnCategory = CraftSpawnCategory.toBukkit(mobcategory);
 +            if (CraftSpawnCategory.isValidForLimits(spawnCategory)) {
-+                spawnThisTick = worldserver.ticksPerSpawnCategory.getLong(spawnCategory) != 0 && worlddata.getGameTime() % worldserver.ticksPerSpawnCategory.getLong(spawnCategory) == 0;
-+                limit = worldserver.getWorld().getSpawnLimit(spawnCategory);
++                spawnThisTick = serverlevel.ticksPerSpawnCategory.getLong(spawnCategory) != 0 && leveldata.getGameTime() % serverlevel.ticksPerSpawnCategory.getLong(spawnCategory) == 0;
++                limit = serverlevel.getWorld().getSpawnLimit(spawnCategory);
 +            }
 +
 +            if (!spawnThisTick || limit == 0) {
 +                continue;
 +            }
 +
-+            if ((flag || !enumcreaturetype.isFriendly()) && (flag1 || enumcreaturetype.isFriendly()) && (flag2 || !enumcreaturetype.isPersistent()) && spawnercreature_d.canSpawnForCategoryGlobal(enumcreaturetype, limit)) {
++            if ((flag || !mobcategory.isFriendly()) && (flag1 || mobcategory.isFriendly()) && (flag2 || !mobcategory.isPersistent()) && naturalspawner_spawnstate.canSpawnForCategoryGlobal(mobcategory, limit)) {
 +                // CraftBukkit end
-                 list.add(enumcreaturetype);
+                 list.add(mobcategory);
              }
          }
 @@ -205,10 +229,15 @@
-                                 entityinsentient.snapTo(d0, (double) i, d1, worldserver.random.nextFloat() * 360.0F, 0.0F);
-                                 if (isValidPositionForMob(worldserver, entityinsentient, d2)) {
-                                     groupdataentity = entityinsentient.finalizeSpawn(worldserver, worldserver.getCurrentDifficultyAt(entityinsentient.blockPosition()), EntitySpawnReason.NATURAL, groupdataentity);
+                                 mob.snapTo(d0, (double) i, d1, serverlevel.random.nextFloat() * 360.0F, 0.0F);
+                                 if (isValidPositionForMob(serverlevel, mob, d2)) {
+                                     spawngroupdata = mob.finalizeSpawn(serverlevel, serverlevel.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.NATURAL, spawngroupdata);
 -                                    ++j;
 -                                    ++l1;
--                                    worldserver.addFreshEntityWithPassengers(entityinsentient);
--                                    spawnercreature_a.run(entityinsentient, ichunkaccess);
+-                                    serverlevel.addFreshEntityWithPassengers(mob);
+-                                    naturalspawner_afterspawncallback.run(mob, chunkaccess);
 +                                    // CraftBukkit start
 +                                    // SPIGOT-7045: Give ocelot babies back their special spawn reason. Note: This is the only modification required as ocelots count as monsters which means they only spawn during normal chunk ticking and do not spawn during chunk generation as starter mobs.
-+                                    worldserver.addFreshEntityWithPassengers(entityinsentient, (entityinsentient instanceof net.minecraft.world.entity.animal.feline.EntityOcelot && !((org.bukkit.entity.Ageable) entityinsentient.getBukkitEntity()).isAdult()) ? SpawnReason.OCELOT_BABY : SpawnReason.NATURAL);
-+                                    if (!entityinsentient.isRemoved()) {
++                                    serverlevel.addFreshEntityWithPassengers(mob, (mob instanceof net.minecraft.world.entity.animal.feline.Ocelot && !((org.bukkit.entity.Ageable) mob.getBukkitEntity()).isAdult()) ? SpawnReason.OCELOT_BABY : SpawnReason.NATURAL);
++                                    if (!mob.isRemoved()) {
 +                                        ++j;
 +                                        ++l1;
-+                                        spawnercreature_a.run(entityinsentient, ichunkaccess);
++                                        naturalspawner_afterspawncallback.run(mob, chunkaccess);
 +                                    }
 +                                    // CraftBukkit end
-                                     if (j >= entityinsentient.getMaxSpawnClusterSize()) {
+                                     if (j >= mob.getMaxSpawnClusterSize()) {
                                          return;
                                      }
 @@ -360,7 +389,7 @@
  
-                                     if (entityinsentient.checkSpawnRules(worldaccess, EntitySpawnReason.CHUNK_GENERATION) && entityinsentient.checkSpawnObstruction(worldaccess)) {
-                                         groupdataentity = entityinsentient.finalizeSpawn(worldaccess, worldaccess.getCurrentDifficultyAt(entityinsentient.blockPosition()), EntitySpawnReason.CHUNK_GENERATION, groupdataentity);
--                                        worldaccess.addFreshEntityWithPassengers(entityinsentient);
-+                                        worldaccess.addFreshEntityWithPassengers(entityinsentient, SpawnReason.CHUNK_GEN); // CraftBukkit
+                                     if (mob.checkSpawnRules(serverlevelaccessor, EntitySpawnReason.CHUNK_GENERATION) && mob.checkSpawnObstruction(serverlevelaccessor)) {
+                                         spawngroupdata = mob.finalizeSpawn(serverlevelaccessor, serverlevelaccessor.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.CHUNK_GENERATION, spawngroupdata);
+-                                        serverlevelaccessor.addFreshEntityWithPassengers(mob);
++                                        serverlevelaccessor.addFreshEntityWithPassengers(mob, SpawnReason.CHUNK_GEN); // CraftBukkit
                                          flag = true;
                                      }
                                  }
@@ -78,12 +78,12 @@
              return this.unmodifiableMobCategoryCounts;
          }
  
--        boolean canSpawnForCategoryGlobal(EnumCreatureType enumcreaturetype) {
--            int i = enumcreaturetype.getMaxInstancesPerChunk() * this.spawnableChunkCount / SpawnerCreature.MAGIC_NUMBER;
+-        private boolean canSpawnForCategoryGlobal(MobCategory mobcategory) {
+-            int i = mobcategory.getMaxInstancesPerChunk() * this.spawnableChunkCount / NaturalSpawner.MAGIC_NUMBER;
 +        // CraftBukkit start
-+        boolean canSpawnForCategoryGlobal(EnumCreatureType enumcreaturetype, int limit) {
-+            int i = limit * this.spawnableChunkCount / SpawnerCreature.MAGIC_NUMBER;
++        private boolean canSpawnForCategoryGlobal(MobCategory mobcategory, int limit) {
++            int i = limit * this.spawnableChunkCount / NaturalSpawner.MAGIC_NUMBER;
 +            // CraftBukkit end
  
-             return this.mobCategoryCounts.getInt(enumcreaturetype) < i;
+             return this.mobCategoryCounts.getInt(mobcategory) < i;
          }

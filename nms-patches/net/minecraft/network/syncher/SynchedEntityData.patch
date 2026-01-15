@@ -1,21 +1,21 @@
---- a/net/minecraft/network/syncher/DataWatcher.java
-+++ b/net/minecraft/network/syncher/DataWatcher.java
+--- a/net/minecraft/network/syncher/SynchedEntityData.java
++++ b/net/minecraft/network/syncher/SynchedEntityData.java
 @@ -50,7 +50,7 @@
      }
  
-     private <T> DataWatcher.Item<T> getItem(DataWatcherObject<T> datawatcherobject) {
--        return this.itemsById[datawatcherobject.id()];
-+        return (DataWatcher.Item<T>) this.itemsById[datawatcherobject.id()]; // CraftBukkit - decompile error
+     private <T> SynchedEntityData.DataItem<T> getItem(EntityDataAccessor<T> entitydataaccessor) {
+-        return this.itemsById[entitydataaccessor.id()];
++        return (SynchedEntityData.DataItem<T>) this.itemsById[entitydataaccessor.id()]; // CraftBukkit - decompile error
      }
  
-     public <T> T get(DataWatcherObject<T> datawatcherobject) {
+     public <T> T get(EntityDataAccessor<T> entitydataaccessor) {
 @@ -73,6 +73,13 @@
  
      }
  
 +    // CraftBukkit start - add method from above
-+    public <T> void markDirty(DataWatcherObject<T> datawatcherobject) {
-+        this.getItem(datawatcherobject).setDirty(true);
++    public <T> void markDirty(EntityDataAccessor<T> entitydataaccessor) {
++        this.getItem(entitydataaccessor).setDirty(true);
 +        this.isDirty = true;
 +    }
 +    // CraftBukkit end
@@ -24,20 +24,20 @@
          return this.isDirty;
      }
 @@ -126,7 +133,7 @@
-         if (!Objects.equals(datawatcher_c.serializer(), datawatcher_item.accessor.serializer())) {
-             throw new IllegalStateException(String.format(Locale.ROOT, "Invalid entity data item type for field %d on entity %s: old=%s(%s), new=%s(%s)", datawatcher_item.accessor.id(), this.entity, datawatcher_item.value, datawatcher_item.value.getClass(), datawatcher_c.value, datawatcher_c.value.getClass()));
+         if (!Objects.equals(synchedentitydata_datavalue.serializer(), synchedentitydata_dataitem.accessor.serializer())) {
+             throw new IllegalStateException(String.format(Locale.ROOT, "Invalid entity data item type for field %d on entity %s: old=%s(%s), new=%s(%s)", synchedentitydata_dataitem.accessor.id(), this.entity, synchedentitydata_dataitem.value, synchedentitydata_dataitem.value.getClass(), synchedentitydata_datavalue.value, synchedentitydata_datavalue.value.getClass()));
          } else {
--            datawatcher_item.setValue(datawatcher_c.value);
-+            datawatcher_item.setValue((T) datawatcher_c.value); // CraftBukkit - decompile error
+-            synchedentitydata_dataitem.setValue(synchedentitydata_datavalue.value);
++            synchedentitydata_dataitem.setValue((T) synchedentitydata_datavalue.value); // CraftBukkit - decompile error
          }
      }
  
 @@ -211,7 +218,7 @@
-     public static class a {
+     public static class Builder {
  
          private final SyncedDataHolder entity;
--        private final @Nullable DataWatcher.Item<?>[] itemsById;
-+        private final DataWatcher.Item<?> @Nullable [] itemsById; // CraftBukkit - decompile error
+-        private final @Nullable SynchedEntityData.DataItem<?>[] itemsById;
++        private final SynchedEntityData.DataItem<?> @Nullable [] itemsById; // CraftBukkit - decompile error
  
-         public a(SyncedDataHolder synceddataholder) {
+         public Builder(SyncedDataHolder synceddataholder) {
              this.entity = synceddataholder;

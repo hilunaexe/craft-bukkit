@@ -1,8 +1,8 @@
---- a/net/minecraft/world/level/material/FluidTypeFlowing.java
-+++ b/net/minecraft/world/level/material/FluidTypeFlowing.java
+--- a/net/minecraft/world/level/material/FlowingFluid.java
++++ b/net/minecraft/world/level/material/FlowingFluid.java
 @@ -31,6 +31,15 @@
+ import net.minecraft.world.phys.shapes.Shapes;
  import net.minecraft.world.phys.shapes.VoxelShape;
- import net.minecraft.world.phys.shapes.VoxelShapes;
  
 +// CraftBukkit start
 +import org.bukkit.block.BlockFace;
@@ -13,63 +13,63 @@
 +import org.bukkit.event.block.FluidLevelChangeEvent;
 +// CraftBukkit end
 +
- public abstract class FluidTypeFlowing extends FluidType {
+ public abstract class FlowingFluid extends Fluid {
  
-     public static final BlockStateBoolean FALLING = BlockProperties.FALLING;
+     public static final BooleanProperty FALLING = BlockStateProperties.FALLING;
 @@ -127,6 +136,15 @@
-                 FluidType fluidtype = fluid2.getType();
+                 Fluid fluid = fluidstate2.getType();
  
-                 if (fluid1.canBeReplacedWith(worldserver, blockposition1, fluidtype, EnumDirection.DOWN) && canHoldSpecificFluid(worldserver, blockposition1, iblockdata1, fluidtype)) {
+                 if (fluidstate1.canBeReplacedWith(serverlevel, blockpos1, fluid, Direction.DOWN) && canHoldSpecificFluid(serverlevel, blockpos1, blockstate1, fluid)) {
 +                    // CraftBukkit start
-+                    org.bukkit.block.Block source = CraftBlock.at(worldserver, blockposition);
++                    org.bukkit.block.Block source = CraftBlock.at(serverlevel, blockpos);
 +                    BlockFromToEvent event = new BlockFromToEvent(source, BlockFace.DOWN);
-+                    worldserver.getCraftServer().getPluginManager().callEvent(event);
++                    serverlevel.getCraftServer().getPluginManager().callEvent(event);
 +
 +                    if (event.isCancelled()) {
 +                        return;
 +                    }
 +                    // CraftBukkit end
-                     this.spreadTo(worldserver, blockposition1, iblockdata1, EnumDirection.DOWN, fluid2);
-                     if (this.sourceNeighborCount(worldserver, blockposition) >= 3) {
-                         this.spreadToSides(worldserver, blockposition, fluid, iblockdata);
+                     this.spreadTo(serverlevel, blockpos1, blockstate1, Direction.DOWN, fluidstate2);
+                     if (this.sourceNeighborCount(serverlevel, blockpos) >= 3) {
+                         this.spreadToSides(serverlevel, blockpos, fluidstate, blockstate);
 @@ -158,6 +176,15 @@
-                 Fluid fluid1 = (Fluid) map_entry.getValue();
-                 BlockPosition blockposition1 = blockposition.relative(enumdirection);
+                 FluidState fluidstate1 = (FluidState) map_entry.getValue();
+                 BlockPos blockpos1 = blockpos.relative(direction);
  
 +                // CraftBukkit start
-+                org.bukkit.block.Block source = CraftBlock.at(worldserver, blockposition);
-+                BlockFromToEvent event = new BlockFromToEvent(source, org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(enumdirection));
-+                worldserver.getCraftServer().getPluginManager().callEvent(event);
++                org.bukkit.block.Block source = CraftBlock.at(serverlevel, blockpos);
++                BlockFromToEvent event = new BlockFromToEvent(source, org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction));
++                serverlevel.getCraftServer().getPluginManager().callEvent(event);
 +
 +                if (event.isCancelled()) {
 +                    continue;
 +                }
 +                // CraftBukkit end
-                 this.spreadTo(worldserver, blockposition1, worldserver.getBlockState(blockposition1), enumdirection, fluid1);
+                 this.spreadTo(serverlevel, blockpos1, serverlevel.getBlockState(blockpos1), direction, fluidstate1);
              }
  
 @@ -433,10 +460,24 @@
-             if (fluid1.isEmpty()) {
-                 fluid = fluid1;
-                 iblockdata = Blocks.AIR.defaultBlockState();
+             if (fluidstate1.isEmpty()) {
+                 fluidstate = fluidstate1;
+                 blockstate = Blocks.AIR.defaultBlockState();
 +                // CraftBukkit start
-+                FluidLevelChangeEvent event = CraftEventFactory.callFluidLevelChangeEvent(worldserver, blockposition, iblockdata);
++                FluidLevelChangeEvent event = CraftEventFactory.callFluidLevelChangeEvent(serverlevel, blockpos, blockstate);
 +                if (event.isCancelled()) {
 +                    return;
 +                }
-+                iblockdata = ((CraftBlockData) event.getNewData()).getState();
++                blockstate = ((CraftBlockData) event.getNewData()).getState();
 +                // CraftBukkit end
-                 worldserver.setBlock(blockposition, iblockdata, 3);
-             } else if (fluid1 != fluid) {
-                 fluid = fluid1;
-                 iblockdata = fluid1.createLegacyBlock();
+                 serverlevel.setBlock(blockpos, blockstate, 3);
+             } else if (fluidstate1 != fluidstate) {
+                 fluidstate = fluidstate1;
+                 blockstate = fluidstate1.createLegacyBlock();
 +                // CraftBukkit start
-+                FluidLevelChangeEvent event = CraftEventFactory.callFluidLevelChangeEvent(worldserver, blockposition, iblockdata);
++                FluidLevelChangeEvent event = CraftEventFactory.callFluidLevelChangeEvent(serverlevel, blockpos, blockstate);
 +                if (event.isCancelled()) {
 +                    return;
 +                }
-+                iblockdata = ((CraftBlockData) event.getNewData()).getState();
++                blockstate = ((CraftBlockData) event.getNewData()).getState();
 +                // CraftBukkit end
-                 worldserver.setBlock(blockposition, iblockdata, 3);
-                 worldserver.scheduleTick(blockposition, fluid1.getType(), i);
+                 serverlevel.setBlock(blockpos, blockstate, 3);
+                 serverlevel.scheduleTick(blockpos, fluidstate1.getType(), i);
              }

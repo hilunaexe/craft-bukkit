@@ -1,9 +1,9 @@
---- a/net/minecraft/server/players/ExpirableListEntry.java
-+++ b/net/minecraft/server/players/ExpirableListEntry.java
+--- a/net/minecraft/server/players/BanListEntry.java
++++ b/net/minecraft/server/players/BanListEntry.java
 @@ -27,7 +27,7 @@
      }
  
-     protected ExpirableListEntry(@Nullable T t0, JsonObject jsonobject) {
+     protected BanListEntry(@Nullable T t0, JsonObject jsonobject) {
 -        super(t0);
 +        super(checkExpiry(t0, jsonobject)); // CraftBukkit
  

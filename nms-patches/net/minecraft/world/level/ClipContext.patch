@@ -1,20 +1,11 @@
---- a/net/minecraft/world/level/RayTrace.java
-+++ b/net/minecraft/world/level/RayTrace.java
+--- a/net/minecraft/world/level/ClipContext.java
++++ b/net/minecraft/world/level/ClipContext.java
 @@ -27,7 +27,7 @@
-     private final VoxelShapeCollision collisionContext;
+     private final CollisionContext collisionContext;
  
-     public RayTrace(Vec3D vec3d, Vec3D vec3d1, RayTrace.BlockCollisionOption raytrace_blockcollisionoption, RayTrace.FluidCollisionOption raytrace_fluidcollisionoption, Entity entity) {
--        this(vec3d, vec3d1, raytrace_blockcollisionoption, raytrace_fluidcollisionoption, VoxelShapeCollision.of(entity));
-+        this(vec3d, vec3d1, raytrace_blockcollisionoption, raytrace_fluidcollisionoption, (entity == null) ? VoxelShapeCollision.empty() : VoxelShapeCollision.of(entity)); // CraftBukkit
+     public ClipContext(Vec3 vec3, Vec3 vec31, ClipContext.Block clipcontext_block, ClipContext.Fluid clipcontext_fluid, Entity entity) {
+-        this(vec3, vec31, clipcontext_block, clipcontext_fluid, CollisionContext.of(entity));
++        this(vec3, vec31, clipcontext_block, clipcontext_fluid, (entity == null) ? CollisionContext.empty() : CollisionContext.of(entity)); // CraftBukkit
      }
  
-     public RayTrace(Vec3D vec3d, Vec3D vec3d1, RayTrace.BlockCollisionOption raytrace_blockcollisionoption, RayTrace.FluidCollisionOption raytrace_fluidcollisionoption, VoxelShapeCollision voxelshapecollision) {
-@@ -106,7 +106,7 @@
- 
-         private final Predicate<Fluid> canPick;
- 
--        private FluidCollisionOption(final Predicate predicate) {
-+        private FluidCollisionOption(final Predicate<Fluid> predicate) { // CraftBukkit - decompile error
-             this.canPick = predicate;
-         }
- 
+     public ClipContext(Vec3 vec3, Vec3 vec31, ClipContext.Block clipcontext_block, ClipContext.Fluid clipcontext_fluid, CollisionContext collisioncontext) {

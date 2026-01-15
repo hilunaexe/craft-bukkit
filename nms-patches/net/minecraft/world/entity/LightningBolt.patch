@@ -1,7 +1,7 @@
---- a/net/minecraft/world/entity/EntityLightning.java
-+++ b/net/minecraft/world/entity/EntityLightning.java
+--- a/net/minecraft/world/entity/LightningBolt.java
++++ b/net/minecraft/world/entity/LightningBolt.java
 @@ -30,6 +30,11 @@
- import net.minecraft.world.phys.Vec3D;
+ import net.minecraft.world.phys.Vec3;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
@@ -9,7 +9,7 @@
 +import org.bukkit.event.entity.EntityRemoveEvent;
 +// CraftBukkit end
 +
- public class EntityLightning extends Entity {
+ public class LightningBolt extends Entity {
  
      private static final int START_LIFE = 2;
 @@ -112,7 +117,7 @@
@@ -27,18 +27,18 @@
  
 -        if (this.life >= 0) {
 +        if (this.life >= 0 && !this.visualOnly) { // CraftBukkit - add !this.visualOnly
-             if (!(this.level() instanceof WorldServer)) {
+             if (!(this.level() instanceof ServerLevel)) {
                  this.level().setSkyFlashTime(2);
              } else if (!this.visualOnly) {
 @@ -161,8 +166,12 @@
-                 IBlockData iblockdata = BlockFireAbstract.getState(worldserver, blockposition);
+                 BlockState blockstate = BaseFireBlock.getState(serverlevel, blockpos);
  
-                 if (worldserver.getBlockState(blockposition).isAir() && iblockdata.canSurvive(worldserver, blockposition)) {
--                    worldserver.setBlockAndUpdate(blockposition, iblockdata);
+                 if (serverlevel.getBlockState(blockpos).isAir() && blockstate.canSurvive(serverlevel, blockpos)) {
+-                    serverlevel.setBlockAndUpdate(blockpos, blockstate);
 -                    ++this.blocksSetOnFire;
 +                    // CraftBukkit start - add "!visualOnly"
-+                    if (!visualOnly && !CraftEventFactory.callBlockIgniteEvent(worldserver, blockposition, this).isCancelled()) {
-+                        worldserver.setBlockAndUpdate(blockposition, iblockdata);
++                    if (!visualOnly && !CraftEventFactory.callBlockIgniteEvent(serverlevel, blockpos, this).isCancelled()) {
++                        serverlevel.setBlockAndUpdate(blockpos, blockstate);
 +                        ++this.blocksSetOnFire;
 +                    }
 +                    // CraftBukkit end
@@ -47,13 +47,13 @@
                  for (int j = 0; j < i; ++j) {
 @@ -170,8 +179,12 @@
  
-                     iblockdata = BlockFireAbstract.getState(worldserver, blockposition1);
-                     if (worldserver.getBlockState(blockposition1).isAir() && iblockdata.canSurvive(worldserver, blockposition1)) {
--                        worldserver.setBlockAndUpdate(blockposition1, iblockdata);
+                     blockstate = BaseFireBlock.getState(serverlevel, blockpos1);
+                     if (serverlevel.getBlockState(blockpos1).isAir() && blockstate.canSurvive(serverlevel, blockpos1)) {
+-                        serverlevel.setBlockAndUpdate(blockpos1, blockstate);
 -                        ++this.blocksSetOnFire;
 +                        // CraftBukkit start - add "!visualOnly"
-+                        if (!visualOnly && !CraftEventFactory.callBlockIgniteEvent(worldserver, blockposition1, this).isCancelled()) {
-+                            worldserver.setBlockAndUpdate(blockposition1, iblockdata);
++                        if (!visualOnly && !CraftEventFactory.callBlockIgniteEvent(serverlevel, blockpos1, this).isCancelled()) {
++                            serverlevel.setBlockAndUpdate(blockpos1, blockstate);
 +                            ++this.blocksSetOnFire;
 +                        }
 +                        // CraftBukkit end

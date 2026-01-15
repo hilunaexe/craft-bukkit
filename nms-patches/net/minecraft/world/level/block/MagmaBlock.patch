@@ -1,11 +1,11 @@
---- a/net/minecraft/world/level/block/BlockMagma.java
-+++ b/net/minecraft/world/level/block/BlockMagma.java
+--- a/net/minecraft/world/level/block/MagmaBlock.java
++++ b/net/minecraft/world/level/block/MagmaBlock.java
 @@ -30,7 +30,7 @@
      @Override
-     public void stepOn(World world, BlockPosition blockposition, IBlockData iblockdata, Entity entity) {
-         if (!entity.isSteppingCarefully() && entity instanceof EntityLiving) {
--            entity.hurt(world.damageSources().hotFloor(), 1.0F);
-+            entity.hurt(world.damageSources().hotFloor().directBlock(world, blockposition), 1.0F); // CraftBukkit
+     public void stepOn(Level level, BlockPos blockpos, BlockState blockstate, Entity entity) {
+         if (!entity.isSteppingCarefully() && entity instanceof LivingEntity) {
+-            entity.hurt(level.damageSources().hotFloor(), 1.0F);
++            entity.hurt(level.damageSources().hotFloor().directBlock(level, blockpos), 1.0F); // CraftBukkit
          }
  
-         super.stepOn(world, blockposition, iblockdata, entity);
+         super.stepOn(level, blockpos, blockstate, entity);

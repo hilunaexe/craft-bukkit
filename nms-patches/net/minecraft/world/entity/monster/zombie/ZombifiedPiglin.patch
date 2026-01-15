@@ -1,11 +1,11 @@
---- a/net/minecraft/world/entity/monster/zombie/EntityPigZombie.java
-+++ b/net/minecraft/world/entity/monster/zombie/EntityPigZombie.java
+--- a/net/minecraft/world/entity/monster/zombie/ZombifiedPiglin.java
++++ b/net/minecraft/world/entity/monster/zombie/ZombifiedPiglin.java
 @@ -142,7 +142,7 @@
-         }).filter((entitypigzombie) -> {
-             return !entitypigzombie.isAlliedTo((Entity) this.getTarget());
-         }).forEach((entitypigzombie) -> {
--            entitypigzombie.setTarget(this.getTarget());
-+            entitypigzombie.setTarget(this.getTarget(), org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_NEARBY_ENTITY, true); // CraftBukkit
+         }).filter((zombifiedpiglin) -> {
+             return !zombifiedpiglin.isAlliedTo((Entity) this.getTarget());
+         }).forEach((zombifiedpiglin) -> {
+-            zombifiedpiglin.setTarget(this.getTarget());
++            zombifiedpiglin.setTarget(this.getTarget(), org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_NEARBY_ENTITY, true); // CraftBukkit
          });
      }
  
@@ -13,23 +13,23 @@
      }
  
      @Override
--    public void setTarget(@Nullable EntityLiving entityliving) {
-+    public boolean setTarget(@Nullable EntityLiving entityliving, org.bukkit.event.entity.EntityTargetEvent.TargetReason reason, boolean fireEvent) { // CraftBukkit - signature
-         if (this.getTarget() == null && entityliving != null) {
-             this.playFirstAngerSoundIn = EntityPigZombie.FIRST_ANGER_SOUND_DELAY.sample(this.random);
-             this.ticksUntilNextAlert = EntityPigZombie.ALERT_INTERVAL.sample(this.random);
+-    public void setTarget(@Nullable LivingEntity livingentity) {
++    public boolean setTarget(@Nullable LivingEntity livingentity, org.bukkit.event.entity.EntityTargetEvent.TargetReason reason, boolean fireEvent) { // CraftBukkit - signature
+         if (this.getTarget() == null && livingentity != null) {
+             this.playFirstAngerSoundIn = ZombifiedPiglin.FIRST_ANGER_SOUND_DELAY.sample(this.random);
+             this.ticksUntilNextAlert = ZombifiedPiglin.ALERT_INTERVAL.sample(this.random);
          }
  
--        super.setTarget(entityliving);
-+        return super.setTarget(entityliving, reason, fireEvent); // CraftBukkit
+-        super.setTarget(livingentity);
++        return super.setTarget(livingentity, reason, fireEvent); // CraftBukkit
      }
  
      @Override
      public void startPersistentAngerTimer() {
--        this.setTimeToRemainAngry((long) EntityPigZombie.PERSISTENT_ANGER_TIME.sample(this.random));
+-        this.setTimeToRemainAngry((long) ZombifiedPiglin.PERSISTENT_ANGER_TIME.sample(this.random));
 +        // CraftBukkit start
-+        EntityLiving entity = getPersistentAngerTarget().getEntity(this.level(), EntityLiving.class);
-+        org.bukkit.event.entity.PigZombieAngerEvent event = new org.bukkit.event.entity.PigZombieAngerEvent((org.bukkit.entity.PigZombie) this.getBukkitEntity(), (entity == null) ? null : entity.getBukkitEntity(), EntityPigZombie.PERSISTENT_ANGER_TIME.sample(this.random));
++        LivingEntity entity = getPersistentAngerTarget().getEntity(this.level(), LivingEntity.class);
++        org.bukkit.event.entity.PigZombieAngerEvent event = new org.bukkit.event.entity.PigZombieAngerEvent((org.bukkit.entity.PigZombie) this.getBukkitEntity(), (entity == null) ? null : entity.getBukkitEntity(), ZombifiedPiglin.PERSISTENT_ANGER_TIME.sample(this.random));
 +        this.level().getCraftServer().getPluginManager().callEvent(event);
 +        if (event.isCancelled()) {
 +            this.setPersistentAngerTarget(null);
@@ -39,4 +39,4 @@
 +        // CraftBukkit end
      }
  
-     public static boolean checkZombifiedPiglinSpawnRules(EntityTypes<EntityPigZombie> entitytypes, GeneratorAccess generatoraccess, EntitySpawnReason entityspawnreason, BlockPosition blockposition, RandomSource randomsource) {
+     public static boolean checkZombifiedPiglinSpawnRules(EntityType<ZombifiedPiglin> entitytype, LevelAccessor levelaccessor, EntitySpawnReason entityspawnreason, BlockPos blockpos, RandomSource randomsource) {

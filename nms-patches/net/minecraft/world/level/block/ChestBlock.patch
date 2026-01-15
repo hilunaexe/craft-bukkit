@@ -1,96 +1,96 @@
---- a/net/minecraft/world/level/block/BlockChest.java
-+++ b/net/minecraft/world/level/block/BlockChest.java
+--- a/net/minecraft/world/level/block/ChestBlock.java
++++ b/net/minecraft/world/level/block/ChestBlock.java
 @@ -92,32 +92,11 @@
              return Optional.empty();
          }
      };
--    private static final DoubleBlockFinder.Combiner<TileEntityChest, Optional<ITileInventory>> MENU_PROVIDER_COMBINER = new DoubleBlockFinder.Combiner<TileEntityChest, Optional<ITileInventory>>() {
-+    public static final DoubleBlockFinder.Combiner<TileEntityChest, Optional<ITileInventory>> MENU_PROVIDER_COMBINER = new DoubleBlockFinder.Combiner<TileEntityChest, Optional<ITileInventory>>() { // PAIL private -> public
-         public Optional<ITileInventory> acceptDouble(final TileEntityChest tileentitychest, final TileEntityChest tileentitychest1) {
--            final IInventory iinventory = new InventoryLargeChest(tileentitychest, tileentitychest1);
+-    private static final DoubleBlockCombiner.Combiner<ChestBlockEntity, Optional<MenuProvider>> MENU_PROVIDER_COMBINER = new DoubleBlockCombiner.Combiner<ChestBlockEntity, Optional<MenuProvider>>() {
++    public static final DoubleBlockCombiner.Combiner<ChestBlockEntity, Optional<MenuProvider>> MENU_PROVIDER_COMBINER = new DoubleBlockCombiner.Combiner<ChestBlockEntity, Optional<MenuProvider>>() { // PAIL private -> public
+         public Optional<MenuProvider> acceptDouble(final ChestBlockEntity chestblockentity, final ChestBlockEntity chestblockentity1) {
+-            final Container container = new CompoundContainer(chestblockentity, chestblockentity1);
 -
--            return Optional.of(new ITileInventory() {
+-            return Optional.of(new MenuProvider() {
 -                @Override
--                public @Nullable Container createMenu(int i, PlayerInventory playerinventory, EntityHuman entityhuman) {
--                    if (tileentitychest.canOpen(entityhuman) && tileentitychest1.canOpen(entityhuman)) {
--                        tileentitychest.unpackLootTable(playerinventory.player);
--                        tileentitychest1.unpackLootTable(playerinventory.player);
--                        return ContainerChest.sixRows(i, playerinventory, iinventory);
+-                public @Nullable AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
+-                    if (chestblockentity.canOpen(player) && chestblockentity1.canOpen(player)) {
+-                        chestblockentity.unpackLootTable(inventory.player);
+-                        chestblockentity1.unpackLootTable(inventory.player);
+-                        return ChestMenu.sixRows(i, inventory, container);
 -                    } else {
--                        EnumDirection enumdirection = BlockChest.getConnectedDirection(tileentitychest.getBlockState());
--                        Vec3D vec3d = tileentitychest.getBlockPos().getCenter();
--                        Vec3D vec3d1 = vec3d.add((double) enumdirection.getStepX() / 2.0D, 0.0D, (double) enumdirection.getStepZ() / 2.0D);
+-                        Direction direction = ChestBlock.getConnectedDirection(chestblockentity.getBlockState());
+-                        Vec3 vec3 = chestblockentity.getBlockPos().getCenter();
+-                        Vec3 vec31 = vec3.add((double) direction.getStepX() / 2.0D, 0.0D, (double) direction.getStepZ() / 2.0D);
 -
--                        TileEntityContainer.sendChestLockedNotifications(vec3d1, entityhuman, this.getDisplayName());
+-                        BaseContainerBlockEntity.sendChestLockedNotifications(vec31, player, this.getDisplayName());
 -                        return null;
 -                    }
 -                }
-+            final InventoryLargeChest iinventory = new InventoryLargeChest(tileentitychest, tileentitychest1); // CraftBukkit
++            final CompoundContainer iinventory = new CompoundContainer(chestblockentity, chestblockentity1); // CraftBukkit
  
 -                @Override
--                public IChatBaseComponent getDisplayName() {
--                    return (IChatBaseComponent) (tileentitychest.hasCustomName() ? tileentitychest.getDisplayName() : (tileentitychest1.hasCustomName() ? tileentitychest1.getDisplayName() : IChatBaseComponent.translatable("container.chestDouble")));
+-                public Component getDisplayName() {
+-                    return (Component) (chestblockentity.hasCustomName() ? chestblockentity.getDisplayName() : (chestblockentity1.hasCustomName() ? chestblockentity1.getDisplayName() : Component.translatable("container.chestDouble")));
 -                }
 -            });
-+            return Optional.of(new DoubleInventory(tileentitychest, tileentitychest1, iinventory)); // CraftBukkit
++            return Optional.of(new DoubleInventory(chestblockentity, chestblockentity1, iinventory)); // CraftBukkit
          }
  
-         public Optional<ITileInventory> acceptSingle(TileEntityChest tileentitychest) {
+         public Optional<MenuProvider> acceptSingle(ChestBlockEntity chestblockentity) {
 @@ -130,6 +109,42 @@
          }
      };
  
 +    // CraftBukkit start
-+    public static class DoubleInventory implements ITileInventory {
++    public static class DoubleInventory implements MenuProvider {
 +
-+        private final TileEntityChest tileentitychest;
-+        private final TileEntityChest tileentitychest1;
-+        public final InventoryLargeChest inventorylargechest;
++        private final ChestBlockEntity tileentitychest;
++        private final ChestBlockEntity tileentitychest1;
++        public final CompoundContainer inventorylargechest;
 +
-+        public DoubleInventory(TileEntityChest tileentitychest, TileEntityChest tileentitychest1, InventoryLargeChest inventorylargechest) {
-+            this.tileentitychest = tileentitychest;
-+            this.tileentitychest1 = tileentitychest1;
-+            this.inventorylargechest = inventorylargechest;
++        public DoubleInventory(ChestBlockEntity chestblockentity, ChestBlockEntity chestblockentity1, CompoundContainer compoundcontainer) {
++            this.tileentitychest = chestblockentity;
++            this.tileentitychest1 = chestblockentity1;
++            this.inventorylargechest = compoundcontainer;
 +        }
 +
 +        @Override
-+        public @Nullable Container createMenu(int i, PlayerInventory playerinventory, EntityHuman entityhuman) {
-+            if (tileentitychest.canOpen(entityhuman) && tileentitychest1.canOpen(entityhuman)) {
-+                tileentitychest.unpackLootTable(playerinventory.player);
-+                tileentitychest1.unpackLootTable(playerinventory.player);
-+                return ContainerChest.sixRows(i, playerinventory, inventorylargechest);
++        public @Nullable AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
++            if (tileentitychest.canOpen(player) && tileentitychest1.canOpen(player)) {
++                tileentitychest.unpackLootTable(inventory.player);
++                tileentitychest1.unpackLootTable(inventory.player);
++                return ChestMenu.sixRows(i, inventory, inventorylargechest);
 +            } else {
-+                EnumDirection enumdirection = BlockChest.getConnectedDirection(tileentitychest.getBlockState());
-+                Vec3D vec3d = tileentitychest.getBlockPos().getCenter();
-+                Vec3D vec3d1 = vec3d.add((double) enumdirection.getStepX() / 2.0D, 0.0D, (double) enumdirection.getStepZ() / 2.0D);
++                Direction direction = ChestBlock.getConnectedDirection(tileentitychest.getBlockState());
++                Vec3 vec3 = tileentitychest.getBlockPos().getCenter();
++                Vec3 vec31 = vec3.add((double) direction.getStepX() / 2.0D, 0.0D, (double) direction.getStepZ() / 2.0D);
 +
-+                TileEntityContainer.sendChestLockedNotifications(vec3d1, entityhuman, this.getDisplayName());
++                BaseContainerBlockEntity.sendChestLockedNotifications(vec31, player, this.getDisplayName());
 +                return null;
 +            }
 +        }
 +
 +        @Override
-+        public IChatBaseComponent getDisplayName() {
-+            return (IChatBaseComponent) (tileentitychest.hasCustomName() ? tileentitychest.getDisplayName() : (tileentitychest1.hasCustomName() ? tileentitychest1.getDisplayName() : IChatBaseComponent.translatable("container.chestDouble")));
++        public Component getDisplayName() {
++            return (Component) (tileentitychest.hasCustomName() ? tileentitychest.getDisplayName() : (tileentitychest1.hasCustomName() ? tileentitychest1.getDisplayName() : Component.translatable("container.chestDouble")));
 +        }
 +    };
 +    // CraftBukkit end
 +
      @Override
-     public MapCodec<? extends BlockChest> codec() {
-         return BlockChest.CODEC;
+     public MapCodec<? extends ChestBlock> codec() {
+         return ChestBlock.CODEC;
 @@ -290,7 +305,13 @@
  
      @Override
-     protected @Nullable ITileInventory getMenuProvider(IBlockData iblockdata, World world, BlockPosition blockposition) {
--        return (ITileInventory) ((Optional) this.combine(iblockdata, world, blockposition, false).apply(BlockChest.MENU_PROVIDER_COMBINER)).orElse((Object) null);
+     protected @Nullable MenuProvider getMenuProvider(BlockState blockstate, Level level, BlockPos blockpos) {
+-        return (MenuProvider) ((Optional) this.combine(blockstate, level, blockpos, false).apply(ChestBlock.MENU_PROVIDER_COMBINER)).orElse((Object) null);
 +        // CraftBukkit start
-+        return getMenuProvider(iblockdata, world, blockposition, false);
++        return getMenuProvider(blockstate, level, blockpos, false);
 +    }
 +
-+    public @Nullable ITileInventory getMenuProvider(IBlockData iblockdata, World world, BlockPosition blockposition, boolean ignoreObstructions) {
-+        return (ITileInventory) ((Optional) this.combine(iblockdata, world, blockposition, ignoreObstructions).apply(BlockChest.MENU_PROVIDER_COMBINER)).orElse((Object) null);
++    public @Nullable MenuProvider getMenuProvider(BlockState blockstate, Level level, BlockPos blockpos, boolean ignoreObstructions) {
++        return (MenuProvider) ((Optional) this.combine(blockstate, level, blockpos, ignoreObstructions).apply(ChestBlock.MENU_PROVIDER_COMBINER)).orElse((Object) null);
 +        // CraftBukkit end
      }
  
-     public static DoubleBlockFinder.Combiner<TileEntityChest, Float2FloatFunction> opennessCombiner(final LidBlockEntity lidblockentity) {
+     public static DoubleBlockCombiner.Combiner<ChestBlockEntity, Float2FloatFunction> opennessCombiner(final LidBlockEntity lidblockentity) {

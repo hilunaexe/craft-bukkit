@@ -1,8 +1,8 @@
---- a/net/minecraft/core/dispenser/DispenseBehaviorShears.java
-+++ b/net/minecraft/core/dispenser/DispenseBehaviorShears.java
+--- a/net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
++++ b/net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
 @@ -20,6 +20,13 @@
  import net.minecraft.world.level.gameevent.GameEvent;
- import net.minecraft.world.phys.AxisAlignedBB;
+ import net.minecraft.world.phys.AABB;
  
 +// CraftBukkit start
 +import org.bukkit.craftbukkit.block.CraftBlock;
@@ -11,20 +11,20 @@
 +import org.bukkit.event.block.BlockDispenseEvent;
 +// CraftBukkit end
 +
- public class DispenseBehaviorShears extends DispenseBehaviorMaybe {
+ public class ShearsDispenseItemBehavior extends OptionalDispenseItemBehavior {
  
-     public DispenseBehaviorShears() {}
+     public ShearsDispenseItemBehavior() {}
 @@ -27,11 +34,34 @@
      @Override
-     protected ItemStack execute(SourceBlock sourceblock, ItemStack itemstack) {
-         WorldServer worldserver = sourceblock.level();
+     protected ItemStack execute(BlockSource blocksource, ItemStack itemstack) {
+         ServerLevel serverlevel = blocksource.level();
 +        // CraftBukkit start
-+        org.bukkit.block.Block bukkitBlock = CraftBlock.at(worldserver, sourceblock.pos());
++        org.bukkit.block.Block bukkitBlock = CraftBlock.at(serverlevel, blocksource.pos());
 +        CraftItemStack craftItem = CraftItemStack.asCraftMirror(itemstack);
 +
 +        BlockDispenseEvent event = new BlockDispenseEvent(bukkitBlock, craftItem.clone(), new org.bukkit.util.Vector(0, 0, 0));
-+        if (!BlockDispenser.eventFired) {
-+            worldserver.getCraftServer().getPluginManager().callEvent(event);
++        if (!DispenserBlock.eventFired) {
++            serverlevel.getCraftServer().getPluginManager().callEvent(event);
 +        }
 +
 +        if (event.isCancelled()) {
@@ -34,40 +34,40 @@
 +        if (!event.getItem().equals(craftItem)) {
 +            // Chain to handler for new item
 +            ItemStack eventStack = CraftItemStack.asNMSCopy(event.getItem());
-+            IDispenseBehavior idispensebehavior = (IDispenseBehavior) BlockDispenser.DISPENSER_REGISTRY.get(eventStack.getItem());
-+            if (idispensebehavior != IDispenseBehavior.NOOP && idispensebehavior != this) {
-+                idispensebehavior.dispense(sourceblock, eventStack);
++            DispenseItemBehavior dispenseitembehavior = (DispenseItemBehavior) DispenserBlock.DISPENSER_REGISTRY.get(eventStack.getItem());
++            if (dispenseitembehavior != DispenseItemBehavior.NOOP && dispenseitembehavior != this) {
++                dispenseitembehavior.dispense(blocksource, eventStack);
 +                return itemstack;
 +            }
 +        }
 +        // CraftBukkit end
  
-         if (!worldserver.isClientSide()) {
-             BlockPosition blockposition = sourceblock.pos().relative((EnumDirection) sourceblock.state().getValue(BlockDispenser.FACING));
+         if (!serverlevel.isClientSide()) {
+             BlockPos blockpos = blocksource.pos().relative((Direction) blocksource.state().getValue(DispenserBlock.FACING));
  
--            this.setSuccess(tryShearBeehive(worldserver, itemstack, blockposition) || tryShearEntity(worldserver, blockposition, itemstack));
-+            this.setSuccess(tryShearBeehive(worldserver, itemstack, blockposition) || tryShearEntity(worldserver, blockposition, itemstack, bukkitBlock, craftItem)); // CraftBukkit
+-            this.setSuccess(tryShearBeehive(serverlevel, itemstack, blockpos) || tryShearEntity(serverlevel, blockpos, itemstack));
++            this.setSuccess(tryShearBeehive(serverlevel, itemstack, blockpos) || tryShearEntity(serverlevel, blockpos, itemstack, bukkitBlock, craftItem)); // CraftBukkit
              if (this.isSuccess()) {
-                 itemstack.hurtAndBreak(1, worldserver, (EntityPlayer) null, (item) -> {
+                 itemstack.hurtAndBreak(1, serverlevel, (ServerPlayer) null, (item) -> {
                  });
 @@ -61,7 +91,7 @@
          return false;
      }
  
--    private static boolean tryShearEntity(WorldServer worldserver, BlockPosition blockposition, ItemStack itemstack) {
-+    private static boolean tryShearEntity(WorldServer worldserver, BlockPosition blockposition, ItemStack itemstack, org.bukkit.block.Block bukkitBlock, CraftItemStack craftItem) { // CraftBukkit - add args
-         for (Entity entity : worldserver.getEntitiesOfClass(Entity.class, new AxisAlignedBB(blockposition), IEntitySelector.NO_SPECTATORS)) {
-             if (entity.shearOffAllLeashConnections((EntityHuman) null)) {
+-    private static boolean tryShearEntity(ServerLevel serverlevel, BlockPos blockpos, ItemStack itemstack) {
++    private static boolean tryShearEntity(ServerLevel serverlevel, BlockPos blockpos, ItemStack itemstack, org.bukkit.block.Block bukkitBlock, CraftItemStack craftItem) { // CraftBukkit - add args
+         for (Entity entity : serverlevel.getEntitiesOfClass(Entity.class, new AABB(blockpos), EntitySelector.NO_SPECTATORS)) {
+             if (entity.shearOffAllLeashConnections((Player) null)) {
                  return true;
 @@ -69,6 +99,11 @@
  
-             if (entity instanceof IShearable ishearable) {
-                 if (ishearable.readyForShearing()) {
+             if (entity instanceof Shearable shearable) {
+                 if (shearable.readyForShearing()) {
 +                    // CraftBukkit start
 +                    if (CraftEventFactory.callBlockShearEntityEvent(entity, bukkitBlock, craftItem).isCancelled()) {
 +                        continue;
 +                    }
 +                    // CraftBukkit end
-                     ishearable.shear(worldserver, SoundCategory.BLOCKS, itemstack);
-                     worldserver.gameEvent((Entity) null, (Holder) GameEvent.SHEAR, blockposition);
+                     shearable.shear(serverlevel, SoundSource.BLOCKS, itemstack);
+                     serverlevel.gameEvent((Entity) null, (Holder) GameEvent.SHEAR, blockpos);
                      return true;

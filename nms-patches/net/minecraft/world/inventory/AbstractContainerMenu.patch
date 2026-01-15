@@ -1,5 +1,5 @@
---- a/net/minecraft/world/inventory/Container.java
-+++ b/net/minecraft/world/inventory/Container.java
+--- a/net/minecraft/world/inventory/AbstractContainerMenu.java
++++ b/net/minecraft/world/inventory/AbstractContainerMenu.java
 @@ -36,6 +36,20 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
@@ -8,8 +8,8 @@
 +import com.google.common.base.Preconditions;
 +import java.util.HashMap;
 +import java.util.Map;
-+import net.minecraft.network.chat.IChatBaseComponent;
-+import net.minecraft.network.protocol.game.PacketPlayOutSetSlot;
++import net.minecraft.network.chat.Component;
++import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 +import org.bukkit.craftbukkit.inventory.CraftInventory;
 +import org.bukkit.craftbukkit.inventory.CraftItemStack;
 +import org.bukkit.event.Event.Result;
@@ -18,7 +18,7 @@
 +import org.bukkit.inventory.InventoryView;
 +// CraftBukkit end
 +
- public abstract class Container {
+ public abstract class AbstractContainerMenu {
  
      private static final Logger LOGGER = LogUtils.getLogger();
 @@ -66,6 +80,31 @@
@@ -28,19 +28,19 @@
 +    // CraftBukkit start
 +    public boolean checkReachable = true;
 +    public abstract InventoryView getBukkitView();
-+    public void transferTo(Container other, org.bukkit.craftbukkit.entity.CraftHumanEntity player) {
++    public void transferTo(AbstractContainerMenu other, org.bukkit.craftbukkit.entity.CraftHumanEntity player) {
 +        InventoryView source = this.getBukkitView(), destination = other.getBukkitView();
 +        ((CraftInventory) source.getTopInventory()).getInventory().onClose(player);
 +        ((CraftInventory) source.getBottomInventory()).getInventory().onClose(player);
 +        ((CraftInventory) destination.getTopInventory()).getInventory().onOpen(player);
 +        ((CraftInventory) destination.getBottomInventory()).getInventory().onOpen(player);
 +    }
-+    private IChatBaseComponent title;
-+    public final IChatBaseComponent getTitle() {
++    private Component title;
++    public final Component getTitle() {
 +        Preconditions.checkState(this.title != null, "Title not set");
 +        return this.title;
 +    }
-+    public final void setTitle(IChatBaseComponent title) {
++    public final void setTitle(Component title) {
 +        Preconditions.checkState(this.title == null, "Title already set");
 +        this.title = title;
 +    }
@@ -50,7 +50,7 @@
 +    }
 +    // CraftBukkit end
 +
-     protected Container(@Nullable Containers<?> containers, int i) {
+     protected AbstractContainerMenu(@Nullable MenuType<?> menutype, int i) {
          this.carried = ItemStack.EMPTY;
          this.remoteSlots = NonNullList.<RemoteSlot>create();
 @@ -199,6 +238,16 @@
@@ -67,8 +67,8 @@
 +    }
 +    // CraftBukkit end
 +
-     public void removeSlotListener(ICrafting icrafting) {
-         this.containerListeners.remove(icrafting);
+     public void removeSlotListener(ContainerListener containerlistener) {
+         this.containerListeners.remove(containerlistener);
      }
 @@ -406,7 +455,7 @@
                  }
@@ -113,7 +113,7 @@
 +                    this.setCarried(CraftItemStack.asNMSCopy(newcursor));
 +
 +                    InventoryDragEvent event = new InventoryDragEvent(view, (newcursor.getType() != org.bukkit.Material.AIR ? newcursor : null), CraftItemStack.asBukkitCopy(oldCursor), this.quickcraftType == 1, eventmap);
-+                    entityhuman.level().getCraftServer().getPluginManager().callEvent(event);
++                    player.level().getCraftServer().getPluginManager().callEvent(event);
 +
 +                    // Whether or not a change was made to the inventory that requires an update.
 +                    boolean needsUpdate = event.getResult() != Result.DEFAULT;
@@ -132,7 +132,7 @@
 +                        this.setCarried(oldCursor);
 +                    }
 +
-+                    if (needsUpdate && entityhuman instanceof EntityPlayer) {
++                    if (needsUpdate && player instanceof ServerPlayer) {
 +                        this.sendAllDataToRemote();
 +                    }
 +                    // CraftBukkit end
@@ -143,42 +143,42 @@
              if (i == -999) {
                  if (!this.getCarried().isEmpty()) {
                      if (clickaction == ClickAction.PRIMARY) {
--                        entityhuman.drop(this.getCarried(), true);
+-                        player.drop(this.getCarried(), true);
 +                        // CraftBukkit start
 +                        ItemStack carried = this.getCarried();
                          this.setCarried(ItemStack.EMPTY);
-+                        entityhuman.drop(carried, true);
++                        player.drop(carried, true);
 +                        // CraftBukkit start
                      } else {
-                         entityhuman.drop(this.getCarried().split(1), true);
+                         player.drop(this.getCarried().split(1), true);
                      }
 @@ -519,6 +608,15 @@
                  }
  
                  slot3.setChanged();
 +                // CraftBukkit start - Make sure the client has the right slot contents
-+                if (entityhuman instanceof EntityPlayer && slot3.getMaxStackSize() != IInventory.MAX_STACK) {
-+                    ((EntityPlayer) entityhuman).connection.send(new PacketPlayOutSetSlot(this.containerId, this.incrementStateId(), slot3.index, slot3.getItem()));
++                if (player instanceof ServerPlayer && slot3.getMaxStackSize() != Container.MAX_STACK) {
++                    ((ServerPlayer) player).connection.send(new ClientboundContainerSetSlotPacket(this.containerId, this.incrementStateId(), slot3.index, slot3.getItem()));
 +                    // Updating a crafting inventory makes the client reset the result slot, have to send it again
 +                    if (this.getBukkitView().getType() == InventoryType.WORKBENCH || this.getBukkitView().getType() == InventoryType.CRAFTING) {
-+                        ((EntityPlayer) entityhuman).connection.send(new PacketPlayOutSetSlot(this.containerId, this.incrementStateId(), 0, this.getSlot(0).getItem()));
++                        ((ServerPlayer) player).connection.send(new ClientboundContainerSetSlotPacket(this.containerId, this.incrementStateId(), 0, this.getSlot(0).getItem()));
 +                    }
 +                }
 +                // CraftBukkit end
              }
-         } else if (inventoryclicktype == InventoryClickType.SWAP && (j >= 0 && j < 9 || j == 40)) {
-             ItemStack itemstack6 = playerinventory.getItem(j);
+         } else if (clicktype == ClickType.SWAP && (j >= 0 && j < 9 || j == 40)) {
+             ItemStack itemstack6 = inventory.getItem(j);
 @@ -587,7 +685,11 @@
                      }
  
-                     itemstack9 = slot6.safeTake(j3, Integer.MAX_VALUE, entityhuman);
--                    entityhuman.drop(itemstack9, true);
+                     itemstack9 = slot6.safeTake(j3, Integer.MAX_VALUE, player);
+-                    player.drop(itemstack9, true);
 +                    // CraftBukkit start - SPIGOT-8010: break loop
-+                    if (entityhuman.drop(itemstack9, true) == null) {
++                    if (player.drop(itemstack9, true) == null) {
 +                        break;
 +                    }
 +                    // CraftBukkit end
-                     entityhuman.handleCreativeModeItemDrop(itemstack9);
+                     player.handleCreativeModeItemDrop(itemstack9);
                  }
              }
 @@ -649,8 +751,9 @@
@@ -186,7 +186,7 @@
  
              if (!itemstack.isEmpty()) {
 +                this.setCarried(ItemStack.EMPTY); // CraftBukkit - SPIGOT-4556 - from below
-                 dropOrPlaceInInventory(entityhuman, itemstack);
+                 dropOrPlaceInInventory(player, itemstack);
 -                this.setCarried(ItemStack.EMPTY);
 +                // this.setCarried(ItemStack.EMPTY); // CraftBukkit - moved up
              }

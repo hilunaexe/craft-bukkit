@@ -1,14 +1,14 @@
---- a/net/minecraft/server/level/RegionLimitedWorldAccess.java
-+++ b/net/minecraft/server/level/RegionLimitedWorldAccess.java
+--- a/net/minecraft/server/level/WorldGenRegion.java
++++ b/net/minecraft/server/level/WorldGenRegion.java
 @@ -215,7 +215,7 @@
-         if (iblockdata.isAir()) {
+         if (blockstate.isAir()) {
              return false;
          } else {
 -            if (flag) {
 +            if (false) { // CraftBukkit - SPIGOT-6833: Do not drop during world generation
-                 TileEntity tileentity = iblockdata.hasBlockEntity() ? this.getBlockEntity(blockposition) : null;
+                 BlockEntity blockentity = blockstate.hasBlockEntity() ? this.getBlockEntity(blockpos) : null;
  
-                 Block.dropResources(iblockdata, this.level, blockposition, tileentity, entity, ItemStack.EMPTY);
+                 Block.dropResources(blockstate, this.level, blockpos, blockentity, entity, ItemStack.EMPTY);
 @@ -333,6 +333,13 @@
  
      @Override
@@ -20,6 +20,6 @@
 +    @Override
 +    public boolean addFreshEntity(Entity entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
 +        // CraftBukkit end
-         int i = SectionPosition.blockToSectionCoord(entity.getBlockX());
-         int j = SectionPosition.blockToSectionCoord(entity.getBlockZ());
+         int i = SectionPos.blockToSectionCoord(entity.getBlockX());
+         int j = SectionPos.blockToSectionCoord(entity.getBlockZ());
  

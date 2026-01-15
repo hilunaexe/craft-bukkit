@@ -1,7 +1,7 @@
---- a/net/minecraft/world/item/crafting/ShapedRecipes.java
-+++ b/net/minecraft/world/item/crafting/ShapedRecipes.java
+--- a/net/minecraft/world/item/crafting/ShapedRecipe.java
++++ b/net/minecraft/world/item/crafting/ShapedRecipe.java
 @@ -17,6 +17,14 @@
- import net.minecraft.world.level.World;
+ import net.minecraft.world.level.Level;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
@@ -12,9 +12,9 @@
 +import org.bukkit.inventory.RecipeChoice;
 +// CraftBukkit end
 +
- public class ShapedRecipes implements RecipeCrafting {
+ public class ShapedRecipe implements CraftingRecipe {
  
-     final ShapedRecipePattern pattern;
+     private final ShapedRecipePattern pattern;
 @@ -38,6 +46,68 @@
          this(s, craftingbookcategory, shapedrecipepattern, itemstack, true);
      }
@@ -69,7 +69,7 @@
 +            break;
 +        }
 +        char c = 'a';
-+        for (Optional<RecipeItemStack> list : this.pattern.ingredients()) {
++        for (Optional<Ingredient> list : this.pattern.ingredients()) {
 +            RecipeChoice choice = CraftRecipe.toBukkit(list);
 +            if (choice != null) {
 +                recipe.setIngredient(c, choice);
@@ -82,5 +82,5 @@
 +    // CraftBukkit end
 +
      @Override
-     public RecipeSerializer<? extends ShapedRecipes> getSerializer() {
+     public RecipeSerializer<? extends ShapedRecipe> getSerializer() {
          return RecipeSerializer.SHAPED_RECIPE;

@@ -1,67 +1,66 @@
---- a/net/minecraft/world/level/block/entity/TileEntitySign.java
-+++ b/net/minecraft/world/level/block/entity/TileEntitySign.java
-@@ -34,6 +34,16 @@
+--- a/net/minecraft/world/level/block/entity/SignBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/SignBlockEntity.java
+@@ -34,6 +34,15 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
 +// CraftBukkit start
 +import java.util.Objects;
-+import net.minecraft.server.level.EntityPlayer;
++import net.minecraft.server.level.ServerPlayer;
 +import org.bukkit.block.sign.Side;
 +import org.bukkit.craftbukkit.block.CraftBlock;
 +import org.bukkit.craftbukkit.util.CraftChatMessage;
-+import org.bukkit.entity.Player;
 +import org.bukkit.event.block.SignChangeEvent;
 +// CraftBukkit end
 +
- public class TileEntitySign extends TileEntity {
+ public class SignBlockEntity extends BlockEntity {
  
      private static final Logger LOGGER = LogUtils.getLogger();
-@@ -140,12 +150,13 @@
-     public void updateSignText(EntityHuman entityhuman, boolean flag, List<FilteredText> list) {
-         if (!this.isWaxed() && entityhuman.getUUID().equals(this.getPlayerWhoMayEdit()) && this.level != null) {
+@@ -140,12 +149,13 @@
+     public void updateSignText(Player player, boolean flag, List<FilteredText> list) {
+         if (!this.isWaxed() && player.getUUID().equals(this.getPlayerWhoMayEdit()) && this.level != null) {
              this.updateText((signtext) -> {
--                return this.setMessages(entityhuman, list, signtext);
-+                return this.setMessages(entityhuman, list, signtext, flag); // CraftBukkit
+-                return this.setMessages(player, list, signtext);
++                return this.setMessages(player, list, signtext, flag); // CraftBukkit
              }, flag);
              this.setAllowedPlayerEditor((UUID) null);
              this.level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), 3);
          } else {
-             TileEntitySign.LOGGER.warn("Player {} just tried to change non-editable sign", entityhuman.getPlainTextName());
-+            ((EntityPlayer) entityhuman).connection.send(this.getUpdatePacket()); // CraftBukkit
+             SignBlockEntity.LOGGER.warn("Player {} just tried to change non-editable sign", player.getPlainTextName());
++            ((ServerPlayer) player).connection.send(this.getUpdatePacket()); // CraftBukkit
          }
      }
  
-@@ -155,7 +166,8 @@
+@@ -155,7 +165,8 @@
          return this.setText((SignText) unaryoperator.apply(signtext), flag);
      }
  
--    private SignText setMessages(EntityHuman entityhuman, List<FilteredText> list, SignText signtext) {
-+    private SignText setMessages(EntityHuman entityhuman, List<FilteredText> list, SignText signtext, boolean front) { // CraftBukkit
+-    private SignText setMessages(Player player, List<FilteredText> list, SignText signtext) {
++    private SignText setMessages(Player player, List<FilteredText> list, SignText signtext, boolean front) { // CraftBukkit
 +        SignText originalText = signtext; // CraftBukkit
          for (int i = 0; i < list.size(); ++i) {
              FilteredText filteredtext = (FilteredText) list.get(i);
-             ChatModifier chatmodifier = signtext.getMessage(i, entityhuman.isTextFilteringEnabled()).getStyle();
-@@ -167,6 +179,29 @@
+             Style style = signtext.getMessage(i, player.isTextFilteringEnabled()).getStyle();
+@@ -167,6 +178,29 @@
              }
          }
  
 +        // CraftBukkit start
-+        Player player = ((EntityPlayer) entityhuman).getBukkitEntity();
++        org.bukkit.entity.Player bukkitPlayer = ((ServerPlayer) player).getBukkitEntity();
 +        String[] lines = new String[4];
 +
 +        for (int i = 0; i < list.size(); ++i) {
-+            lines[i] = CraftChatMessage.fromComponent(signtext.getMessage(i, entityhuman.isTextFilteringEnabled()));
++            lines[i] = CraftChatMessage.fromComponent(signtext.getMessage(i, player.isTextFilteringEnabled()));
 +        }
 +
-+        SignChangeEvent event = new SignChangeEvent(CraftBlock.at(this.level, this.worldPosition), player, lines.clone(), (front) ? Side.FRONT : Side.BACK);
-+        entityhuman.level().getCraftServer().getPluginManager().callEvent(event);
++        SignChangeEvent event = new SignChangeEvent(CraftBlock.at(this.level, this.worldPosition), bukkitPlayer, lines.clone(), (front) ? Side.FRONT : Side.BACK);
++        player.level().getCraftServer().getPluginManager().callEvent(event);
 +
 +        if (event.isCancelled()) {
 +            return originalText;
 +        }
 +
-+        IChatBaseComponent[] components = org.bukkit.craftbukkit.block.CraftSign.sanitizeLines(event.getLines());
++        Component[] components = org.bukkit.craftbukkit.block.CraftSign.sanitizeLines(event.getLines());
 +        for (int i = 0; i < components.length; i++) {
 +            if (!Objects.equals(lines[i], event.getLine(i))) {
 +                signtext = signtext.setMessage(i, components[i]);
@@ -72,43 +71,43 @@
          return signtext;
      }
  
-@@ -201,6 +236,7 @@
-     public boolean executeClickCommandsIfPresent(WorldServer worldserver, EntityHuman entityhuman, BlockPosition blockposition, boolean flag) {
+@@ -201,6 +235,7 @@
+     public boolean executeClickCommandsIfPresent(ServerLevel serverlevel, Player player, BlockPos blockpos, boolean flag) {
          boolean flag1 = false;
  
 +        // CraftBukkit start - decompile error
-         for(IChatBaseComponent ichatbasecomponent : this.getText(flag).getMessages(entityhuman.isTextFilteringEnabled())) {
-             ChatModifier chatmodifier = ichatbasecomponent.getStyle();
-             ChatClickable chatclickable = chatmodifier.getClickEvent();
-@@ -210,38 +246,64 @@
-             //0->net/minecraft/network/chat/ChatClickable$RunCommand
-             //1->net/minecraft/network/chat/ChatClickable$h
-             //2->net/minecraft/network/chat/ChatClickable$d
--            switch (chatclickable.typeSwitch<invokedynamic>(chatclickable, b0)) {
+         for(Component component : this.getText(flag).getMessages(player.isTextFilteringEnabled())) {
+             Style style = component.getStyle();
+             ClickEvent clickevent = style.getClickEvent();
+@@ -210,38 +245,64 @@
+             //0->net/minecraft/network/chat/ClickEvent$RunCommand
+             //1->net/minecraft/network/chat/ClickEvent$ShowDialog
+             //2->net/minecraft/network/chat/ClickEvent$Custom
+-            switch (clickevent.typeSwitch<invokedynamic>(clickevent, b0)) {
 -                case -1:
 -                default:
 -                    break;
 -                case 0:
 +            {
-+                if (chatclickable instanceof ChatClickable.RunCommand) {
-                     ChatClickable.RunCommand chatclickable_runcommand = (ChatClickable.RunCommand)chatclickable;
++                if (clickevent instanceof ClickEvent.RunCommand) {
+                     ClickEvent.RunCommand clickevent_runcommand = (ClickEvent.RunCommand)clickevent;
  
-                     worldserver.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(entityhuman, worldserver, blockposition), chatclickable_runcommand.command());
+                     serverlevel.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, serverlevel, blockpos), clickevent_runcommand.command());
                      flag1 = true;
 -                    break;
 -                case 1:
-+                } else if (chatclickable instanceof ChatClickable.h) {
-                     ChatClickable.h chatclickable_h = (ChatClickable.h)chatclickable;
++                } else if (clickevent instanceof ClickEvent.ShowDialog) {
+                     ClickEvent.ShowDialog clickevent_showdialog = (ClickEvent.ShowDialog)clickevent;
  
-                     entityhuman.openDialog(chatclickable_h.dialog());
+                     player.openDialog(clickevent_showdialog.dialog());
                      flag1 = true;
 -                    break;
 -                case 2:
-+                } else if (chatclickable instanceof ChatClickable.d) {
-                     ChatClickable.d chatclickable_d = (ChatClickable.d)chatclickable;
++                } else if (clickevent instanceof ClickEvent.Custom) {
+                     ClickEvent.Custom clickevent_custom = (ClickEvent.Custom)clickevent;
  
--                    worldserver.getServer().handleCustomClickAction(chatclickable_d.id(), chatclickable_d.payload());
-+                    worldserver.getServer().handleCustomClickAction(chatclickable_d.id(), chatclickable_d.payload(), (EntityPlayer) entityhuman); // CraftBukkit - add player
+-                    serverlevel.getServer().handleCustomClickAction(clickevent_custom.id(), clickevent_custom.payload());
++                    serverlevel.getServer().handleCustomClickAction(clickevent_custom.id(), clickevent_custom.payload(), (ServerPlayer) player); // CraftBukkit - add player
                      flag1 = true;
 +                }
 +                // CraftBukkit end
@@ -118,16 +117,16 @@
          return flag1;
      }
  
--    private static CommandListenerWrapper createCommandSourceStack(@Nullable EntityHuman entityhuman, WorldServer worldserver, BlockPosition blockposition) {
+-    private static CommandSourceStack createCommandSourceStack(@Nullable Player player, ServerLevel serverlevel, BlockPos blockpos) {
 +    // CraftBukkit start
-+    private final ICommandListener commandSource = new ICommandListener() {
++    private final CommandSource commandSource = new CommandSource() {
 +
 +        @Override
-+        public void sendSystemMessage(IChatBaseComponent ichatbasecomponent) {}
++        public void sendSystemMessage(Component component) {}
 +
 +        @Override
-+        public org.bukkit.command.CommandSender getBukkitSender(CommandListenerWrapper wrapper) {
-+            return wrapper.getEntity() != null ? wrapper.getEntity().getBukkitEntity() : new org.bukkit.craftbukkit.command.CraftBlockCommandSender(wrapper, TileEntitySign.this);
++        public org.bukkit.command.CommandSender getBukkitSender(CommandSourceStack wrapper) {
++            return wrapper.getEntity() != null ? wrapper.getEntity().getBukkitEntity() : new org.bukkit.craftbukkit.command.CraftBlockCommandSender(wrapper, SignBlockEntity.this);
 +        }
 +
 +        @Override
@@ -146,18 +145,18 @@
 +        }
 +    };
 +
-+    private CommandListenerWrapper createCommandSourceStack(@Nullable EntityHuman entityhuman, WorldServer worldserver, BlockPosition blockposition) {
++    private CommandSourceStack createCommandSourceStack(@Nullable Player player, ServerLevel serverlevel, BlockPos blockpos) {
 +        // CraftBukkit end
-         String s = entityhuman == null ? "Sign" : entityhuman.getPlainTextName();
-         IChatBaseComponent ichatbasecomponent = (IChatBaseComponent) (entityhuman == null ? IChatBaseComponent.literal("Sign") : entityhuman.getDisplayName());
+         String s = player == null ? "Sign" : player.getPlainTextName();
+         Component component = (Component) (player == null ? Component.literal("Sign") : player.getDisplayName());
  
--        return new CommandListenerWrapper(ICommandListener.NULL, Vec3D.atCenterOf(blockposition), Vec2F.ZERO, worldserver, LevelBasedPermissionSet.GAMEMASTER, s, ichatbasecomponent, worldserver.getServer(), entityhuman);
+-        return new CommandSourceStack(CommandSource.NULL, Vec3.atCenterOf(blockpos), Vec2.ZERO, serverlevel, LevelBasedPermissionSet.GAMEMASTER, s, component, serverlevel.getServer(), player);
 +        // CraftBukkit - commandSource
-+        return new CommandListenerWrapper(commandSource, Vec3D.atCenterOf(blockposition), Vec2F.ZERO, worldserver, LevelBasedPermissionSet.GAMEMASTER, s, ichatbasecomponent, worldserver.getServer(), entityhuman);
++        return new CommandSourceStack(commandSource, Vec3.atCenterOf(blockpos), Vec2.ZERO, serverlevel, LevelBasedPermissionSet.GAMEMASTER, s, component, serverlevel.getServer(), player);
      }
  
      @Override
-@@ -259,12 +321,17 @@
+@@ -259,12 +320,17 @@
      }
  
      public @Nullable UUID getPlayerWhoMayEdit() {

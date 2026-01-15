@@ -1,5 +1,5 @@
---- a/net/minecraft/world/entity/item/EntityTNTPrimed.java
-+++ b/net/minecraft/world/entity/item/EntityTNTPrimed.java
+--- a/net/minecraft/world/entity/item/PrimedTnt.java
++++ b/net/minecraft/world/entity/item/PrimedTnt.java
 @@ -28,6 +28,12 @@
  import net.minecraft.world.level.storage.ValueOutput;
  import org.jspecify.annotations.Nullable;
@@ -10,17 +10,17 @@
 +import org.bukkit.event.entity.ExplosionPrimeEvent;
 +// CraftBukkit end
 +
- public class EntityTNTPrimed extends Entity implements TraceableEntity {
+ public class PrimedTnt extends Entity implements TraceableEntity {
  
-     private static final DataWatcherObject<Integer> DATA_FUSE_ID = DataWatcher.<Integer>defineId(EntityTNTPrimed.class, DataWatcherRegistry.INT);
+     private static final EntityDataAccessor<Integer> DATA_FUSE_ID = SynchedEntityData.<Integer>defineId(PrimedTnt.class, EntityDataSerializers.INT);
 @@ -52,6 +58,7 @@
-     public @Nullable EntityReference<EntityLiving> owner;
+     public @Nullable EntityReference<LivingEntity> owner;
      private boolean usedPortal;
      public float explosionPower;
 +    public boolean isIncendiary = false; // CraftBukkit - add field
  
-     public EntityTNTPrimed(EntityTypes<? extends EntityTNTPrimed> entitytypes, World world) {
-         super(entitytypes, world);
+     public PrimedTnt(EntityType<? extends PrimedTnt> entitytype, Level level) {
+         super(entitytype, level);
 @@ -108,10 +115,13 @@
  
          this.setFuse(i);
@@ -38,15 +38,15 @@
              if (this.level().isClientSide()) {
 @@ -126,7 +136,13 @@
  
-         if (world instanceof WorldServer worldserver) {
-             if ((Boolean) worldserver.getGameRules().get(GameRules.TNT_EXPLODES)) {
--                this.level().explode(this, Explosion.getDefaultDamageSource(this.level(), this), this.usedPortal ? EntityTNTPrimed.USED_PORTAL_DAMAGE_CALCULATOR : null, this.getX(), this.getY(0.0625D), this.getZ(), this.explosionPower, false, World.a.TNT);
+         if (level instanceof ServerLevel serverlevel) {
+             if ((Boolean) serverlevel.getGameRules().get(GameRules.TNT_EXPLODES)) {
+-                this.level().explode(this, Explosion.getDefaultDamageSource(this.level(), this), this.usedPortal ? PrimedTnt.USED_PORTAL_DAMAGE_CALCULATOR : null, this.getX(), this.getY(0.0625D), this.getZ(), this.explosionPower, false, Level.ExplosionInteraction.TNT);
 +                // CraftBukkit start
 +                ExplosionPrimeEvent event = CraftEventFactory.callExplosionPrimeEvent((org.bukkit.entity.Explosive) this.getBukkitEntity());
 +                if (event.isCancelled()) {
 +                    return;
 +                }
-+                this.level().explode(this, Explosion.getDefaultDamageSource(this.level(), this), this.usedPortal ? EntityTNTPrimed.USED_PORTAL_DAMAGE_CALCULATOR : null, this.getX(), this.getY(0.0625D), this.getZ(), event.getRadius(), event.getFire(), World.a.TNT);
++                this.level().explode(this, Explosion.getDefaultDamageSource(this.level(), this), this.usedPortal ? PrimedTnt.USED_PORTAL_DAMAGE_CALCULATOR : null, this.getX(), this.getY(0.0625D), this.getZ(), event.getRadius(), event.getFire(), Level.ExplosionInteraction.TNT);
 +                // CraftBukkit end
              }
          }

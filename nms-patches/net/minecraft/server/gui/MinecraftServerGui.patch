@@ -1,14 +1,14 @@
---- a/net/minecraft/server/gui/ServerGUI.java
-+++ b/net/minecraft/server/gui/ServerGUI.java
+--- a/net/minecraft/server/gui/MinecraftServerGui.java
++++ b/net/minecraft/server/gui/MinecraftServerGui.java
 @@ -96,7 +96,7 @@
      private JComponent buildInfoPanel() {
          JPanel jpanel = new JPanel(new BorderLayout());
-         GuiStatsComponent guistatscomponent = new GuiStatsComponent(this.server);
+         StatsComponent statscomponent = new StatsComponent(this.server);
 -        Collection collection = this.finalizers;
 +        Collection<Runnable> collection = this.finalizers; // CraftBukkit - decompile error
  
-         Objects.requireNonNull(guistatscomponent);
-         collection.add(guistatscomponent::close);
+         Objects.requireNonNull(statscomponent);
+         collection.add(statscomponent::close);
 @@ -166,6 +166,7 @@
          this.finalizers.forEach(Runnable::run);
      }

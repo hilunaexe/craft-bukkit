@@ -1,7 +1,7 @@
---- a/net/minecraft/core/dispenser/DispenseBehaviorShulkerBox.java
-+++ b/net/minecraft/core/dispenser/DispenseBehaviorShulkerBox.java
+--- a/net/minecraft/core/dispenser/ShulkerBoxDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/ShulkerBoxDispenseBehavior.java
 @@ -10,6 +10,12 @@
- import net.minecraft.world.level.block.BlockDispenser;
+ import net.minecraft.world.level.block.DispenserBlock;
  import org.slf4j.Logger;
  
 +// CraftBukkit start
@@ -10,20 +10,20 @@
 +import org.bukkit.event.block.BlockDispenseEvent;
 +// CraftBukkit end
 +
- public class DispenseBehaviorShulkerBox extends DispenseBehaviorMaybe {
+ public class ShulkerBoxDispenseBehavior extends OptionalDispenseItemBehavior {
  
      private static final Logger LOGGER = LogUtils.getLogger();
 @@ -26,6 +32,30 @@
-             BlockPosition blockposition = sourceblock.pos().relative(enumdirection);
-             EnumDirection enumdirection1 = sourceblock.level().isEmptyBlock(blockposition.below()) ? enumdirection : EnumDirection.UP;
+             BlockPos blockpos = blocksource.pos().relative(direction);
+             Direction direction1 = blocksource.level().isEmptyBlock(blockpos.below()) ? direction : Direction.UP;
  
 +            // CraftBukkit start
-+            org.bukkit.block.Block bukkitBlock = CraftBlock.at(sourceblock.level(), sourceblock.pos());
++            org.bukkit.block.Block bukkitBlock = CraftBlock.at(blocksource.level(), blocksource.pos());
 +            CraftItemStack craftItem = CraftItemStack.asCraftMirror(itemstack);
 +
-+            BlockDispenseEvent event = new BlockDispenseEvent(bukkitBlock, craftItem.clone(), new org.bukkit.util.Vector(blockposition.getX(), blockposition.getY(), blockposition.getZ()));
-+            if (!BlockDispenser.eventFired) {
-+                sourceblock.level().getCraftServer().getPluginManager().callEvent(event);
++            BlockDispenseEvent event = new BlockDispenseEvent(bukkitBlock, craftItem.clone(), new org.bukkit.util.Vector(blockpos.getX(), blockpos.getY(), blockpos.getZ()));
++            if (!DispenserBlock.eventFired) {
++                blocksource.level().getCraftServer().getPluginManager().callEvent(event);
 +            }
 +
 +            if (event.isCancelled()) {
@@ -33,14 +33,14 @@
 +            if (!event.getItem().equals(craftItem)) {
 +                // Chain to handler for new item
 +                ItemStack eventStack = CraftItemStack.asNMSCopy(event.getItem());
-+                IDispenseBehavior idispensebehavior = (IDispenseBehavior) BlockDispenser.DISPENSER_REGISTRY.get(eventStack.getItem());
-+                if (idispensebehavior != IDispenseBehavior.NOOP && idispensebehavior != this) {
-+                    idispensebehavior.dispense(sourceblock, eventStack);
++                DispenseItemBehavior dispenseitembehavior = (DispenseItemBehavior) DispenserBlock.DISPENSER_REGISTRY.get(eventStack.getItem());
++                if (dispenseitembehavior != DispenseItemBehavior.NOOP && dispenseitembehavior != this) {
++                    dispenseitembehavior.dispense(blocksource, eventStack);
 +                    return itemstack;
 +                }
 +            }
 +            // CraftBukkit end
 +
              try {
-                 this.setSuccess(((ItemBlock) item).place(new BlockActionContextDirectional(sourceblock.level(), blockposition, enumdirection, itemstack, enumdirection1)).consumesAction());
+                 this.setSuccess(((BlockItem) item).place(new DirectionalPlaceContext(blocksource.level(), blockpos, direction, itemstack, direction1)).consumesAction());
              } catch (Exception exception) {

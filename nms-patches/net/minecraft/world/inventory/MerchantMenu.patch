@@ -1,12 +1,12 @@
---- a/net/minecraft/world/inventory/ContainerMerchant.java
-+++ b/net/minecraft/world/inventory/ContainerMerchant.java
+--- a/net/minecraft/world/inventory/MerchantMenu.java
++++ b/net/minecraft/world/inventory/MerchantMenu.java
 @@ -13,6 +13,8 @@
- import net.minecraft.world.item.trading.MerchantRecipe;
- import net.minecraft.world.item.trading.MerchantRecipeList;
+ import net.minecraft.world.item.trading.MerchantOffer;
+ import net.minecraft.world.item.trading.MerchantOffers;
  
 +import org.bukkit.craftbukkit.inventory.view.CraftMerchantView; // CraftBukkit
 +
- public class ContainerMerchant extends Container {
+ public class MerchantMenu extends AbstractContainerMenu {
  
      protected static final int PAYMENT1_SLOT = 0;
 @@ -32,6 +34,19 @@
@@ -15,7 +15,7 @@
  
 +    // CraftBukkit start
 +    private CraftMerchantView bukkitEntity = null;
-+    private PlayerInventory player;
++    private Inventory player;
 +
 +    @Override
 +    public CraftMerchantView getBukkitView() {
@@ -26,23 +26,23 @@
 +    }
 +    // CraftBukkit end
 +
-     public ContainerMerchant(int i, PlayerInventory playerinventory) {
-         this(i, playerinventory, new MerchantWrapper(playerinventory.player));
+     public MerchantMenu(int i, Inventory inventory) {
+         this(i, inventory, new ClientSideMerchant(inventory.player));
      }
 @@ -43,6 +58,7 @@
          this.addSlot(new Slot(this.tradeContainer, 0, 136, 37));
          this.addSlot(new Slot(this.tradeContainer, 1, 162, 37));
-         this.addSlot(new SlotMerchantResult(playerinventory.player, imerchant, this.tradeContainer, 2, 220, 37));
-+        this.player = playerinventory; // CraftBukkit - save player
-         this.addStandardInventorySlots(playerinventory, 108, 84);
+         this.addSlot(new MerchantResultSlot(inventory.player, merchant, this.tradeContainer, 2, 220, 37));
++        this.player = inventory; // CraftBukkit - save player
+         this.addStandardInventorySlots(inventory, 108, 84);
      }
  
 @@ -62,6 +78,7 @@
  
      @Override
-     public boolean stillValid(EntityHuman entityhuman) {
+     public boolean stillValid(Player player) {
 +        if (!checkReachable) return true; // CraftBukkit - checkReachable
-         return this.trader.stillValid(entityhuman);
+         return this.trader.stillValid(player);
      }
  
 @@ -143,7 +160,7 @@
@@ -53,4 +53,4 @@
 +        if (!this.trader.isClientSide() && this.trader instanceof Entity) { // CraftBukkit - SPIGOT-5035
              Entity entity = (Entity) this.trader;
  
-             entity.level().playLocalSound(entity.getX(), entity.getY(), entity.getZ(), this.trader.getNotifyTradeSound(), SoundCategory.NEUTRAL, 1.0F, 1.0F, false);
+             entity.level().playLocalSound(entity.getX(), entity.getY(), entity.getZ(), this.trader.getNotifyTradeSound(), SoundSource.NEUTRAL, 1.0F, 1.0F, false);

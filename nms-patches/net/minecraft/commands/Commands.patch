@@ -1,6 +1,6 @@
---- a/net/minecraft/commands/CommandDispatcher.java
-+++ b/net/minecraft/commands/CommandDispatcher.java
-@@ -156,6 +156,15 @@
+--- a/net/minecraft/commands/Commands.java
++++ b/net/minecraft/commands/Commands.java
+@@ -157,6 +157,15 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
@@ -13,35 +13,35 @@
 +import org.bukkit.event.server.ServerCommandEvent;
 +// CraftBukkit end
 +
- public class CommandDispatcher {
+ public class Commands {
  
      public static final String COMMAND_PREFIX = "/";
-@@ -195,6 +204,7 @@
-     private final com.mojang.brigadier.CommandDispatcher<CommandListenerWrapper> dispatcher = new com.mojang.brigadier.CommandDispatcher();
+@@ -196,6 +205,7 @@
+     private final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher();
  
-     public CommandDispatcher(CommandDispatcher.ServerType commanddispatcher_servertype, CommandBuildContext commandbuildcontext) {
+     public Commands(Commands.CommandSelection commands_commandselection, CommandBuildContext commandbuildcontext) {
 +        this(); // CraftBukkit
-         CommandAdvancement.register(this.dispatcher);
-         CommandAttribute.register(this.dispatcher, commandbuildcontext);
-         CommandExecute.register(this.dispatcher, commandbuildcontext);
-@@ -305,6 +315,11 @@
-             CommandPublish.register(this.dispatcher);
+         AdvancementCommands.register(this.dispatcher);
+         AttributeCommand.register(this.dispatcher, commandbuildcontext);
+         ExecuteCommand.register(this.dispatcher, commandbuildcontext);
+@@ -306,6 +316,11 @@
+             PublishCommand.register(this.dispatcher);
          }
  
 +        // CraftBukkit start
 +    }
 +
-+    public CommandDispatcher() {
++    public Commands() {
 +        // CraftBukkkit end
          this.dispatcher.setConsumer(ExecutionCommandSource.resultConsumer());
      }
  
-@@ -315,9 +330,52 @@
+@@ -316,9 +331,52 @@
          return new ParseResults(commandcontextbuilder1, parseresults.getReader(), parseresults.getExceptions());
      }
  
 +    // CraftBukkit start
-+    public void dispatchServerCommand(CommandListenerWrapper sender, String command) {
++    public void dispatchServerCommand(CommandSourceStack sender, String command) {
 +        Joiner joiner = Joiner.on(" ");
 +        if (command.startsWith("/")) {
 +            command = command.substring(1);
@@ -77,90 +77,90 @@
 +    }
 +    // CraftBukkit end
 +
-     public void performPrefixedCommand(CommandListenerWrapper commandlistenerwrapper, String s) {
+     public void performPrefixedCommand(CommandSourceStack commandsourcestack, String s) {
 +        // CraftBukkit start
-+        this.performPrefixedCommand(commandlistenerwrapper, s, s);
++        this.performPrefixedCommand(commandsourcestack, s, s);
 +    }
 +
-+    public void performPrefixedCommand(CommandListenerWrapper commandlistenerwrapper, String s, String label) {
++    public void performPrefixedCommand(CommandSourceStack commandsourcestack, String s, String label) {
          s = trimOptionalPrefix(s);
--        this.performCommand(this.dispatcher.parse(s, commandlistenerwrapper), s);
-+        this.performCommand(this.dispatcher.parse(s, commandlistenerwrapper), s, label);
+-        this.performCommand(this.dispatcher.parse(s, commandsourcestack), s);
++        this.performCommand(this.dispatcher.parse(s, commandsourcestack), s, label);
 +        // CraftBukkit end
      }
  
      public static String trimOptionalPrefix(String s) {
-@@ -325,12 +383,16 @@
+@@ -326,12 +384,16 @@
      }
  
-     public void performCommand(ParseResults<CommandListenerWrapper> parseresults, String s) {
+     public void performCommand(ParseResults<CommandSourceStack> parseresults, String s) {
 +        this.performCommand(parseresults, s, s);
 +    }
 +
-+    public void performCommand(ParseResults<CommandListenerWrapper> parseresults, String s, String label) { // CraftBukkit
-         CommandListenerWrapper commandlistenerwrapper = (CommandListenerWrapper) parseresults.getContext().getSource();
++    public void performCommand(ParseResults<CommandSourceStack> parseresults, String s, String label) { // CraftBukkit
+         CommandSourceStack commandsourcestack = (CommandSourceStack) parseresults.getContext().getSource();
  
          Profiler.get().push(() -> {
              return "/" + s;
          });
--        ContextChain<CommandListenerWrapper> contextchain = finishParsing(parseresults, s, commandlistenerwrapper);
-+        ContextChain<CommandListenerWrapper> contextchain = finishParsing(parseresults, s, commandlistenerwrapper, label); // CraftBukkit
+-        ContextChain<CommandSourceStack> contextchain = finishParsing(parseresults, s, commandsourcestack);
++        ContextChain<CommandSourceStack> contextchain = finishParsing(parseresults, s, commandsourcestack, label); // CraftBukkit
  
          try {
              if (contextchain != null) {
-@@ -363,7 +425,7 @@
+@@ -364,7 +426,7 @@
  
      }
  
--    private static @Nullable ContextChain<CommandListenerWrapper> finishParsing(ParseResults<CommandListenerWrapper> parseresults, String s, CommandListenerWrapper commandlistenerwrapper) {
-+    private static @Nullable ContextChain<CommandListenerWrapper> finishParsing(ParseResults<CommandListenerWrapper> parseresults, String s, CommandListenerWrapper commandlistenerwrapper, String label) { // CraftBukkit
+-    private static @Nullable ContextChain<CommandSourceStack> finishParsing(ParseResults<CommandSourceStack> parseresults, String s, CommandSourceStack commandsourcestack) {
++    private static @Nullable ContextChain<CommandSourceStack> finishParsing(ParseResults<CommandSourceStack> parseresults, String s, CommandSourceStack commandsourcestack, String label) { // CraftBukkit
          try {
              validateParseResults(parseresults);
              return (ContextChain) ContextChain.tryFlatten(parseresults.getContext().build(s)).orElseThrow(() -> {
-@@ -374,7 +436,7 @@
+@@ -375,7 +437,7 @@
              if (commandsyntaxexception.getInput() != null && commandsyntaxexception.getCursor() >= 0) {
                  int i = Math.min(commandsyntaxexception.getInput().length(), commandsyntaxexception.getCursor());
-                 IChatMutableComponent ichatmutablecomponent = IChatBaseComponent.empty().withStyle(EnumChatFormat.GRAY).withStyle((chatmodifier) -> {
--                    return chatmodifier.withClickEvent(new ChatClickable.SuggestCommand("/" + s));
-+                    return chatmodifier.withClickEvent(new ChatClickable.SuggestCommand("/" + label)); // CraftBukkit
+                 MutableComponent mutablecomponent = Component.empty().withStyle(ChatFormatting.GRAY).withStyle((style) -> {
+-                    return style.withClickEvent(new ClickEvent.SuggestCommand("/" + s));
++                    return style.withClickEvent(new ClickEvent.SuggestCommand("/" + label)); // CraftBukkit
                  });
  
                  if (i > 10) {
-@@ -424,7 +486,7 @@
+@@ -425,7 +487,7 @@
  
                  executioncontext1.close();
              } finally {
--                CommandDispatcher.CURRENT_EXECUTION_CONTEXT.set((Object) null);
-+                CommandDispatcher.CURRENT_EXECUTION_CONTEXT.set(null); // CraftBukkit - decompile error
+-                Commands.CURRENT_EXECUTION_CONTEXT.set((Object) null);
++                Commands.CURRENT_EXECUTION_CONTEXT.set(null); // CraftBukkit - decompile error
              }
          } else {
              consumer.accept(executioncontext);
-@@ -433,11 +495,36 @@
+@@ -434,11 +496,36 @@
      }
  
-     public void sendCommands(EntityPlayer entityplayer) {
--        Map<CommandNode<CommandListenerWrapper>, CommandNode<CommandListenerWrapper>> map = new HashMap();
+     public void sendCommands(ServerPlayer serverplayer) {
+-        Map<CommandNode<CommandSourceStack>, CommandNode<CommandSourceStack>> map = new HashMap();
 +        // CraftBukkit start
 +        // Register Vanilla commands into builtRoot as before
-+        Map<CommandNode<CommandListenerWrapper>, CommandNode<CommandListenerWrapper>> map = new IdentityHashMap<>(); // Use identity to prevent aliasing issues
-+        RootCommandNode<CommandListenerWrapper> vanillaRoot = new RootCommandNode();
++        Map<CommandNode<CommandSourceStack>, CommandNode<CommandSourceStack>> map = new IdentityHashMap<>(); // Use identity to prevent aliasing issues
++        RootCommandNode<CommandSourceStack> vanillaRoot = new RootCommandNode();
 +
-+        RootCommandNode<CommandListenerWrapper> vanilla = entityplayer.server.vanillaCommandDispatcher.getDispatcher().getRoot();
++        RootCommandNode<CommandSourceStack> vanilla = serverplayer.server.vanillaCommandDispatcher.getDispatcher().getRoot();
 +        map.put(vanilla, vanillaRoot);
-+        fillUsableCommands(vanilla, vanillaRoot, entityplayer.createCommandSourceStack(), (Map) map);
++        fillUsableCommands(vanilla, vanillaRoot, serverplayer.createCommandSourceStack(), (Map) map);
 +
 +        // Now build the global commands in a second pass
-         RootCommandNode<CommandListenerWrapper> rootcommandnode = new RootCommandNode();
+         RootCommandNode<CommandSourceStack> rootcommandnode = new RootCommandNode();
  
          map.put(this.dispatcher.getRoot(), rootcommandnode);
-         fillUsableCommands(this.dispatcher.getRoot(), rootcommandnode, entityplayer.createCommandSourceStack(), map);
+         fillUsableCommands(this.dispatcher.getRoot(), rootcommandnode, serverplayer.createCommandSourceStack(), map);
 +
 +        Collection<String> bukkit = new LinkedHashSet<>();
 +        for (CommandNode node : rootcommandnode.getChildren()) {
 +            bukkit.add(node.getName());
 +        }
 +
-+        PlayerCommandSendEvent event = new PlayerCommandSendEvent(entityplayer.getBukkitEntity(), new LinkedHashSet<>(bukkit));
++        PlayerCommandSendEvent event = new PlayerCommandSendEvent(serverplayer.getBukkitEntity(), new LinkedHashSet<>(bukkit));
 +        event.getPlayer().getServer().getPluginManager().callEvent(event);
 +
 +        // Remove labels that were removed during the event
@@ -170,6 +170,6 @@
 +            }
 +        }
 +        // CraftBukkit end
-         entityplayer.connection.send(new PacketPlayOutCommands(rootcommandnode, CommandDispatcher.COMMAND_NODE_INSPECTOR));
+         serverplayer.connection.send(new ClientboundCommandsPacket(rootcommandnode, Commands.COMMAND_NODE_INSPECTOR));
      }
  

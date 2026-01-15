@@ -1,71 +1,71 @@
---- a/net/minecraft/world/level/block/BlockVine.java
-+++ b/net/minecraft/world/level/block/BlockVine.java
+--- a/net/minecraft/world/level/block/VineBlock.java
++++ b/net/minecraft/world/level/block/VineBlock.java
 @@ -23,6 +23,8 @@
- import net.minecraft.world.phys.shapes.VoxelShapes;
+ import net.minecraft.world.phys.shapes.VoxelShape;
  import org.jspecify.annotations.Nullable;
  
 +import org.bukkit.craftbukkit.event.CraftEventFactory; // CraftBukkit
 +
- public class BlockVine extends Block {
+ public class VineBlock extends Block {
  
-     public static final MapCodec<BlockVine> CODEC = simpleCodec(BlockVine::new);
+     public static final MapCodec<VineBlock> CODEC = simpleCodec(VineBlock::new);
 @@ -178,30 +180,34 @@
-                             BlockPosition blockposition3 = blockposition2.relative(enumdirection1);
-                             BlockPosition blockposition4 = blockposition2.relative(enumdirection2);
+                             BlockPos blockpos3 = blockpos2.relative(direction1);
+                             BlockPos blockpos4 = blockpos2.relative(direction2);
  
 +                            // CraftBukkit start - Call BlockSpreadEvent
-+                            BlockPosition source = blockposition;
++                            BlockPos source = blockpos;
 +
-                             if (flag && isAcceptableNeighbour(worldserver, blockposition3, enumdirection1)) {
--                                worldserver.setBlock(blockposition2, (IBlockData) this.defaultBlockState().setValue(getPropertyForFace(enumdirection1), true), 2);
-+                                CraftEventFactory.handleBlockSpreadEvent(worldserver, source, blockposition2, (IBlockData) this.defaultBlockState().setValue(getPropertyForFace(enumdirection1), true), 2);
-                             } else if (flag1 && isAcceptableNeighbour(worldserver, blockposition4, enumdirection2)) {
--                                worldserver.setBlock(blockposition2, (IBlockData) this.defaultBlockState().setValue(getPropertyForFace(enumdirection2), true), 2);
-+                                CraftEventFactory.handleBlockSpreadEvent(worldserver, source, blockposition2, (IBlockData) this.defaultBlockState().setValue(getPropertyForFace(enumdirection2), true), 2);
+                             if (flag && isAcceptableNeighbour(serverlevel, blockpos3, direction1)) {
+-                                serverlevel.setBlock(blockpos2, (BlockState) this.defaultBlockState().setValue(getPropertyForFace(direction1), true), 2);
++                                CraftEventFactory.handleBlockSpreadEvent(serverlevel, source, blockpos2, (BlockState) this.defaultBlockState().setValue(getPropertyForFace(direction1), true), 2);
+                             } else if (flag1 && isAcceptableNeighbour(serverlevel, blockpos4, direction2)) {
+-                                serverlevel.setBlock(blockpos2, (BlockState) this.defaultBlockState().setValue(getPropertyForFace(direction2), true), 2);
++                                CraftEventFactory.handleBlockSpreadEvent(serverlevel, source, blockpos2, (BlockState) this.defaultBlockState().setValue(getPropertyForFace(direction2), true), 2);
                              } else {
-                                 EnumDirection enumdirection3 = enumdirection.getOpposite();
+                                 Direction direction3 = direction.getOpposite();
  
-                                 if (flag && worldserver.isEmptyBlock(blockposition3) && isAcceptableNeighbour(worldserver, blockposition.relative(enumdirection1), enumdirection3)) {
--                                    worldserver.setBlock(blockposition3, (IBlockData) this.defaultBlockState().setValue(getPropertyForFace(enumdirection3), true), 2);
-+                                    CraftEventFactory.handleBlockSpreadEvent(worldserver, source, blockposition3, (IBlockData) this.defaultBlockState().setValue(getPropertyForFace(enumdirection3), true), 2);
-                                 } else if (flag1 && worldserver.isEmptyBlock(blockposition4) && isAcceptableNeighbour(worldserver, blockposition.relative(enumdirection2), enumdirection3)) {
--                                    worldserver.setBlock(blockposition4, (IBlockData) this.defaultBlockState().setValue(getPropertyForFace(enumdirection3), true), 2);
-+                                    CraftEventFactory.handleBlockSpreadEvent(worldserver, source, blockposition4, (IBlockData) this.defaultBlockState().setValue(getPropertyForFace(enumdirection3), true), 2);
-                                 } else if ((double) randomsource.nextFloat() < 0.05D && isAcceptableNeighbour(worldserver, blockposition2.above(), EnumDirection.UP)) {
--                                    worldserver.setBlock(blockposition2, (IBlockData) this.defaultBlockState().setValue(BlockVine.UP, true), 2);
-+                                    CraftEventFactory.handleBlockSpreadEvent(worldserver, source, blockposition2, (IBlockData) this.defaultBlockState().setValue(BlockVine.UP, true), 2);
+                                 if (flag && serverlevel.isEmptyBlock(blockpos3) && isAcceptableNeighbour(serverlevel, blockpos.relative(direction1), direction3)) {
+-                                    serverlevel.setBlock(blockpos3, (BlockState) this.defaultBlockState().setValue(getPropertyForFace(direction3), true), 2);
++                                    CraftEventFactory.handleBlockSpreadEvent(serverlevel, source, blockpos3, (BlockState) this.defaultBlockState().setValue(getPropertyForFace(direction3), true), 2);
+                                 } else if (flag1 && serverlevel.isEmptyBlock(blockpos4) && isAcceptableNeighbour(serverlevel, blockpos.relative(direction2), direction3)) {
+-                                    serverlevel.setBlock(blockpos4, (BlockState) this.defaultBlockState().setValue(getPropertyForFace(direction3), true), 2);
++                                    CraftEventFactory.handleBlockSpreadEvent(serverlevel, source, blockpos4, (BlockState) this.defaultBlockState().setValue(getPropertyForFace(direction3), true), 2);
+                                 } else if ((double) randomsource.nextFloat() < 0.05D && isAcceptableNeighbour(serverlevel, blockpos2.above(), Direction.UP)) {
+-                                    serverlevel.setBlock(blockpos2, (BlockState) this.defaultBlockState().setValue(VineBlock.UP, true), 2);
++                                    CraftEventFactory.handleBlockSpreadEvent(serverlevel, source, blockpos2, (BlockState) this.defaultBlockState().setValue(VineBlock.UP, true), 2);
                                  }
 +                                // CraftBukkit end
                              }
-                         } else if (isAcceptableNeighbour(worldserver, blockposition2, enumdirection)) {
--                            worldserver.setBlock(blockposition, (IBlockData) iblockdata.setValue(getPropertyForFace(enumdirection), true), 2);
-+                            CraftEventFactory.handleBlockGrowEvent(worldserver, blockposition, (IBlockData) iblockdata.setValue(getPropertyForFace(enumdirection), true), 2); // CraftBukkit
+                         } else if (isAcceptableNeighbour(serverlevel, blockpos2, direction)) {
+-                            serverlevel.setBlock(blockpos, (BlockState) blockstate.setValue(getPropertyForFace(direction), true), 2);
++                            CraftEventFactory.handleBlockGrowEvent(serverlevel, blockpos, (BlockState) blockstate.setValue(getPropertyForFace(direction), true), 2); // CraftBukkit
                          }
  
                      }
                  } else {
-                     if (enumdirection == EnumDirection.UP && blockposition.getY() < worldserver.getMaxY()) {
-                         if (this.canSupportAtFace(worldserver, blockposition, enumdirection)) {
--                            worldserver.setBlock(blockposition, (IBlockData) iblockdata.setValue(BlockVine.UP, true), 2);
-+                            CraftEventFactory.handleBlockGrowEvent(worldserver, blockposition, (IBlockData) iblockdata.setValue(BlockVine.UP, true), 2); // CraftBukkit
+                     if (direction == Direction.UP && blockpos.getY() < serverlevel.getMaxY()) {
+                         if (this.canSupportAtFace(serverlevel, blockpos, direction)) {
+-                            serverlevel.setBlock(blockpos, (BlockState) blockstate.setValue(VineBlock.UP, true), 2);
++                            CraftEventFactory.handleBlockGrowEvent(serverlevel, blockpos, (BlockState) blockstate.setValue(VineBlock.UP, true), 2); // CraftBukkit
                              return;
                          }
  
 @@ -219,7 +225,7 @@
                              }
  
-                             if (this.hasHorizontalConnection(iblockdata2)) {
--                                worldserver.setBlock(blockposition1, iblockdata2, 2);
-+                                CraftEventFactory.handleBlockSpreadEvent(worldserver, blockposition, blockposition1, iblockdata2, 2); // CraftBukkit
+                             if (this.hasHorizontalConnection(blockstate2)) {
+-                                serverlevel.setBlock(blockpos1, blockstate2, 2);
++                                CraftEventFactory.handleBlockSpreadEvent(serverlevel, blockpos, blockpos1, blockstate2, 2); // CraftBukkit
                              }
  
                              return;
 @@ -235,7 +241,7 @@
-                             IBlockData iblockdata5 = this.copyRandomFaces(iblockdata, iblockdata4, randomsource);
+                             BlockState blockstate5 = this.copyRandomFaces(blockstate, blockstate4, randomsource);
  
-                             if (iblockdata4 != iblockdata5 && this.hasHorizontalConnection(iblockdata5)) {
--                                worldserver.setBlock(blockposition5, iblockdata5, 2);
-+                                CraftEventFactory.handleBlockSpreadEvent(worldserver, blockposition, blockposition5, iblockdata5, 2); // CraftBukkit
+                             if (blockstate4 != blockstate5 && this.hasHorizontalConnection(blockstate5)) {
+-                                serverlevel.setBlock(blockpos5, blockstate5, 2);
++                                CraftEventFactory.handleBlockSpreadEvent(serverlevel, blockpos, blockpos5, blockstate5, 2); // CraftBukkit
                              }
                          }
                      }

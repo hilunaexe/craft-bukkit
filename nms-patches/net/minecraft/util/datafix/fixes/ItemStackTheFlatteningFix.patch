@@ -1,5 +1,5 @@
---- a/net/minecraft/util/datafix/fixes/DataConverterFlatten.java
-+++ b/net/minecraft/util/datafix/fixes/DataConverterFlatten.java
+--- a/net/minecraft/util/datafix/fixes/ItemStackTheFlatteningFix.java
++++ b/net/minecraft/util/datafix/fixes/ItemStackTheFlatteningFix.java
 @@ -376,7 +376,7 @@
                      Typed<?> typed2 = typed.getOrCreateTyped(opticfinder1);
                      Dynamic<?> dynamic1 = (Dynamic) typed2.get(DSL.remainderFinder());

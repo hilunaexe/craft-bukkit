@@ -1,7 +1,7 @@
---- a/net/minecraft/world/level/block/BlockSoil.java
-+++ b/net/minecraft/world/level/block/BlockSoil.java
+--- a/net/minecraft/world/level/block/FarmBlock.java
++++ b/net/minecraft/world/level/block/FarmBlock.java
 @@ -28,6 +28,11 @@
- import net.minecraft.world.phys.shapes.VoxelShapeCollision;
+ import net.minecraft.world.phys.shapes.VoxelShape;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
@@ -9,61 +9,61 @@
 +import org.bukkit.craftbukkit.event.CraftEventFactory;
 +// CraftBukkit end
 +
- public class BlockSoil extends Block {
+ public class FarmBlock extends Block {
  
-     public static final MapCodec<BlockSoil> CODEC = simpleCodec(BlockSoil::new);
+     public static final MapCodec<FarmBlock> CODEC = simpleCodec(FarmBlock::new);
 @@ -90,28 +95,51 @@
  
-         if (!isNearWater(worldserver, blockposition) && !worldserver.isRainingAt(blockposition.above())) {
+         if (!isNearWater(serverlevel, blockpos) && !serverlevel.isRainingAt(blockpos.above())) {
              if (i > 0) {
--                worldserver.setBlock(blockposition, (IBlockData) iblockdata.setValue(BlockSoil.MOISTURE, i - 1), 2);
-+                org.bukkit.craftbukkit.event.CraftEventFactory.handleMoistureChangeEvent(worldserver, blockposition, (IBlockData) iblockdata.setValue(BlockSoil.MOISTURE, i - 1), 2); // CraftBukkit
-             } else if (!shouldMaintainFarmland(worldserver, blockposition)) {
-                 turnToDirt((Entity) null, iblockdata, worldserver, blockposition);
+-                serverlevel.setBlock(blockpos, (BlockState) blockstate.setValue(FarmBlock.MOISTURE, i - 1), 2);
++                org.bukkit.craftbukkit.event.CraftEventFactory.handleMoistureChangeEvent(serverlevel, blockpos, (BlockState) blockstate.setValue(FarmBlock.MOISTURE, i - 1), 2); // CraftBukkit
+             } else if (!shouldMaintainFarmland(serverlevel, blockpos)) {
+                 turnToDirt((Entity) null, blockstate, serverlevel, blockpos);
              }
          } else if (i < 7) {
--            worldserver.setBlock(blockposition, (IBlockData) iblockdata.setValue(BlockSoil.MOISTURE, 7), 2);
-+            org.bukkit.craftbukkit.event.CraftEventFactory.handleMoistureChangeEvent(worldserver, blockposition, (IBlockData) iblockdata.setValue(BlockSoil.MOISTURE, 7), 2); // CraftBukkit
+-            serverlevel.setBlock(blockpos, (BlockState) blockstate.setValue(FarmBlock.MOISTURE, 7), 2);
++            org.bukkit.craftbukkit.event.CraftEventFactory.handleMoistureChangeEvent(serverlevel, blockpos, (BlockState) blockstate.setValue(FarmBlock.MOISTURE, 7), 2); // CraftBukkit
          }
  
      }
  
      @Override
-     public void fallOn(World world, IBlockData iblockdata, BlockPosition blockposition, Entity entity, double d0) {
-+        super.fallOn(world, iblockdata, blockposition, entity, d0); // CraftBukkit - moved here as game rules / events shouldn't affect fall damage.
-         if (world instanceof WorldServer worldserver) {
-             if ((double) world.random.nextFloat() < d0 - 0.5D && entity instanceof EntityLiving && (entity instanceof EntityHuman || (Boolean) worldserver.getGameRules().get(GameRules.MOB_GRIEFING)) && entity.getBbWidth() * entity.getBbWidth() * entity.getBbHeight() > 0.512F) {
+     public void fallOn(Level level, BlockState blockstate, BlockPos blockpos, Entity entity, double d0) {
++        super.fallOn(level, blockstate, blockpos, entity, d0); // CraftBukkit - moved here as game rules / events shouldn't affect fall damage.
+         if (level instanceof ServerLevel serverlevel) {
+             if ((double) level.random.nextFloat() < d0 - 0.5D && entity instanceof LivingEntity && (entity instanceof Player || (Boolean) serverlevel.getGameRules().get(GameRules.MOB_GRIEFING)) && entity.getBbWidth() * entity.getBbWidth() * entity.getBbHeight() > 0.512F) {
 +                // CraftBukkit start - Interact soil
 +                org.bukkit.event.Cancellable cancellable;
-+                if (entity instanceof EntityHuman) {
-+                    cancellable = CraftEventFactory.callPlayerInteractEvent((EntityHuman) entity, org.bukkit.event.block.Action.PHYSICAL, blockposition, null, null, null);
++                if (entity instanceof Player) {
++                    cancellable = CraftEventFactory.callPlayerInteractEvent((Player) entity, org.bukkit.event.block.Action.PHYSICAL, blockpos, null, null, null);
 +                } else {
-+                    cancellable = new EntityInteractEvent(entity.getBukkitEntity(), world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ()));
-+                    world.getCraftServer().getPluginManager().callEvent((EntityInteractEvent) cancellable);
++                    cancellable = new EntityInteractEvent(entity.getBukkitEntity(), level.getWorld().getBlockAt(blockpos.getX(), blockpos.getY(), blockpos.getZ()));
++                    level.getCraftServer().getPluginManager().callEvent((EntityInteractEvent) cancellable);
 +                }
 +
 +                if (cancellable.isCancelled()) {
 +                    return;
 +                }
 +
-+                if (!CraftEventFactory.callEntityChangeBlockEvent(entity, blockposition, Blocks.DIRT.defaultBlockState())) {
++                if (!CraftEventFactory.callEntityChangeBlockEvent(entity, blockpos, Blocks.DIRT.defaultBlockState())) {
 +                    return;
 +                }
 +                // CraftBukkit end
-                 turnToDirt(entity, iblockdata, world, blockposition);
+                 turnToDirt(entity, blockstate, level, blockpos);
              }
          }
  
--        super.fallOn(world, iblockdata, blockposition, entity, d0);
+-        super.fallOn(level, blockstate, blockpos, entity, d0);
 +        // super.fallOn(world, iblockdata, blockposition, entity, d0); // CraftBukkit - moved up
      }
  
-     public static void turnToDirt(@Nullable Entity entity, IBlockData iblockdata, World world, BlockPosition blockposition) {
+     public static void turnToDirt(@Nullable Entity entity, BlockState blockstate, Level level, BlockPos blockpos) {
 +        // CraftBukkit start
-+        if (CraftEventFactory.callBlockFadeEvent(world, blockposition, Blocks.DIRT.defaultBlockState()).isCancelled()) {
++        if (CraftEventFactory.callBlockFadeEvent(level, blockpos, Blocks.DIRT.defaultBlockState()).isCancelled()) {
 +            return;
 +        }
 +        // CraftBukkit end
-         IBlockData iblockdata1 = pushEntitiesUp(iblockdata, Blocks.DIRT.defaultBlockState(), world, blockposition);
+         BlockState blockstate1 = pushEntitiesUp(blockstate, Blocks.DIRT.defaultBlockState(), level, blockpos);
  
-         world.setBlockAndUpdate(blockposition, iblockdata1);
+         level.setBlockAndUpdate(blockpos, blockstate1);

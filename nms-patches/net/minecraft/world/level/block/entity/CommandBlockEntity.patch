@@ -1,13 +1,13 @@
---- a/net/minecraft/world/level/block/entity/TileEntityCommand.java
-+++ b/net/minecraft/world/level/block/entity/TileEntityCommand.java
+--- a/net/minecraft/world/level/block/entity/CommandBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/CommandBlockEntity.java
 @@ -30,6 +30,13 @@
      private boolean auto = false;
      private boolean conditionMet = false;
-     private final CommandBlockListenerAbstract commandBlock = new CommandBlockListenerAbstract() {
+     private final BaseCommandBlock commandBlock = new BaseCommandBlock() {
 +        // CraftBukkit start
 +        @Override
-+        public org.bukkit.command.CommandSender getBukkitSender(CommandListenerWrapper wrapper) {
-+            return new org.bukkit.craftbukkit.command.CraftBlockCommandSender(wrapper, TileEntityCommand.this);
++        public org.bukkit.command.CommandSender getBukkitSender(CommandSourceStack wrapper) {
++            return new org.bukkit.craftbukkit.command.CraftBlockCommandSender(wrapper, CommandBlockEntity.this);
 +        }
 +        // CraftBukkit end
 +

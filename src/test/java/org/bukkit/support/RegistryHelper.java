@@ -4,77 +4,77 @@ import com.google.common.util.concurrent.MoreExecutors;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.SharedConstants;
-import net.minecraft.commands.CommandDispatcher;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.IRegistry;
-import net.minecraft.core.IRegistryCustom;
 import net.minecraft.core.LayeredRegistryAccess;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.RegistryDataLoader;
-import net.minecraft.server.DataPackResources;
-import net.minecraft.server.DispenserRegistry;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.server.RegistryLayer;
-import net.minecraft.server.packs.EnumResourcePackType;
-import net.minecraft.server.packs.repository.ResourcePackLoader;
-import net.minecraft.server.packs.repository.ResourcePackRepository;
-import net.minecraft.server.packs.repository.ResourcePackSourceVanilla;
-import net.minecraft.server.packs.resources.IResourceManager;
+import net.minecraft.server.ReloadableServerResources;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.server.packs.repository.ServerPacksSource;
+import net.minecraft.server.packs.resources.MultiPackResourceManager;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.permissions.PermissionSet;
-import net.minecraft.tags.TagDataPack;
+import net.minecraft.tags.TagLoader;
 import net.minecraft.world.flag.FeatureFlagSet;
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
 
 public final class RegistryHelper {
 
-    private static DataPackResources dataPack;
-    private static IRegistryCustom.Dimension registry;
+    private static ReloadableServerResources dataPack;
+    private static RegistryAccess.Frozen registry;
 
     private RegistryHelper() {
     }
 
-    public static DataPackResources getDataPack() {
+    public static ReloadableServerResources getDataPack() {
         if (dataPack == null) {
             throwError("dataPack");
         }
         return dataPack;
     }
 
-    public static IRegistryCustom.Dimension getRegistry() {
+    public static RegistryAccess.Frozen getRegistry() {
         if (registry == null) {
             throwError("registry");
         }
         return registry;
     }
 
-    public static IRegistryCustom.Dimension createRegistry(FeatureFlagSet featureFlagSet) {
-        ResourceManager ireloadableresourcemanager = createResourceManager(featureFlagSet);
+    public static RegistryAccess.Frozen createRegistry(FeatureFlagSet featureFlagSet) {
+        MultiPackResourceManager resourceManager = createResourceManager(featureFlagSet);
         // add tags and loot tables for unit tests
         LayeredRegistryAccess<RegistryLayer> layeredregistryaccess = RegistryLayer.createRegistryAccess();
-        List<IRegistry.a<?>> list = TagDataPack.loadTagsForExistingRegistries(ireloadableresourcemanager, layeredregistryaccess.getLayer(RegistryLayer.STATIC));
-        IRegistryCustom.Dimension iregistrycustom_dimension = layeredregistryaccess.getAccessForLoading(RegistryLayer.WORLDGEN);
-        List<HolderLookup.b<?>> list1 = TagDataPack.buildUpdatedLookups(iregistrycustom_dimension, list);
-        IRegistryCustom.Dimension iregistrycustom_dimension1 = RegistryDataLoader.load((IResourceManager) ireloadableresourcemanager, list1, RegistryDataLoader.WORLDGEN_REGISTRIES);
-        LayeredRegistryAccess<RegistryLayer> layers = layeredregistryaccess.replaceFrom(RegistryLayer.WORLDGEN, iregistrycustom_dimension1);
+        List<Registry.PendingTags<?>> list = TagLoader.loadTagsForExistingRegistries(resourceManager, layeredregistryaccess.getLayer(RegistryLayer.STATIC));
+        RegistryAccess.Frozen registryaccess_frozen = layeredregistryaccess.getAccessForLoading(RegistryLayer.WORLDGEN);
+        List<HolderLookup.RegistryLookup<?>> list1 = TagLoader.buildUpdatedLookups(registryaccess_frozen, list);
+        RegistryAccess.Frozen registryaccess_frozen1 = RegistryDataLoader.load((ResourceManager) resourceManager, list1, RegistryDataLoader.WORLDGEN_REGISTRIES);
+        LayeredRegistryAccess<RegistryLayer> layers = layeredregistryaccess.replaceFrom(RegistryLayer.WORLDGEN, registryaccess_frozen1);
 
         return layers.compositeAccess().freeze();
     }
 
     public static void setup(FeatureFlagSet featureFlagSet) {
         SharedConstants.tryDetectVersion();
-        DispenserRegistry.bootStrap();
+        Bootstrap.bootStrap();
 
-        ResourceManager ireloadableresourcemanager = createResourceManager(featureFlagSet);
+        MultiPackResourceManager multipackresourcemanager = createResourceManager(featureFlagSet);
         // add tags and loot tables for unit tests
         LayeredRegistryAccess<RegistryLayer> layeredregistryaccess = RegistryLayer.createRegistryAccess();
-        List<IRegistry.a<?>> list = TagDataPack.loadTagsForExistingRegistries(ireloadableresourcemanager, layeredregistryaccess.getLayer(RegistryLayer.STATIC));
-        IRegistryCustom.Dimension iregistrycustom_dimension = layeredregistryaccess.getAccessForLoading(RegistryLayer.WORLDGEN);
-        List<HolderLookup.b<?>> list1 = TagDataPack.buildUpdatedLookups(iregistrycustom_dimension, list);
-        IRegistryCustom.Dimension iregistrycustom_dimension1 = RegistryDataLoader.load((IResourceManager) ireloadableresourcemanager, list1, RegistryDataLoader.WORLDGEN_REGISTRIES);
-        LayeredRegistryAccess<RegistryLayer> layers = layeredregistryaccess.replaceFrom(RegistryLayer.WORLDGEN, iregistrycustom_dimension1);
+        List<Registry.PendingTags<?>> list = TagLoader.loadTagsForExistingRegistries(multipackresourcemanager, layeredregistryaccess.getLayer(RegistryLayer.STATIC));
+        RegistryAccess.Frozen registryaccess_frozen = layeredregistryaccess.getAccessForLoading(RegistryLayer.WORLDGEN);
+        List<HolderLookup.RegistryLookup<?>> list1 = TagLoader.buildUpdatedLookups(registryaccess_frozen, list);
+        RegistryAccess.Frozen registryaccess_frozen1 = RegistryDataLoader.load((ResourceManager) multipackresourcemanager, list1, RegistryDataLoader.WORLDGEN_REGISTRIES);
+        LayeredRegistryAccess<RegistryLayer> layers = layeredregistryaccess.replaceFrom(RegistryLayer.WORLDGEN, registryaccess_frozen1);
         registry = layers.compositeAccess().freeze();
         // Register vanilla pack
-        dataPack = DataPackResources.loadResources(ireloadableresourcemanager, layers, list, featureFlagSet, CommandDispatcher.ServerType.DEDICATED, PermissionSet.NO_PERMISSIONS, MoreExecutors.directExecutor(), MoreExecutors.directExecutor()).join();
+        dataPack = ReloadableServerResources.loadResources(multipackresourcemanager, layers, list, featureFlagSet, Commands.CommandSelection.DEDICATED, PermissionSet.NO_PERMISSIONS, MoreExecutors.directExecutor(), MoreExecutors.directExecutor()).join();
         // Bind tags
         dataPack.updateStaticRegistryTags();
     }
@@ -93,12 +93,12 @@ public final class RegistryHelper {
         return theClass;
     }
 
-    private static ResourceManager createResourceManager(FeatureFlagSet featureFlagSet) {
+    private static MultiPackResourceManager createResourceManager(FeatureFlagSet featureFlagSet) {
         // Populate available packs
-        ResourcePackRepository resourceRepository = ResourcePackSourceVanilla.createVanillaTrustedRepository();
+        PackRepository resourceRepository = ServerPacksSource.createVanillaTrustedRepository();
         resourceRepository.reload();
         // Set up resource manager
-        return new ResourceManager(EnumResourcePackType.SERVER_DATA, resourceRepository.getAvailablePacks().stream().filter(pack -> pack.getRequestedFeatures().isSubsetOf(featureFlagSet)).map(ResourcePackLoader::open).toList());
+        return new MultiPackResourceManager(PackType.SERVER_DATA, resourceRepository.getAvailablePacks().stream().filter(pack -> pack.getRequestedFeatures().isSubsetOf(featureFlagSet)).map(Pack::open).toList());
     }
 
     private static void throwError(String field) {

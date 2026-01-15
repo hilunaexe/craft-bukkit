@@ -1,5 +1,5 @@
---- a/net/minecraft/world/level/block/BlockWitherSkull.java
-+++ b/net/minecraft/world/level/block/BlockWitherSkull.java
+--- a/net/minecraft/world/level/block/WitherSkullBlock.java
++++ b/net/minecraft/world/level/block/WitherSkullBlock.java
 @@ -24,6 +24,10 @@
  import net.minecraft.world.level.block.state.predicate.BlockStatePredicate;
  import org.jspecify.annotations.Nullable;
@@ -8,41 +8,41 @@
 +import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 +// CraftBukkit end
 +
- public class BlockWitherSkull extends BlockSkull {
+ public class WitherSkullBlock extends SkullBlock {
  
-     public static final MapCodec<BlockWitherSkull> CODEC = simpleCodec(BlockWitherSkull::new);
+     public static final MapCodec<WitherSkullBlock> CODEC = simpleCodec(WitherSkullBlock::new);
 @@ -54,6 +58,7 @@
      }
  
-     public static void checkSpawn(World world, BlockPosition blockposition, TileEntitySkull tileentityskull) {
-+        if (world.captureBlockStates) return; // CraftBukkit
-         if (!world.isClientSide()) {
-             IBlockData iblockdata = tileentityskull.getBlockState();
-             boolean flag = iblockdata.is(Blocks.WITHER_SKELETON_SKULL) || iblockdata.is(Blocks.WITHER_SKELETON_WALL_SKULL);
+     public static void checkSpawn(Level level, BlockPos blockpos, SkullBlockEntity skullblockentity) {
++        if (level.captureBlockStates) return; // CraftBukkit
+         if (!level.isClientSide()) {
+             BlockState blockstate = skullblockentity.getBlockState();
+             boolean flag = blockstate.is(Blocks.WITHER_SKELETON_SKULL) || blockstate.is(Blocks.WITHER_SKELETON_WALL_SKULL);
 @@ -65,18 +70,24 @@
-                     EntityWither entitywither = EntityTypes.WITHER.create(world, EntitySpawnReason.TRIGGERED);
+                     WitherBoss witherboss = EntityType.WITHER.create(level, EntitySpawnReason.TRIGGERED);
  
-                     if (entitywither != null) {
--                        BlockPumpkinCarved.clearPatternBlocks(world, shapedetector_shapedetectorcollection);
-+                        // BlockPumpkinCarved.clearPatternBlocks(world, shapedetector_shapedetectorcollection); // CraftBukkit - move down
-                         BlockPosition blockposition1 = shapedetector_shapedetectorcollection.getBlock(1, 2, 0).getPos();
+                     if (witherboss != null) {
+-                        CarvedPumpkinBlock.clearPatternBlocks(level, blockpattern_blockpatternmatch);
++                        // CarvedPumpkinBlock.clearPatternBlocks(level, blockpattern_blockpatternmatch); // CraftBukkit - move down
+                         BlockPos blockpos1 = blockpattern_blockpatternmatch.getBlock(1, 2, 0).getPos();
  
-                         entitywither.snapTo((double) blockposition1.getX() + 0.5D, (double) blockposition1.getY() + 0.55D, (double) blockposition1.getZ() + 0.5D, shapedetector_shapedetectorcollection.getForwards().getAxis() == EnumDirection.EnumAxis.X ? 0.0F : 90.0F, 0.0F);
-                         entitywither.yBodyRot = shapedetector_shapedetectorcollection.getForwards().getAxis() == EnumDirection.EnumAxis.X ? 0.0F : 90.0F;
-                         entitywither.makeInvulnerable();
+                         witherboss.snapTo((double) blockpos1.getX() + 0.5D, (double) blockpos1.getY() + 0.55D, (double) blockpos1.getZ() + 0.5D, blockpattern_blockpatternmatch.getForwards().getAxis() == Direction.Axis.X ? 0.0F : 90.0F, 0.0F);
+                         witherboss.yBodyRot = blockpattern_blockpatternmatch.getForwards().getAxis() == Direction.Axis.X ? 0.0F : 90.0F;
+                         witherboss.makeInvulnerable();
 +                        // CraftBukkit start
-+                        if (!world.addFreshEntity(entitywither, SpawnReason.BUILD_WITHER)) {
++                        if (!level.addFreshEntity(witherboss, SpawnReason.BUILD_WITHER)) {
 +                            return;
 +                        }
-+                        BlockPumpkinCarved.clearPatternBlocks(world, shapedetector_shapedetectorcollection); // CraftBukkit - from above
++                        CarvedPumpkinBlock.clearPatternBlocks(level, blockpattern_blockpatternmatch); // CraftBukkit - from above
 +                        // CraftBukkit end
  
-                         for (EntityPlayer entityplayer : world.getEntitiesOfClass(EntityPlayer.class, entitywither.getBoundingBox().inflate(50.0D))) {
-                             CriterionTriggers.SUMMONED_ENTITY.trigger(entityplayer, entitywither);
+                         for (ServerPlayer serverplayer : level.getEntitiesOfClass(ServerPlayer.class, witherboss.getBoundingBox().inflate(50.0D))) {
+                             CriteriaTriggers.SUMMONED_ENTITY.trigger(serverplayer, witherboss);
                          }
  
--                        world.addFreshEntity(entitywither);
-+                        // world.addFreshEntity(entitywither); // CraftBukkit - moved up
-                         BlockPumpkinCarved.updatePatternBlocks(world, shapedetector_shapedetectorcollection);
+-                        level.addFreshEntity(witherboss);
++                        // level.addFreshEntity(witherboss); // CraftBukkit - moved up
+                         CarvedPumpkinBlock.updatePatternBlocks(level, blockpattern_blockpatternmatch);
                      }
  

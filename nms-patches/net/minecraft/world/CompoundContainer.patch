@@ -1,7 +1,7 @@
---- a/net/minecraft/world/InventoryLargeChest.java
-+++ b/net/minecraft/world/InventoryLargeChest.java
+--- a/net/minecraft/world/CompoundContainer.java
++++ b/net/minecraft/world/CompoundContainer.java
 @@ -4,11 +4,62 @@
- import net.minecraft.world.entity.player.EntityHuman;
+ import net.minecraft.world.entity.player.Player;
  import net.minecraft.world.item.ItemStack;
  
 +// CraftBukkit start
@@ -13,10 +13,10 @@
 +import org.bukkit.entity.HumanEntity;
 +// CraftBukkit end
 +
- public class InventoryLargeChest implements IInventory {
+ public class CompoundContainer implements Container {
  
-     public final IInventory container1;
-     public final IInventory container2;
+     public final Container container1;
+     public final Container container2;
  
 +    // CraftBukkit start - add fields and methods
 +    public List<HumanEntity> transaction = new java.util.ArrayList<HumanEntity>();
@@ -60,9 +60,9 @@
 +    }
 +    // CraftBukkit end
 +
-     public InventoryLargeChest(IInventory iinventory, IInventory iinventory1) {
-         this.container1 = iinventory;
-         this.container2 = iinventory1;
+     public CompoundContainer(Container container, Container container1) {
+         this.container1 = container;
+         this.container2 = container1;
 @@ -55,7 +106,7 @@
  
      @Override

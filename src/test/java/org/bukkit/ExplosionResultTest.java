@@ -10,14 +10,14 @@ public class ExplosionResultTest {
     @Test
     public void testMatchingEnum() {
         for (ExplosionResult result : ExplosionResult.values()) {
-            assertNotNull(Explosion.Effect.valueOf(result.name()), "No NMS enum for Bukkit result " + result);
+            assertNotNull(Explosion.BlockInteraction.valueOf(result.name()), "No NMS enum for Bukkit result " + result);
         }
     }
 
     @Test
     public void testToBukkit() {
-        for (Explosion.Effect effect : Explosion.Effect.values()) {
-            assertNotNull(CraftExplosionResult.toBukkit(effect), "No Bukkit enum for NMS explosion effect " + effect);
+        for (Explosion.BlockInteraction blockinteraction : Explosion.BlockInteraction.values()) {
+            assertNotNull(CraftExplosionResult.toBukkit(blockinteraction), "No Bukkit enum for NMS explosion effect " + blockinteraction);
         }
     }
 }

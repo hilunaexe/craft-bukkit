@@ -1,21 +1,21 @@
---- a/net/minecraft/world/level/block/BlockPressurePlateBinary.java
-+++ b/net/minecraft/world/level/block/BlockPressurePlateBinary.java
+--- a/net/minecraft/world/level/block/PressurePlateBlock.java
++++ b/net/minecraft/world/level/block/PressurePlateBlock.java
 @@ -13,6 +13,11 @@
- import net.minecraft.world.level.block.state.properties.BlockSetType;
- import net.minecraft.world.level.block.state.properties.BlockStateBoolean;
+ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+ import net.minecraft.world.level.block.state.properties.BooleanProperty;
  
 +// CraftBukkit start
-+import net.minecraft.world.entity.player.EntityHuman;
++import net.minecraft.world.entity.player.Player;
 +import org.bukkit.event.entity.EntityInteractEvent;
 +// CraftBukkit end
 +
- public class BlockPressurePlateBinary extends BlockPressurePlateAbstract {
+ public class PressurePlateBlock extends BasePressurePlateBlock {
  
-     public static final MapCodec<BlockPressurePlateBinary> CODEC = RecordCodecBuilder.mapCodec((instance) -> {
+     public static final MapCodec<PressurePlateBlock> CODEC = RecordCodecBuilder.mapCodec((instance) -> {
 @@ -44,7 +49,7 @@
  
      @Override
-     protected int getSignalStrength(World world, BlockPosition blockposition) {
+     protected int getSignalStrength(Level level, BlockPos blockpos) {
 -        Class oclass;
 +        Class<? extends Entity> oclass; // CraftBukkit
  
@@ -25,18 +25,18 @@
  
          Class<? extends Entity> oclass1 = oclass;
  
--        return getEntityCount(world, BlockPressurePlateBinary.TOUCH_AABB.move(blockposition), oclass1) > 0 ? 15 : 0;
+-        return getEntityCount(level, PressurePlateBlock.TOUCH_AABB.move(blockpos), oclass1) > 0 ? 15 : 0;
 +        // CraftBukkit start - Call interact event when turning on a pressure plate
-+        for (Entity entity : getEntities(world, BlockPressurePlateBinary.TOUCH_AABB.move(blockposition), oclass)) {
-+            if (this.getSignalForState(world.getBlockState(blockposition)) == 0) {
-+                org.bukkit.World bworld = world.getWorld();
-+                org.bukkit.plugin.PluginManager manager = world.getCraftServer().getPluginManager();
++        for (Entity entity : getEntities(level, PressurePlateBlock.TOUCH_AABB.move(blockpos), oclass)) {
++            if (this.getSignalForState(level.getBlockState(blockpos)) == 0) {
++                org.bukkit.World bworld = level.getWorld();
++                org.bukkit.plugin.PluginManager manager = level.getCraftServer().getPluginManager();
 +                org.bukkit.event.Cancellable cancellable;
 +
-+                if (entity instanceof EntityHuman) {
-+                    cancellable = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent((EntityHuman) entity, org.bukkit.event.block.Action.PHYSICAL, blockposition, null, null, null);
++                if (entity instanceof Player) {
++                    cancellable = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent((Player) entity, org.bukkit.event.block.Action.PHYSICAL, blockpos, null, null, null);
 +                } else {
-+                    cancellable = new EntityInteractEvent(entity.getBukkitEntity(), bworld.getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ()));
++                    cancellable = new EntityInteractEvent(entity.getBukkitEntity(), bworld.getBlockAt(blockpos.getX(), blockpos.getY(), blockpos.getZ()));
 +                    manager.callEvent((EntityInteractEvent) cancellable);
 +                }
 +

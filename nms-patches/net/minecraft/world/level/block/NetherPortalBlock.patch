@@ -1,11 +1,11 @@
---- a/net/minecraft/world/level/block/BlockPortal.java
-+++ b/net/minecraft/world/level/block/BlockPortal.java
+--- a/net/minecraft/world/level/block/NetherPortalBlock.java
++++ b/net/minecraft/world/level/block/NetherPortalBlock.java
 @@ -43,6 +43,15 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
 +// CraftBukkit start
-+import net.minecraft.world.level.dimension.WorldDimension;
++import net.minecraft.world.level.dimension.LevelStem;
 +import org.bukkit.craftbukkit.CraftWorld;
 +import org.bukkit.craftbukkit.event.CraftPortalEvent;
 +import org.bukkit.craftbukkit.util.CraftLocation;
@@ -13,102 +13,102 @@
 +import org.bukkit.event.player.PlayerTeleportEvent;
 +// CraftBukkit end
 +
- public class BlockPortal extends Block implements Portal {
+ public class NetherPortalBlock extends Block implements Portal {
  
      private static final Logger LOGGER = LogUtils.getLogger();
 @@ -73,7 +82,8 @@
              }
  
-             if (worldserver.getBlockState(blockposition).isValidSpawn(worldserver, blockposition, EntityTypes.ZOMBIFIED_PIGLIN)) {
--                Entity entity = EntityTypes.ZOMBIFIED_PIGLIN.spawn(worldserver, blockposition.above(), EntitySpawnReason.STRUCTURE);
+             if (serverlevel.getBlockState(blockpos).isValidSpawn(serverlevel, blockpos, EntityType.ZOMBIFIED_PIGLIN)) {
+-                Entity entity = EntityType.ZOMBIFIED_PIGLIN.spawn(serverlevel, blockpos.above(), EntitySpawnReason.STRUCTURE);
 +                // CraftBukkit - set spawn reason to NETHER_PORTAL
-+                Entity entity = EntityTypes.ZOMBIFIED_PIGLIN.spawn(worldserver, blockposition.above(), EntitySpawnReason.STRUCTURE, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NETHER_PORTAL);
++                Entity entity = EntityType.ZOMBIFIED_PIGLIN.spawn(serverlevel, blockpos.above(), EntitySpawnReason.STRUCTURE, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NETHER_PORTAL);
  
                  if (entity != null) {
                      entity.setPortalCooldown();
 @@ -100,6 +110,10 @@
      @Override
-     protected void entityInside(IBlockData iblockdata, World world, BlockPosition blockposition, Entity entity, InsideBlockEffectApplier insideblockeffectapplier, boolean flag) {
+     protected void entityInside(BlockState blockstate, Level level, BlockPos blockpos, Entity entity, InsideBlockEffectApplier insideblockeffectapplier, boolean flag) {
          if (entity.canUsePortal(false)) {
 +            // CraftBukkit start - Entity in portal
-+            EntityPortalEnterEvent event = new EntityPortalEnterEvent(entity.getBukkitEntity(), new org.bukkit.Location(world.getWorld(), blockposition.getX(), blockposition.getY(), blockposition.getZ()));
-+            world.getCraftServer().getPluginManager().callEvent(event);
++            EntityPortalEnterEvent event = new EntityPortalEnterEvent(entity.getBukkitEntity(), new org.bukkit.Location(level.getWorld(), blockpos.getX(), blockpos.getY(), blockpos.getZ()));
++            level.getCraftServer().getPluginManager().callEvent(event);
 +            // CraftBukkit end
-             entity.setAsInsidePortal(this, blockposition);
+             entity.setAsInsidePortal(this, blockpos);
          }
  
 @@ -116,23 +130,33 @@
  
      @Override
-     public @Nullable TeleportTransition getPortalDestination(WorldServer worldserver, Entity entity, BlockPosition blockposition) {
--        ResourceKey<World> resourcekey = worldserver.dimension() == World.NETHER ? World.OVERWORLD : World.NETHER;
+     public @Nullable TeleportTransition getPortalDestination(ServerLevel serverlevel, Entity entity, BlockPos blockpos) {
+-        ResourceKey<Level> resourcekey = serverlevel.dimension() == Level.NETHER ? Level.OVERWORLD : Level.NETHER;
 +        // CraftBukkit start
-+        ResourceKey<World> resourcekey = worldserver.getTypeKey() == WorldDimension.NETHER ? World.OVERWORLD : World.NETHER;
-         WorldServer worldserver1 = worldserver.getServer().getLevel(resourcekey);
++        ResourceKey<Level> resourcekey = serverlevel.getTypeKey() == LevelStem.NETHER ? Level.OVERWORLD : Level.NETHER;
+         ServerLevel serverlevel1 = serverlevel.getServer().getLevel(resourcekey);
  
-         if (worldserver1 == null) {
+         if (serverlevel1 == null) {
 -            return null;
 +            return new TeleportTransition(PlayerTeleportEvent.TeleportCause.NETHER_PORTAL); // always fire event in case plugins wish to change it
          } else {
--            boolean flag = worldserver1.dimension() == World.NETHER;
-+            boolean flag = worldserver1.getTypeKey() == WorldDimension.NETHER;
+-            boolean flag = serverlevel1.dimension() == Level.NETHER;
++            boolean flag = serverlevel1.getTypeKey() == LevelStem.NETHER;
 +            // CraftBukkit end
-             WorldBorder worldborder = worldserver1.getWorldBorder();
-             double d0 = DimensionManager.getTeleportationScale(worldserver.dimensionType(), worldserver1.dimensionType());
-             BlockPosition blockposition1 = worldborder.clampToBounds(entity.getX() * d0, entity.getY(), entity.getZ() * d0);
+             WorldBorder worldborder = serverlevel1.getWorldBorder();
+             double d0 = DimensionType.getTeleportationScale(serverlevel.dimensionType(), serverlevel1.dimensionType());
+             BlockPos blockpos1 = worldborder.clampToBounds(entity.getX() * d0, entity.getY(), entity.getZ() * d0);
 +            // CraftBukkit start
-+            CraftPortalEvent event = entity.callPortalEvent(entity, CraftLocation.toBukkit(blockposition1, worldserver1.getWorld()), PlayerTeleportEvent.TeleportCause.NETHER_PORTAL, flag ? 16 : 128, 16);
++            CraftPortalEvent event = entity.callPortalEvent(entity, CraftLocation.toBukkit(blockpos1, serverlevel1.getWorld()), PlayerTeleportEvent.TeleportCause.NETHER_PORTAL, flag ? 16 : 128, 16);
 +            if (event == null) {
 +                return null;
 +            }
-+            worldserver1 = ((CraftWorld) event.getTo().getWorld()).getHandle();
-+            worldborder = worldserver1.getWorldBorder();
-+            blockposition1 = worldborder.clampToBounds(event.getTo().getX(), event.getTo().getY(), event.getTo().getZ());
++            serverlevel1 = ((CraftWorld) event.getTo().getWorld()).getHandle();
++            worldborder = serverlevel1.getWorldBorder();
++            blockpos1 = worldborder.clampToBounds(event.getTo().getX(), event.getTo().getY(), event.getTo().getZ());
  
--            return this.getExitPortal(worldserver1, entity, blockposition, blockposition1, flag, worldborder);
-+            return this.getExitPortal(worldserver1, entity, blockposition, blockposition1, flag, worldborder, event.getSearchRadius(), event.getCanCreatePortal(), event.getCreationRadius());
+-            return this.getExitPortal(serverlevel1, entity, blockpos, blockpos1, flag, worldborder);
++            return this.getExitPortal(serverlevel1, entity, blockpos, blockpos1, flag, worldborder, event.getSearchRadius(), event.getCanCreatePortal(), event.getCreationRadius());
          }
      }
  
--    private @Nullable TeleportTransition getExitPortal(WorldServer worldserver, Entity entity, BlockPosition blockposition, BlockPosition blockposition1, boolean flag, WorldBorder worldborder) {
--        Optional<BlockPosition> optional = worldserver.getPortalForcer().findClosestPortalPosition(blockposition1, flag, worldborder);
-+    private @Nullable TeleportTransition getExitPortal(WorldServer worldserver, Entity entity, BlockPosition blockposition, BlockPosition blockposition1, boolean flag, WorldBorder worldborder, int searchRadius, boolean canCreatePortal, int createRadius) {
-+        Optional<BlockPosition> optional = worldserver.getPortalForcer().findClosestPortalPosition(blockposition1, worldborder, searchRadius);
-         BlockUtil.Rectangle blockutil_rectangle;
-         TeleportTransition.a teleporttransition_a;
+-    private @Nullable TeleportTransition getExitPortal(ServerLevel serverlevel, Entity entity, BlockPos blockpos, BlockPos blockpos1, boolean flag, WorldBorder worldborder) {
+-        Optional<BlockPos> optional = serverlevel.getPortalForcer().findClosestPortalPosition(blockpos1, flag, worldborder);
++    private @Nullable TeleportTransition getExitPortal(ServerLevel serverlevel, Entity entity, BlockPos blockpos, BlockPos blockpos1, boolean flag, WorldBorder worldborder, int searchRadius, boolean canCreatePortal, int createRadius) {
++        Optional<BlockPos> optional = serverlevel.getPortalForcer().findClosestPortalPosition(blockpos1, worldborder, searchRadius);
+         BlockUtil.FoundRectangle blockutil_foundrectangle;
+         TeleportTransition.PostTeleportTransition teleporttransition_postteleporttransition;
  
 @@ -146,17 +170,22 @@
-             teleporttransition_a = TeleportTransition.PLAY_PORTAL_SOUND.then((entity1) -> {
-                 entity1.placePortalTicket(blockposition2);
+             teleporttransition_postteleporttransition = TeleportTransition.PLAY_PORTAL_SOUND.then((entity1) -> {
+                 entity1.placePortalTicket(blockpos2);
              });
 -        } else {
 +        } else if (canCreatePortal) {
-             EnumDirection.EnumAxis enumdirection_enumaxis = (EnumDirection.EnumAxis) entity.level().getBlockState(blockposition).getOptionalValue(BlockPortal.AXIS).orElse(EnumDirection.EnumAxis.X);
--            Optional<BlockUtil.Rectangle> optional1 = worldserver.getPortalForcer().createPortal(blockposition1, enumdirection_enumaxis);
-+            Optional<BlockUtil.Rectangle> optional1 = worldserver.getPortalForcer().createPortal(blockposition1, enumdirection_enumaxis, entity, createRadius);
+             Direction.Axis direction_axis = (Direction.Axis) entity.level().getBlockState(blockpos).getOptionalValue(NetherPortalBlock.AXIS).orElse(Direction.Axis.X);
+-            Optional<BlockUtil.FoundRectangle> optional1 = serverlevel.getPortalForcer().createPortal(blockpos1, direction_axis);
++            Optional<BlockUtil.FoundRectangle> optional1 = serverlevel.getPortalForcer().createPortal(blockpos1, direction_axis, entity, createRadius);
 +            // CraftBukkit end
  
              if (optional1.isEmpty()) {
--                BlockPortal.LOGGER.error("Unable to create a portal, likely target out of worldborder");
+-                NetherPortalBlock.LOGGER.error("Unable to create a portal, likely target out of worldborder");
 +                // BlockPortal.LOGGER.error("Unable to create a portal, likely target out of worldborder"); // CraftBukkit
                  return null;
              }
  
-             blockutil_rectangle = (BlockUtil.Rectangle) optional1.get();
-             teleporttransition_a = TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET);
+             blockutil_foundrectangle = (BlockUtil.FoundRectangle) optional1.get();
+             teleporttransition_postteleporttransition = TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET);
 +            // CraftBukkit start
 +        } else {
 +            return null;
 +            // CraftBukkit end
          }
  
-         return getDimensionTransitionFromExit(entity, blockposition, blockutil_rectangle, worldserver, teleporttransition_a);
+         return getDimensionTransitionFromExit(entity, blockpos, blockutil_foundrectangle, serverlevel, teleporttransition_postteleporttransition);
 @@ -197,7 +226,7 @@
-         Vec3D vec3d1 = new Vec3D((double) blockposition.getX() + (flag ? d2 : d4), (double) blockposition.getY() + d3, (double) blockposition.getZ() + (flag ? d4 : d2));
-         Vec3D vec3d2 = BlockPortalShape.findCollisionFreePosition(vec3d1, worldserver, entity, entitysize);
+         Vec3 vec31 = new Vec3((double) blockpos.getX() + (flag ? d2 : d4), (double) blockpos.getY() + d3, (double) blockpos.getZ() + (flag ? d4 : d2));
+         Vec3 vec32 = PortalShape.findCollisionFreePosition(vec31, serverlevel, entity, entitydimensions);
  
--        return new TeleportTransition(worldserver, vec3d2, Vec3D.ZERO, (float) i, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), teleporttransition_a);
-+        return new TeleportTransition(worldserver, vec3d2, Vec3D.ZERO, (float) i, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), teleporttransition_a, PlayerTeleportEvent.TeleportCause.NETHER_PORTAL); // CraftBukkit
+-        return new TeleportTransition(serverlevel, vec32, Vec3.ZERO, (float) i, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), teleporttransition_postteleporttransition);
++        return new TeleportTransition(serverlevel, vec32, Vec3.ZERO, (float) i, 0.0F, Relative.union(Relative.DELTA, Relative.ROTATION), teleporttransition_postteleporttransition, PlayerTeleportEvent.TeleportCause.NETHER_PORTAL); // CraftBukkit
      }
  
      @Override

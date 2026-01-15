@@ -1,7 +1,7 @@
---- a/net/minecraft/world/level/storage/loot/predicates/LootItemConditionSurvivesExplosion.java
-+++ b/net/minecraft/world/level/storage/loot/predicates/LootItemConditionSurvivesExplosion.java
+--- a/net/minecraft/world/level/storage/loot/predicates/ExplosionCondition.java
++++ b/net/minecraft/world/level/storage/loot/predicates/ExplosionCondition.java
 @@ -31,7 +31,8 @@
-             RandomSource randomsource = loottableinfo.getRandom();
+             RandomSource randomsource = lootcontext.getRandom();
              float f = 1.0F / ofloat;
  
 -            return randomsource.nextFloat() <= f;

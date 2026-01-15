@@ -1,7 +1,7 @@
---- a/net/minecraft/world/item/crafting/ShapelessRecipes.java
-+++ b/net/minecraft/world/item/crafting/ShapelessRecipes.java
+--- a/net/minecraft/world/item/crafting/ShapelessRecipe.java
++++ b/net/minecraft/world/item/crafting/ShapelessRecipe.java
 @@ -17,6 +17,13 @@
- import net.minecraft.world.level.World;
+ import net.minecraft.world.level.Level;
  import org.jspecify.annotations.Nullable;
  
 +// CraftBukkit start
@@ -11,9 +11,9 @@
 +import org.bukkit.craftbukkit.inventory.CraftShapelessRecipe;
 +// CraftBukkit end
 +
- public class ShapelessRecipes implements RecipeCrafting {
+ public class ShapelessRecipe implements CraftingRecipe {
  
-     final String group;
+     private final String group;
 @@ -32,6 +39,22 @@
          this.ingredients = list;
      }
@@ -27,7 +27,7 @@
 +        recipe.setGroup(this.group);
 +        recipe.setCategory(CraftRecipe.getCategory(this.category()));
 +
-+        for (RecipeItemStack list : this.ingredients) {
++        for (Ingredient list : this.ingredients) {
 +            recipe.addIngredient(CraftRecipe.toBukkit(list));
 +        }
 +        return recipe;
@@ -35,5 +35,5 @@
 +    // CraftBukkit end
 +
      @Override
-     public RecipeSerializer<ShapelessRecipes> getSerializer() {
+     public RecipeSerializer<ShapelessRecipe> getSerializer() {
          return RecipeSerializer.SHAPELESS_RECIPE;

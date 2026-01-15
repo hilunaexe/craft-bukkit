@@ -1,5 +1,5 @@
---- a/net/minecraft/world/entity/boss/enderdragon/phases/DragonControllerManager.java
-+++ b/net/minecraft/world/entity/boss/enderdragon/phases/DragonControllerManager.java
+--- a/net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhaseManager.java
++++ b/net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhaseManager.java
 @@ -6,6 +6,11 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
@@ -9,7 +9,7 @@
 +import org.bukkit.event.entity.EnderDragonChangePhaseEvent;
 +// CraftBukkit end
 +
- public class DragonControllerManager {
+ public class EnderDragonPhaseManager {
  
      private static final Logger LOGGER = LogUtils.getLogger();
 @@ -24,6 +29,19 @@
@@ -20,15 +20,15 @@
 +            EnderDragonChangePhaseEvent event = new EnderDragonChangePhaseEvent(
 +                    (CraftEnderDragon) this.dragon.getBukkitEntity(),
 +                    (this.currentPhase == null) ? null : CraftEnderDragon.getBukkitPhase(this.currentPhase.getPhase()),
-+                    CraftEnderDragon.getBukkitPhase(dragoncontrollerphase)
++                    CraftEnderDragon.getBukkitPhase(enderdragonphase)
 +            );
 +            this.dragon.level().getCraftServer().getPluginManager().callEvent(event);
 +            if (event.isCancelled()) {
 +                return;
 +            }
-+            dragoncontrollerphase = CraftEnderDragon.getMinecraftPhase(event.getNewPhase());
++            enderdragonphase = CraftEnderDragon.getMinecraftPhase(event.getNewPhase());
 +            // CraftBukkit end
 +
-             this.currentPhase = this.getPhase(dragoncontrollerphase);
+             this.currentPhase = this.getPhase(enderdragonphase);
              if (!this.dragon.level().isClientSide()) {
-                 this.dragon.getEntityData().set(EntityEnderDragon.DATA_PHASE, dragoncontrollerphase.getId());
+                 this.dragon.getEntityData().set(EnderDragon.DATA_PHASE, enderdragonphase.getId());

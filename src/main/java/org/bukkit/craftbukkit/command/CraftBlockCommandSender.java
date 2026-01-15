@@ -1,8 +1,8 @@
 package org.bukkit.craftbukkit.command;
 
-import net.minecraft.commands.CommandListenerWrapper;
-import net.minecraft.network.chat.IChatBaseComponent;
-import net.minecraft.world.level.block.entity.TileEntity;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.bukkit.block.Block;
 import org.bukkit.command.BlockCommandSender;
 import org.bukkit.craftbukkit.block.CraftBlock;
@@ -28,10 +28,10 @@ public class CraftBlockCommandSender extends ServerCommandSender implements Bloc
             throw new UnsupportedOperationException("Cannot change operator status of a block");
         }
     });
-    private final CommandListenerWrapper block;
-    private final TileEntity tile;
+    private final CommandSourceStack block;
+    private final BlockEntity tile;
 
-    public CraftBlockCommandSender(CommandListenerWrapper commandBlockListenerAbstract, TileEntity tile) {
+    public CraftBlockCommandSender(CommandSourceStack commandBlockListenerAbstract, BlockEntity tile) {
         super(SHARED_PERM);
         this.block = commandBlockListenerAbstract;
         this.tile = tile;
@@ -44,7 +44,7 @@ public class CraftBlockCommandSender extends ServerCommandSender implements Bloc
 
     @Override
     public void sendMessage(String message) {
-        for (IChatBaseComponent component : CraftChatMessage.fromString(message)) {
+        for (Component component : CraftChatMessage.fromString(message)) {
             block.source.sendSystemMessage(component);
         }
     }
@@ -71,7 +71,7 @@ public class CraftBlockCommandSender extends ServerCommandSender implements Bloc
         SHARED_PERM.setOp(value);
     }
 
-    public CommandListenerWrapper getWrapper() {
+    public CommandSourceStack getWrapper() {
         return block;
     }
 }

@@ -1,7 +1,7 @@
---- a/net/minecraft/world/level/block/entity/TileEntityJukeBox.java
-+++ b/net/minecraft/world/level/block/entity/TileEntityJukeBox.java
+--- a/net/minecraft/world/level/block/entity/JukeboxBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/JukeboxBlockEntity.java
 @@ -19,12 +19,56 @@
- import net.minecraft.world.phys.Vec3D;
+ import net.minecraft.world.phys.Vec3;
  import net.minecraft.world.ticks.ContainerSingleItem;
  
 +// CraftBukkit start
@@ -12,7 +12,7 @@
 +import org.bukkit.entity.HumanEntity;
 +// CraftBukkit end
 +
- public class TileEntityJukeBox extends TileEntity implements ContainerSingleItem.a {
+ public class JukeboxBlockEntity extends BlockEntity implements ContainerSingleItem.BlockContainerSingleItem {
  
      public static final String SONG_ITEM_TAG_ID = "RecordItem";
      public static final String TICKS_SINCE_SONG_STARTED_TAG_ID = "ticks_since_song_started";
@@ -55,8 +55,8 @@
 +    }
 +    // CraftBukkit end
  
-     public TileEntityJukeBox(BlockPosition blockposition, IBlockData iblockdata) {
-         super(TileEntityTypes.JUKEBOX, blockposition, iblockdata);
+     public JukeboxBlockEntity(BlockPos blockpos, BlockState blockstate) {
+         super(BlockEntityType.JUKEBOX, blockpos, blockstate);
 @@ -141,7 +185,7 @@
  
      @Override

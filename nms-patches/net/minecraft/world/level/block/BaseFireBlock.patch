@@ -1,14 +1,14 @@
---- a/net/minecraft/world/level/block/BlockFireAbstract.java
-+++ b/net/minecraft/world/level/block/BlockFireAbstract.java
+--- a/net/minecraft/world/level/block/BaseFireBlock.java
++++ b/net/minecraft/world/level/block/BaseFireBlock.java
 @@ -22,6 +22,10 @@
+ import net.minecraft.world.phys.shapes.CollisionContext;
  import net.minecraft.world.phys.shapes.VoxelShape;
- import net.minecraft.world.phys.shapes.VoxelShapeCollision;
  
 +// CraftBukkit start
-+import net.minecraft.world.item.context.ItemActionContext;
++import net.minecraft.world.item.context.UseOnContext;
 +// CraftBukkit end
 +
- public abstract class BlockFireAbstract extends Block {
+ public abstract class BaseFireBlock extends Block {
  
      private static final int SECONDS_ON_FIRE = 8;
 @@ -148,33 +152,40 @@
@@ -30,30 +30,30 @@
      }
  
      @Override
--    protected void onPlace(IBlockData iblockdata, World world, BlockPosition blockposition, IBlockData iblockdata1, boolean flag) {
-+    protected void onPlace(IBlockData iblockdata, World world, BlockPosition blockposition, IBlockData iblockdata1, boolean flag, ItemActionContext context) { // CraftBukkit - context
-         if (!iblockdata1.is(iblockdata.getBlock())) {
-             if (inPortalDimension(world)) {
-                 Optional<BlockPortalShape> optional = BlockPortalShape.findEmptyPortalShape(world, blockposition, EnumDirection.EnumAxis.X);
+-    protected void onPlace(BlockState blockstate, Level level, BlockPos blockpos, BlockState blockstate1, boolean flag) {
++    protected void onPlace(BlockState blockstate, Level level, BlockPos blockpos, BlockState blockstate1, boolean flag, UseOnContext context) { // CraftBukkit - context
+         if (!blockstate1.is(blockstate.getBlock())) {
+             if (inPortalDimension(level)) {
+                 Optional<PortalShape> optional = PortalShape.findEmptyPortalShape(level, blockpos, Direction.Axis.X);
  
                  if (optional.isPresent()) {
--                    ((BlockPortalShape) optional.get()).createPortalBlocks(world);
-+                    ((BlockPortalShape) optional.get()).createPortalBlocks(world, (context == null) ? null : context.getPlayer()); // CraftBukkit - player
+-                    ((PortalShape) optional.get()).createPortalBlocks(level);
++                    ((PortalShape) optional.get()).createPortalBlocks(level, (context == null) ? null : context.getPlayer()); // CraftBukkit - player
                      return;
                  }
              }
  
-             if (!iblockdata.canSurvive(world, blockposition)) {
--                world.removeBlock(blockposition, false);
-+                fireExtinguished(world, blockposition); // CraftBukkit - fuel block broke
+             if (!blockstate.canSurvive(level, blockpos)) {
+-                level.removeBlock(blockpos, false);
++                fireExtinguished(level, blockpos); // CraftBukkit - fuel block broke
              }
  
          }
      }
  
-     private static boolean inPortalDimension(World world) {
--        return world.dimension() == World.OVERWORLD || world.dimension() == World.NETHER;
-+        return world.getTypeKey() == net.minecraft.world.level.dimension.WorldDimension.OVERWORLD || world.getTypeKey() == net.minecraft.world.level.dimension.WorldDimension.NETHER; // CraftBukkit - getTypeKey()
+     private static boolean inPortalDimension(Level level) {
+-        return level.dimension() == Level.OVERWORLD || level.dimension() == Level.NETHER;
++        return level.getTypeKey() == net.minecraft.world.level.dimension.LevelStem.OVERWORLD || level.getTypeKey() == net.minecraft.world.level.dimension.LevelStem.NETHER; // CraftBukkit - getTypeKey()
      }
  
      @Override
@@ -63,7 +63,7 @@
      }
 +
 +    // CraftBukkit start
-+    protected void fireExtinguished(net.minecraft.world.level.GeneratorAccess world, BlockPosition position) {
++    protected void fireExtinguished(net.minecraft.world.level.LevelAccessor world, BlockPos position) {
 +        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(world, position, Blocks.AIR.defaultBlockState()).isCancelled()) {
 +            world.removeBlock(position, false);
 +        }

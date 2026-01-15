@@ -1,15 +1,15 @@
---- a/net/minecraft/world/inventory/ContainerAccess.java
-+++ b/net/minecraft/world/inventory/ContainerAccess.java
+--- a/net/minecraft/world/inventory/ContainerLevelAccess.java
++++ b/net/minecraft/world/inventory/ContainerLevelAccess.java
 @@ -8,6 +8,20 @@
  
- public interface ContainerAccess {
+ public interface ContainerLevelAccess {
  
 +    // CraftBukkit start
-+    default World getWorld() {
++    default Level getWorld() {
 +        throw new UnsupportedOperationException("Not supported yet.");
 +    }
 +
-+    default BlockPosition getPosition() {
++    default BlockPos getPosition() {
 +        throw new UnsupportedOperationException("Not supported yet.");
 +    }
 +
@@ -18,25 +18,25 @@
 +    }
 +    // CraftBukkit end
 +
-     ContainerAccess NULL = new ContainerAccess() {
+     ContainerLevelAccess NULL = new ContainerLevelAccess() {
          @Override
-         public <T> Optional<T> evaluate(BiFunction<World, BlockPosition, T> bifunction) {
+         public <T> Optional<T> evaluate(BiFunction<Level, BlockPos, T> bifunction) {
 @@ -17,6 +31,18 @@
  
-     static ContainerAccess create(final World world, final BlockPosition blockposition) {
-         return new ContainerAccess() {
+     static ContainerLevelAccess create(final Level level, final BlockPos blockpos) {
+         return new ContainerLevelAccess() {
 +            // CraftBukkit start
 +            @Override
-+            public World getWorld() {
-+                return world;
++            public Level getWorld() {
++                return level;
 +            }
 +
 +            @Override
-+            public BlockPosition getPosition() {
-+                return blockposition;
++            public BlockPos getPosition() {
++                return blockpos;
 +            }
 +            // CraftBukkit end
 +
              @Override
-             public <T> Optional<T> evaluate(BiFunction<World, BlockPosition, T> bifunction) {
-                 return Optional.of(bifunction.apply(world, blockposition));
+             public <T> Optional<T> evaluate(BiFunction<Level, BlockPos, T> bifunction) {
+                 return Optional.of(bifunction.apply(level, blockpos));

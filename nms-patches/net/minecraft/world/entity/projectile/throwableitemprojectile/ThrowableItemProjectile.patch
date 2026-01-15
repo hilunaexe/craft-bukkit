@@ -1,5 +1,5 @@
---- a/net/minecraft/world/entity/projectile/throwableitemprojectile/EntityProjectileThrowable.java
-+++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/EntityProjectileThrowable.java
+--- a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrowableItemProjectile.java
++++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrowableItemProjectile.java
 @@ -37,6 +37,12 @@
  
      protected abstract Item getDefaultItem();
@@ -12,4 +12,4 @@
 +
      @Override
      public ItemStack getItem() {
-         return (ItemStack) this.getEntityData().get(EntityProjectileThrowable.DATA_ITEM_STACK);
+         return (ItemStack) this.getEntityData().get(ThrowableItemProjectile.DATA_ITEM_STACK);

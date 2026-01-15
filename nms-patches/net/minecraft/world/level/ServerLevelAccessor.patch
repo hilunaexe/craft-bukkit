@@ -1,7 +1,7 @@
---- a/net/minecraft/world/level/WorldAccess.java
-+++ b/net/minecraft/world/level/WorldAccess.java
+--- a/net/minecraft/world/level/ServerLevelAccessor.java
++++ b/net/minecraft/world/level/ServerLevelAccessor.java
 @@ -12,6 +12,17 @@
-     DifficultyDamageScaler getCurrentDifficultyAt(BlockPosition blockposition);
+     DifficultyInstance getCurrentDifficultyAt(BlockPos blockpos);
  
      default void addFreshEntityWithPassengers(Entity entity) {
 -        entity.getSelfAndPassengers().forEach(this::addFreshEntity);
@@ -14,7 +14,7 @@
      }
 +
 +    @Override
-+    default WorldServer getMinecraftWorld() {
++    default ServerLevel getMinecraftWorld() {
 +        return getLevel();
 +    }
 +    // CraftBukkit end

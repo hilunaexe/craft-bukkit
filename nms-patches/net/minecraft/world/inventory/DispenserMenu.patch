@@ -1,7 +1,7 @@
---- a/net/minecraft/world/inventory/ContainerDispenser.java
-+++ b/net/minecraft/world/inventory/ContainerDispenser.java
+--- a/net/minecraft/world/inventory/DispenserMenu.java
++++ b/net/minecraft/world/inventory/DispenserMenu.java
 @@ -6,6 +6,11 @@
- import net.minecraft.world.entity.player.PlayerInventory;
+ import net.minecraft.world.entity.player.Player;
  import net.minecraft.world.item.ItemStack;
  
 +// CraftBukkit start
@@ -9,42 +9,42 @@
 +import org.bukkit.craftbukkit.inventory.CraftInventoryView;
 +// CraftBukkit end
 +
- public class ContainerDispenser extends Container {
+ public class DispenserMenu extends AbstractContainerMenu {
  
      private static final int SLOT_COUNT = 9;
 @@ -14,6 +19,10 @@
      private static final int USE_ROW_SLOT_START = 36;
      private static final int USE_ROW_SLOT_END = 45;
-     public final IInventory dispenser;
+     public final Container dispenser;
 +    // CraftBukkit start
 +    private CraftInventoryView bukkitEntity = null;
-+    private PlayerInventory player;
++    private Inventory player;
 +    // CraftBukkit end
  
-     public ContainerDispenser(int i, PlayerInventory playerinventory) {
-         this(i, playerinventory, new InventorySubcontainer(9));
+     public DispenserMenu(int i, Inventory inventory) {
+         this(i, inventory, new SimpleContainer(9));
 @@ -21,6 +30,10 @@
  
-     public ContainerDispenser(int i, PlayerInventory playerinventory, IInventory iinventory) {
-         super(Containers.GENERIC_3x3, i);
+     public DispenserMenu(int i, Inventory inventory, Container container) {
+         super(MenuType.GENERIC_3x3, i);
 +        // CraftBukkit start - Save player
-+        this.player = playerinventory;
++        this.player = inventory;
 +        // CraftBukkit end
 +
-         checkContainerSize(iinventory, 9);
-         this.dispenser = iinventory;
-         iinventory.startOpen(playerinventory.player);
+         checkContainerSize(container, 9);
+         this.dispenser = container;
+         container.startOpen(inventory.player);
 @@ -41,6 +54,7 @@
  
      @Override
-     public boolean stillValid(EntityHuman entityhuman) {
+     public boolean stillValid(Player player) {
 +        if (!this.checkReachable) return true; // CraftBukkit
-         return this.dispenser.stillValid(entityhuman);
+         return this.dispenser.stillValid(player);
      }
  
 @@ -82,4 +96,17 @@
-         super.removed(entityhuman);
-         this.dispenser.stopOpen(entityhuman);
+         super.removed(player);
+         this.dispenser.stopOpen(player);
      }
 +
 +    // CraftBukkit start
