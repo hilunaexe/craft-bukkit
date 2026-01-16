@@ -29,13 +29,16 @@
              if (!level.isClientSide() && level.dimension() == Level.END && entity instanceof ServerPlayer) {
                  ServerPlayer serverplayer = (ServerPlayer) entity;
  
-@@ -78,14 +93,16 @@
+@@ -77,15 +92,18 @@
+ 
      @Override
      public @Nullable TeleportTransition getPortalDestination(ServerLevel serverlevel, Entity entity, BlockPos blockpos) {
-         LevelData.RespawnData leveldata_respawndata = serverlevel.getRespawnData();
+-        LevelData.RespawnData leveldata_respawndata = serverlevel.getRespawnData();
 -        ResourceKey<Level> resourcekey = serverlevel.dimension();
 -        boolean flag = resourcekey == Level.END;
-+        // CraftBukkit start - SPIGOT-6152: send back to main overworld in custom ends
++        // CraftBukkit start - SPIGOT-8111: send back to main overworld
++        LevelData.RespawnData leveldata_respawndata = serverlevel.getServer().findRespawnDimension().getRespawnData();
++        // SPIGOT-6152: send back to main overworld in custom ends
 +        ResourceKey<LevelStem> resourcekey = serverlevel.getTypeKey();
 +        boolean flag = resourcekey == LevelStem.END;
 +        // CraftBukkit end
@@ -49,7 +52,7 @@
          } else {
              Vec3 vec3 = blockpos1.getBottomCenter();
              float f;
-@@ -93,7 +110,7 @@
+@@ -93,7 +111,7 @@
              Set<Relative> set;
  
              if (!flag) {
@@ -58,7 +61,7 @@
                  f = Direction.WEST.toYRot();
                  f1 = 0.0F;
                  set = Relative.union(Relative.DELTA, Set.of(Relative.X_ROT));
-@@ -107,13 +124,21 @@
+@@ -107,13 +125,21 @@
                  if (entity instanceof ServerPlayer) {
                      ServerPlayer serverplayer = (ServerPlayer) entity;
  
